@@ -16,7 +16,15 @@
       "radio": "sx1276",
       "key_mode": "unknown",
       "physical_motion_evidence": "unknown",
-      "qualification": "experimental_not_OpenKNX_qualified"
+      "qualification": "experimental_not_OpenKNX_qualified",
+      "published_revision": {
+        "commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+        "git_blob_sha1": "88b530821cb3f70e75f9f9eeca30cea69ccbd8c6",
+        "sha256": "0f5a1f347679479cbea6ff05ee6c479c9d9fb382f384aaaf36b4ee9b8c3d65d6",
+        "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_rs100_probe_private2_short_favorite_five_motors_sx1276.yaml",
+        "relation": "same_frame_records_revised_note",
+        "independent_capture": false
+      }
     },
     {
       "id": "somfy_rs100_exchange_set_favorite_position_sx1276",
@@ -32,7 +40,15 @@
       "radio": "sx1276",
       "key_mode": "corpus",
       "physical_motion_evidence": "unknown",
-      "qualification": "experimental_not_OpenKNX_qualified"
+      "qualification": "experimental_not_OpenKNX_qualified",
+      "published_revision": {
+        "commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+        "git_blob_sha1": "1a0b156db4773f64cbbeeba0fde900b3de6ca1bb",
+        "sha256": "0808a3e382efc847902158a139c5c3a047f63e60da239469d673d1844c592f51",
+        "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_rs100_exchange_set_favorite_position_sx1276.yaml",
+        "relation": "identical_blob",
+        "independent_capture": false
+      }
     }
   ]
 }

@@ -33,6 +33,22 @@ class OriginalCorpusTests(unittest.TestCase):
         self.assertEqual(len(self.manifest['excluded_inventory']), 18)
         self.assertTrue(all(d.get('phy', 'io_868') == 'io_868' for _, d in self.loaded))
 
+    def test_historical_favourite_captures_are_not_independent_of_promoted_copies(self):
+        for historical, historical_doc in corpus.load_experimental_favorites():
+            current, current_doc = self.by_id[historical["id"]]
+            published = historical["published_revision"]
+            self.assertEqual(published["commit"], self.manifest["commit"])
+            for key in ("git_blob_sha1", "sha256", "local_path"):
+                self.assertEqual(published[key], current[key])
+            identical_blob = current["sha256"] == historical["sha256"]
+            self.assertEqual(
+                published["relation"],
+                "identical_blob" if identical_blob else "same_frame_records_revised_note",
+            )
+            self.assertFalse(published["independent_capture"])
+            records = lambda doc: [{k: v for k, v in frame.items() if k != "note"} for frame in doc["frames"]]
+            self.assertEqual(records(current_doc), records(historical_doc))
+
     def test_velux_keyed_rollcall_is_five_crc_preserved_receive_only_replies(self):
         _, doc = self.by_id["velux_window_discovery_keyed_rollcall_flipper_cc1101"]
         frames = doc["frames"]
