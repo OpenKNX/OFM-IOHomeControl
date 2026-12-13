@@ -777,6 +777,8 @@ public:
   bool requestStatusFpHighRead(IoHomecontrolChannel *channel,uint8_t bitmap);
   struct RainState {
     IoHomeRainEvidence evidence{};uint32_t node=0,revision=0;uint8_t key[16]{},systemKey[16]{};
+    uint16_t lastMinimum=0,lastMaximum=0;
+    bool lastRangeValid=false;
     bool predictionValid=false,errorValid=false;float prediction=0;
     uint32_t predictionMs=0,errorMs=0;uint8_t errorCode=0;
   };

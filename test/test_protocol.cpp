@@ -20272,6 +20272,23 @@ TEST(controller_limitation_refresh_correlates_both_transactions) {
     ASSERT_TRUE(replyLimitation(c,0xC800));ASSERT_EQ(c.limitationState(0).snapshot.maximum.valueRaw,0xBA00);
     ch.invalidateProductContext();ASSERT_TRUE(!c.limitationValid(0));
 }
+TEST(controller_limitation_changes_schedule_one_status_read_per_valid_range)
+{
+    IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+    initLimitationController(c,m,ch);
+    const uint16_t maximum[] = {0xC800, 0xC800, 0xFFFF, 0xBA00, 0xBA00};
+    for (unsigned i=0; i<5; ++i) {
+        IoHomeFrame tx;
+        ASSERT_TRUE(c.refreshLimitationStatus(&ch));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+        ASSERT_TRUE(replyLimitation(c,0));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+        ASSERT_TRUE(replyLimitation(c,maximum[i]));
+        ASSERT_EQ(ch.testScheduledStatusPollCount(), i >= 3 ? 1U : 0U);
+        ASSERT_TRUE(!ch.testHasPositionFeedback() && !ch.testHasStatusUpdate());
+    }
+}
+
 TEST(controller_limitation_rejects_wrong_peer_parameter_opcode_and_length) {
     IoHomeController c;IoHomecontrol m;IoHomecontrolChannel ch;initLimitationController(c,m,ch);
     ASSERT_TRUE(c.refreshLimitationStatus(&ch));IoHomeFrame tx;ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));

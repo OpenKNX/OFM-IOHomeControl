@@ -3490,6 +3490,23 @@ void IoHomeController::finishLimitation(const IoHomeQueueEntry &entry,IoHomeComm
         s.nextMaximum=true;return;
     }
     if(result!=IoHomeCommandExchangeResult::Completed)s.snapshot.coherent=false;
+    if (s.pair && s.snapshot.fresh(millis(), entry.destNodeId, entry.productContextRevision) &&
+        managementIdentityMatches(entry))
+    {
+        if (auto *channel = channelForQueueEntry(entry))
+        {
+            auto &state = bindRainState(channel);
+            const uint16_t minimum = s.snapshot.minimum.valueRaw;
+            const uint16_t maximum = s.snapshot.maximum.valueRaw;
+            const bool changed = state.lastRangeValid &&
+                (state.lastMinimum != minimum || state.lastMaximum != maximum);
+            state.lastRangeValid = true;
+            state.lastMinimum = minimum;
+            state.lastMaximum = maximum;
+            // A changed physical range warrants a read, not a motion or rain assertion.
+            if (changed) channel->scheduleStatusPoll(1, true);
+        }
+    }
     s.active=false;s.nextMaximum=false;mLimitationOwner=0xFF;
 }
 void IoHomeController::serviceLimitationRefresh() {
