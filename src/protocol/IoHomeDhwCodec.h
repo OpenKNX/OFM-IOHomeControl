@@ -27,6 +27,25 @@ inline bool splitHeating(const uint8_t *p, uint8_t length, bool &out) {
     out = p[0] != 0;
     return true;
 }
+// Calypso Split V2 200 L uses three exact manual target steps. A raw
+// value outside this table is not a target, including the observed CAE6.
+inline bool splitManualTarget(uint16_t raw, bool manual, uint8_t &celsius) {
+    if (!manual) return false;
+    switch (raw) {
+        case 0xADEA: celsius = 50; return true;
+        case 0xB982: celsius = 52; return true;
+        case 0xC800: celsius = 55; return true;
+        default: return false;
+    }
+}
+// Codec only. A future writer must independently verify model, capacity,
+// current mode, admission and correlated status readback.
+inline bool encodeSplitManualTarget(float celsius, bool manual, uint16_t &raw) {
+    if (!manual || !std::isfinite(celsius) || celsius < 50.0f || celsius > 55.0f)
+        return false;
+    raw = celsius >= 53.5f ? 0xC800 : celsius >= 51.0f ? 0xB982 : 0xADEA;
+    return true;
+}
 inline bool energyWh(const uint8_t *p,uint8_t len,uint32_t &out){if(!p||len!=4)return false;out=uint32_t(p[0])<<24|uint32_t(p[1])<<16|uint32_t(p[2])<<8|p[3];return true;}
 struct Heating {bool heating=false,element=false,heatPump=false;};
 inline bool heating(const uint8_t *p,uint8_t len,Heating &out){

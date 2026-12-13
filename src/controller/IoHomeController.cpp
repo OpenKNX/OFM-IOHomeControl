@@ -3410,6 +3410,9 @@ bool IoHomeController::requestStatusMpFpProbe(IoHomecontrolChannel *channel,uint
     if(!mModule||!mModule->managementRequestsAllowed()||!idleForManagedOperation()||!channel||
        !channel->isPaired()||channel->is1W()||!channel->productContextRevision()||channelIndexFor(channel)>=16)return false;
     if(interpretation==StatusProbeInterpretation::AdelisPreset&&!qualifiedHeatingName(channel,IoHomeAdelis::HeatingModel::Adelis))return false;
+    if (interpretation == StatusProbeInterpretation::CalypsoSplit200L &&
+        (highBitmap || !IoHomeDhwCodec::identity(channel->getProtocolIdentity(), channel->getNodeId())))
+        return false;
     if (interpretation == StatusProbeInterpretation::ExplorerV4) {
         if (!IoHomeDhwCodec::identity(channel->getProtocolIdentity(), channel->getNodeId()))
             return false;
@@ -13951,6 +13954,16 @@ void IoHomeController::dispatchRxFrame()
                     const auto preset=IoHomeAdelis::observedPreset(mRxFrame,qualifiedHeatingName(lCh,IoHomeAdelis::HeatingModel::Adelis),
                         mCurrentCmd.statusFpHigh==0&&mLastResponseFreqIdx==mCurrentCmd.twoWayTxFreqIdx);
                     logInfoP("adelis_preset_observation=%s program_active=unverified effective_target=unknown knx_publish=0",IoHomeAdelis::presetName(preset));
+                }
+                if (mStatusProbeInterpretation == StatusProbeInterpretation::CalypsoSplit200L) {
+                    uint16_t raw = 0;
+                    uint8_t target = 0;
+                    const bool matches = IoHomeDhwCodec::statusTarget(mRxFrame, raw) &&
+                        IoHomeDhwCodec::splitManualTarget(raw, true, target);
+                    if (matches)
+                        logInfoP("Calypso Split 200 L: raw matches manual target %u C; mode unverified", unsigned(target));
+                    else
+                        logInfoP("Calypso Split 200 L: no known manual target in reply");
                 }
                 if (mStatusProbeInterpretation == StatusProbeInterpretation::ExplorerV4) {
                     const auto status = IoHomeDhwCodec::explorerStatus(mRxFrame);

@@ -25313,6 +25313,25 @@ TEST(controller_tahual_raw_counter_is_model_gated_and_keeps_decreases)
     }
 }
 
+TEST(protocol_calypso_split_manual_target_uses_only_the_three_confirmed_steps)
+{
+    using namespace IoHomeDhwCodec;
+    uint8_t celsius = 0;
+    ASSERT_TRUE(splitManualTarget(0xADEA,true,celsius)); ASSERT_EQ(celsius,50U);
+    ASSERT_TRUE(splitManualTarget(0xB982,true,celsius)); ASSERT_EQ(celsius,52U);
+    ASSERT_TRUE(splitManualTarget(0xC800,true,celsius)); ASSERT_EQ(celsius,55U);
+    ASSERT_TRUE(!splitManualTarget(0xCAE6,true,celsius));
+    ASSERT_TRUE(!splitManualTarget(0xADEA,false,celsius));
+    ASSERT_TRUE(!splitManualTarget(0x0000,true,celsius));
+
+    uint16_t raw = 0;
+    ASSERT_TRUE(encodeSplitManualTarget(51,true,raw)); ASSERT_EQ(raw,0xB982U);
+    ASSERT_TRUE(encodeSplitManualTarget(54,true,raw)); ASSERT_EQ(raw,0xC800U);
+    ASSERT_TRUE(!encodeSplitManualTarget(49,true,raw));
+    ASSERT_TRUE(!encodeSplitManualTarget(56,true,raw));
+    ASSERT_TRUE(!encodeSplitManualTarget(52,false,raw));
+}
+
 TEST(protocol_calypso_split_reads_use_model_specific_registers)
 {
     using namespace IoHomeAtlanticRead;
