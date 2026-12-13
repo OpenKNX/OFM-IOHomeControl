@@ -7617,7 +7617,8 @@ uint8_t IoHomeController::statusAckFrequency() const
     return 0xFF;
 }
 
-RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8_t iLength, bool blocking, IoHomeReplyRole allowedRole)
+RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8_t iLength, bool blocking, IoHomeReplyRole allowedRole,
+                                                    const IoHomeAttemptPlan *iAttemptPlan)
 {
     IoHomeFrame frame;
     const bool parsed=iData && iLength && frame.deserializeRawWithOptionalCrc(iData,iLength);
@@ -7630,6 +7631,11 @@ RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8
     const IoHomeReplyGrant grant{mReplyGrant,mReplyOwner,mReplyPeer,mReplyReceivedMs,mReplyFrequency,mReplySession};
     const bool qualified=parsed && ioHomeReplyQualified(frame,grant,millis(),mOwnNodeId,
                                                        mCurrentFreqIdx,mTwoWaySessionId,exchangeValid);
+    if (allowedRole == IoHomeReplyRole::OutboundAnswer && !qualified)
+    {
+        invalidateImmediateReply();
+        return RadioError::InvalidParam;
+    }
     if(mReplyGrant && !exchangeValid)invalidateImmediateReply();
     const auto intent=ioHomeTransmitIntent(frame,parsed,qualified);
     if(intent==IoHomeTransmitIntent::Malformed) {invalidateImmediateReply();return RadioError::InvalidParam;}
@@ -7735,6 +7741,10 @@ RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8
         mCcaBusySamples=0;
         ++mLbtClearCount;
     }
+    if (iAttemptPlan && !iAttemptPlan->fits(millis() - mExchangeStartMs,
+                                            mCurrentCmd.sessionPolicy.totalBudgetMs, false))
+        return RadioError::SessionBudgetExceeded;
+
 #if defined(RADIO_SX1276) && IOHC_SX1276_TIMING && !defined(TEST_NATIVE)
     if (mRadio.state()!=RadioState::Transmitting)
         mRadio.setTimingContext(mCurrentCmd.active ? mTwoWaySessionId : 0,mCurrentCmd.active ? mCurrentCmd.retries+1 : 0);
@@ -9261,10 +9271,24 @@ void IoHomeController::processTxPending()
         selectDirectedResponseTimeout(mTxFrame.ctrlByte1);
         mRetryAtMs = 0;
     }
-    if (!lIs1WFrame && !IoHomeAttemptPlan::fits(
-            uint32_t(millis()-mExchangeStartMs),mCurrentCmd.sessionPolicy.totalBudgetMs,
-            estimatedTxAirtimeMs(mTxLen,lPreamble),mResponseTimeoutMs,
-            estimatedTxAirtimeMs(15,mRadio.defaultResponsePreamble()),mResponseTimeoutMs))
+#if defined(RADIO_SX1262)
+    constexpr auto lRadioCost = IoHomeAttemptPlan::sx1262;
+#else
+    constexpr auto lRadioCost = IoHomeAttemptPlan::sx1276;
+#endif
+    const auto *lAttemptChannel = channelForQueueEntry(mCurrentCmd);
+    const auto *lAttemptIdentity = lAttemptChannel && lAttemptChannel->getProtocolIdentity().valid
+        ? &lAttemptChannel->getProtocolIdentity() : protocolIdentityForIoAddress(mCurrentCmd.destNodeId);
+    // Challenge responses use the group-zero deadline and retain version 3's extension.
+    const uint8_t lAuthLength = IOHC_FRAME_MIN_SIZE + IOHC_HMAC_SIZE +
+                               ((mTxFrame.ctrlByte1 & IOHC_CTRL1_VER_MASK) == 3 ? 2 : 0);
+    const IoHomeAttemptPlan lAttemptPlan{
+        estimatedTxAirtimeMs(mTxLen, lPreamble), mResponseTimeoutMs,
+        estimatedTxAirtimeMs(lAuthLength, authResponsePreamble()),
+        ioHomeDirectedTimeout(0, lAttemptIdentity).milliseconds, lRadioCost};
+    if (!lIs1WFrame && !lAttemptPlan.fits(millis() - mExchangeStartMs,
+                                         mCurrentCmd.sessionPolicy.totalBudgetMs,
+                                         !debugRfLimitsBypassed()))
     {
         logInfoP("2W attempt skipped: complete authenticated windows exceed remaining session budget node=%06X preamble=%u",
                  mCurrentCmd.destNodeId, lPreamble);
@@ -9298,7 +9322,18 @@ void IoHomeController::processTxPending()
     if (!lIs1WFrame)
         tracePairDiagnosticTx2W(mTxFrame, lPreamble);
 
-    RadioError lErr = startControllerTransmit(mTxBuffer, mTxLen);
+    const RadioError lErr = startControllerTransmit(mTxBuffer, mTxLen, false,
+                                                      IoHomeReplyRole::None, lIs1WFrame ? nullptr : &lAttemptPlan);
+    if (lErr == RadioError::SessionBudgetExceeded)
+    {
+        notifyCommandExchangeResult(mCurrentCmd,
+            mCurrentCmd.retries ? IoHomeCommandExchangeResult::SessionExhausted
+                                : IoHomeCommandExchangeResult::FailedBeforeAuthentication);
+        notifyTrackedStatusPollFailure(mModule, mCurrentCmd, mCurrentCmd.hadAuthenticatedAccept);
+        mCurrentCmd.active = false;
+        mState = ControllerState::Idle;
+        return;
+    }
     if (lErr == RadioError::None)
     {
         if (mCurrentCmd.command == IoHomeCommand::Discover2ERequest)
@@ -10110,11 +10145,10 @@ void IoHomeController::processResponse()
         if (lLen > 0)
         {
             const uint16_t lPreamble = authResponsePreamble();
-            const uint32_t lAuthFreqHz = mCurrentCmd.twoWayTxFreqIdx < IOHC_NUM_FREQUENCIES
-                                             ? IOHC_FREQUENCIES[mCurrentCmd.twoWayTxFreqIdx]
-                                             : kNormal2WTxFreqHz;
             if(timing)timing->prepareStartUs=micros();
-            const RadioError lPrepErr = configureTxRadio(lPreamble, &lAuthFreqHz);
+            const bool lSameFrequency = mCurrentFreqIdx == mExchangeRequestFrequency &&
+                                        mCurrentFreqIdx < IOHC_NUM_FREQUENCIES;
+            const RadioError lPrepErr = lSameFrequency ? configureTxRadio(lPreamble) : RadioError::InvalidParam;
             if(timing){timing->prepareEndUs=micros();timing->prepareResult=int8_t(lPrepErr);timing->prepareRecorded=true;}
             if (lPrepErr == RadioError::Busy)
                 return;
@@ -10135,7 +10169,7 @@ void IoHomeController::processResponse()
                 if (!mChallengeCritical&&mCurrentCmd.command == IoHomeCommand::Discover2ERequest)
                     logInfoP("KeyImport directed TX: candidate=%06X stage=0x3D_sent txFreqHz=%lu preamble=%u",
                              mCurrentCmd.destNodeId,
-                             static_cast<unsigned long>(lAuthFreqHz),
+                             static_cast<unsigned long>(IOHC_FREQUENCIES[mCurrentFreqIdx]),
                              static_cast<unsigned>(lPreamble));
                 mAuthResponseSent = true;
                 mWaitingFinalResponse = true;

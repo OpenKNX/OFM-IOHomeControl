@@ -22768,6 +22768,7 @@ TEST(controller_qualified_challenge_response_has_no_busy_cca_delay)
         IoHomeFrame request;ASSERT_TRUE(transmitQueuedControllerFrame(c,request));c.loop();
         IoHomeFrame response;buildPairChallengeRequestFrame(response,0x123456,0x654321,challenge);
         c.radio().testInjectRxDiagnostics(false,false,false,0,0,-30);
+        c.radio().testSetNextFrequencyError(RadioError::HardwareError);
         auto before=ioHomeTestMillis();
         ASSERT_TRUE(queueControllerResponse(c,response));
         ASSERT_EQ(ioHomeTestMillis(),before);
@@ -22775,6 +22776,7 @@ TEST(controller_qualified_challenge_response_has_no_busy_cca_delay)
         ASSERT_EQ(auth.commandId,IoHomeCommand::ChallengeResponse);
         ASSERT_TRUE(!(auth.ctrlByte0&IOHC_CTRL0_START));ASSERT_EQ(auth.dataLen,6U);
         ASSERT_EQ(c.radio().testTransmitCount(),2U);
+        c.radio().testSetNextFrequencyError(RadioError::None);
         ASSERT_TRUE(!ch.testHasPositionFeedback());
         c.loop();ioHomeTestAdvanceMillis(c.lastResponseTimingSample().selectedTimeoutMs);c.loop();
         ASSERT_EQ(ch.testStatusPollFailureCount(),1U);ASSERT_EQ(ch.testAuthPollFailureCount(),1U);
@@ -24368,11 +24370,18 @@ TEST(controller_pull_proof_retries_preserve_original_challenge)
 
 TEST(protocol_attempt_plan_reserves_both_windows_and_overhead)
 {
-    ASSERT_TRUE(IoHomeAttemptPlan::fits(100,1000,20,400,10,400));
-    ASSERT_TRUE(!IoHomeAttemptPlan::fits(170,1000,20,400,10,400));
-    ASSERT_TRUE(!IoHomeAttemptPlan::fits(1001,1000,0,0,0,0));
-    ASSERT_TRUE(!IoHomeAttemptPlan::fits(0,0xFFFFFFFFU,0xFFFFFFFFU,1,1,1));
-    ASSERT_TRUE(IoHomeAttemptPlan::fits(160,1000,20,400,10,400));
+    const IoHomeAttemptPlan sx1276{20, 400, 10, 400, IoHomeAttemptPlan::sx1276};
+    const IoHomeAttemptPlan sx1262{20, 400, 10, 400, IoHomeAttemptPlan::sx1262};
+    ASSERT_TRUE(sx1276.fits(140, 1000, true));
+    ASSERT_TRUE(!sx1276.fits(141, 1000, true));
+    ASSERT_TRUE(sx1262.fits(133, 1000, true));
+    ASSERT_TRUE(!sx1262.fits(134, 1000, true));
+    ASSERT_TRUE(sx1262.fits(150, 1000, false));
+    ASSERT_TRUE(!sx1262.fits(151, 1000, false));
+    ASSERT_TRUE(!sx1262.fits(1001, 1000, false));
+    ASSERT_TRUE(sx1262.fits(uint32_t(10U - 0xFFFFFF8FU), 1000, true));
+    const IoHomeAttemptPlan overflow{0xFFFFFFFFU, 1, 1, 1, IoHomeAttemptPlan::sx1262};
+    ASSERT_TRUE(!overflow.fits(0, 0xFFFFFFFFU, true));
 }
 
 TEST(controller_foreground_stop_precedes_queued_background_status)

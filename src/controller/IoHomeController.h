@@ -1681,7 +1681,8 @@ private:
   uint64_t mCcaCandidate=0;
   bool mCcaCandidateValid=false;
   RadioError startControllerTransmit(const uint8_t *iData, uint8_t iLength, bool blocking = false,
-                                     IoHomeReplyRole allowedRole = IoHomeReplyRole::None);
+                                     IoHomeReplyRole allowedRole = IoHomeReplyRole::None,
+                                     const IoHomeAttemptPlan *iAttemptPlan = nullptr);
   IoHomeFrame mTxFrame;
   IoHomeFrame mRxFrame;
   IoHomeFrame mPairSetConfigRequest;

@@ -21,7 +21,8 @@ enum class RadioError : int8_t
   Busy = -3,
   InvalidParam = -4,
   DutyCycleExceeded = -5,
-  IdentityCollision = -6
+  IdentityCollision = -6,
+  SessionBudgetExceeded = -7
 };
 
 // Evidence captured before RX restart. These are radio observations, not
