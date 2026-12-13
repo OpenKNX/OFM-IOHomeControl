@@ -25470,6 +25470,30 @@ TEST(protocol_adaptive_cca_rejects_frozen_rssi_and_expires_quiet_samples)
     ASSERT_EQ(cca.threshold(start+14250, -90), -85);
 }
 
+TEST(favorite_diagnostic_decodes_flagged_values_without_widening_publication)
+{
+    IoHomeFrame original;
+    ASSERT_TRUE(originalCaptureDecode("somfy_awning_probe_private2_short_favorite_after_clear_sx1262",1,original));
+    IoHomeFavorite::DiagnosticReply observation;
+    ASSERT_TRUE(IoHomeFavorite::decodeDiagnostic(original,observation));
+    ASSERT_EQ(observation.mainRaw,0xD100U);
+    uint16_t value=0;
+    ASSERT_TRUE(!IoHomeFavorite::decode(original,value));
+
+    // Synthetic extended payload, separate from the captured clear reply.
+    const uint8_t flagged[]={0x05,0x64,0x00,0xA0,0x00,0x11,0xD4,0x00,0x00};
+    std::memcpy(original.data,flagged,sizeof(flagged));
+    original.dataLen=sizeof(flagged);
+    ASSERT_TRUE(IoHomeFavorite::decodeDiagnostic(original,observation));
+    ASSERT_EQ(observation.code,0U);
+    ASSERT_EQ(observation.state,5U);
+    ASSERT_EQ(observation.fpRaw[0],0x0011U);
+    ASSERT_EQ(observation.fpRaw[2],0xD400U);
+    ASSERT_TRUE(!IoHomeFavorite::decode(original,value));
+    --original.dataLen;
+    ASSERT_TRUE(!IoHomeFavorite::decodeDiagnostic(original,observation));
+}
+
 TEST(controller_naia_reads_model_specific_fields_from_captured_object_exchanges)
 {
     using namespace IoHomeNaiaRead;

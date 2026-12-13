@@ -12,6 +12,32 @@ inline bool build(IoHomeFrame &f,bool store,uint8_t percent,uint8_t acei) {
     else{f.commandId=IoHomeCommand::Private2;const uint8_t data[]={0xD8,0,0,0};std::memcpy(f.data,data,4);f.dataLen=4;}
     return true;
 }
+struct DiagnosticReply {
+    uint8_t code = 0, state = 0, fpi1 = 0, fpi2 = 0;
+    uint16_t mainRaw = 0, fpRaw[8]{};
+};
+inline bool decodeDiagnostic(const IoHomeFrame &frame, DiagnosticReply &out) {
+    if (frame.commandId != IoHomeCommand::Private2Response || frame.dataLen < 5 ||
+        frame.dataLen > sizeof(frame.data) || !(frame.ctrlByte0 & IOHC_CTRL0_END) ||
+        (frame.ctrlByte0 & (IOHC_CTRL0_START | IOHC_CTRL0_MODE_1W))) return false;
+    DiagnosticReply reply;
+    reply.code = frame.data[0] >> 3;
+    reply.state = frame.data[0] & 7U;
+    reply.mainRaw = uint16_t(frame.data[1]) << 8 | frame.data[2];
+    reply.fpi1 = frame.data[3];
+    size_t cursor = 4;
+    const size_t secondBitmap = frame.dataLen - 1U;
+    for (uint8_t index = 0; index < 8; ++index) {
+        if (!(reply.fpi1 & (0x80U >> index))) continue;
+        if (cursor + 2U > secondBitmap) return false;
+        reply.fpRaw[index] = uint16_t(frame.data[cursor]) << 8 | frame.data[cursor + 1U];
+        cursor += 2U;
+    }
+    if (cursor != secondBitmap) return false;
+    reply.fpi2 = frame.data[cursor];
+    out = reply;
+    return true;
+}
 inline bool decode(const IoHomeFrame &f,uint16_t &raw) {
     if(f.commandId!=IoHomeCommand::Private2Response||f.dataLen!=5||ioHomeDecodeErrorResponse(f.data[0]).code!=0||f.data[3]||f.data[4])return false;
     raw=uint16_t(f.data[1])<<8|f.data[2];return raw<=0xC800;

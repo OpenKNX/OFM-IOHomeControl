@@ -10125,6 +10125,15 @@ void IoHomeController::processResponse()
         if(!favoriteContext(mCurrentCmd)){mCurrentCmd.active=false;mState=ControllerState::Idle;return;}
         const bool expired=uint32_t(millis()-mStateTimer)>=mResponseTimeoutMs||uint32_t(millis()-mExchangeStartMs)>=mCurrentCmd.sessionPolicy.totalBudgetMs;
         uint16_t raw=0;
+        IoHomeFavorite::DiagnosticReply observation;
+        if (!expired && mLastResponseFreqIdx == mCurrentCmd.twoWayTxFreqIdx &&
+            IoHomeFavorite::decodeDiagnostic(mRxFrame, observation)) {
+            logInfoP("Favorite reply code=%u state=%u main_raw=%04X fpi1=%02X fpi2=%02X",
+                     observation.code, observation.state, observation.mainRaw, observation.fpi1, observation.fpi2);
+            for (uint8_t i = 0; i < 8; ++i)
+                if (observation.fpi1 & (0x80U >> i))
+                    logInfoP("Favorite reply FP%u raw=%04X", unsigned(i + 1), observation.fpRaw[i]);
+        }
         if(expired||mLastResponseFreqIdx!=mCurrentCmd.twoWayTxFreqIdx||(mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)||
            (mRxFrame.commandId==IoHomeCommand::ErrorResponse?mRxFrame.dataLen!=1:
             mRxFrame.commandId==IoHomeCommand::ChallengeRequest?mRxFrame.dataLen!=6:
