@@ -39,8 +39,24 @@ struct IoHomeOneWayInbox {
                frame.data[2] == 0x01 && frame.data[3] == 0x0F;
     }
 
+    enum class ExteriorBlindAction : uint8_t { None, Stop, AbsoluteTilt, RelativeTilt };
+    static ExteriorBlindAction exteriorBlindAction(const IoHomeFrame &frame) {
+        // Current main position with FP3 only and no second parameter block.
+        // Leave mixed parameter frames on the existing path.
+        if (!validBody(frame) || frame.commandId != IoHomeCommand::Execute ||
+            frame.getDestNodeId() != 0x00003F || frame.dataLen != 10 ||
+            frame.data[2] != 0xD2 || frame.data[3] != 0 || frame.data[4] != 0x20 || frame.data[7] != 0)
+            return ExteriorBlindAction::None;
+        const uint16_t tilt = uint16_t(frame.data[5]) << 8 | frame.data[6];
+        if (tilt == 0xD200) return ExteriorBlindAction::Stop;
+        if (tilt <= 0xC800) return ExteriorBlindAction::AbsoluteTilt;
+        if (tilt >= 0xC900 && tilt <= 0xD0D0) return ExteriorBlindAction::RelativeTilt;
+        return ExteriorBlindAction::None;
+    }
+
     static bool requiresLinkedProof(const IoHomeFrame &frame) {
-        return veluxPrivateOpen(frame) || lightWheelStep(frame) != 0;
+        return veluxPrivateOpen(frame) || lightWheelStep(frame) != 0 ||
+               exteriorBlindAction(frame) != ExteriorBlindAction::None;
     }
 
     static bool accepts(const IoHomeFrame &frame) {

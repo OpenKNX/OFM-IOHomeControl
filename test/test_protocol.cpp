@@ -23998,6 +23998,43 @@ TEST(controller_foreign_polling_amy_temperature_reports_do_not_refresh_linked_de
     ASSERT_EQ(ch.testScheduledStatusPollCount(),1U);
 }
 
+TEST(controller_foreign_polling_blind_tilt_is_profile_bound_and_keeps_stop_distinct)
+{
+    using Action = IoHomeOneWayInbox::ExteriorBlindAction;
+    const char *id = "somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262";
+    IoHomeFrame stop, tilt;
+    ASSERT_TRUE(originalCaptureDecode(id, 1, stop));
+    ASSERT_TRUE(originalCaptureDecode(id, 3, tilt));
+    ASSERT_EQ(IoHomeOneWayInbox::exteriorBlindAction(stop), Action::Stop);
+    ASSERT_EQ(IoHomeOneWayInbox::exteriorBlindAction(tilt), Action::RelativeTilt);
+    auto malformed = tilt;
+    malformed.data[7] = 1;
+    ASSERT_EQ(IoHomeOneWayInbox::exteriorBlindAction(malformed), Action::None);
+    malformed = tilt;
+    malformed.data[4] |= 0x80;
+    ASSERT_EQ(IoHomeOneWayInbox::exteriorBlindAction(malformed), Action::None);
+
+    const uint8_t key[16]={1}, remoteKey[16]={2};
+    for (unsigned variant=0; variant<4; ++variant) {
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,0xE4E61D,0x155D81,key);
+        ch.setManualProfileOverride(variant==1 ? 0x0080 : 0x0440);
+        auto frame = variant==2 ? stop : tilt;
+        const auto sender=frame.getSrcNodeId();
+        ASSERT_TRUE(m.remoteMap().addRemote(sender,"Situo"));
+        m.remoteMap().setRemoteKey(sender,remoteKey);
+        ASSERT_TRUE(m.remoteMap().linkDevice(sender,ch.getNodeId()));
+        const uint16_t sequence=uint16_t(frame.data[8])<<8|frame.data[9];
+        uint8_t transcript[9]={0x00};
+        std::memcpy(transcript+1,frame.data,8);
+        if (variant!=3)
+            ASSERT_TRUE(IoHomeCrypto::createHmac1W(transcript,sizeof(transcript),sequence,remoteKey,frame.hmac));
+        ASSERT_TRUE(queueControllerPassiveFrame(c,frame));
+        ASSERT_EQ(ch.testScheduledStatusPollCount(),(variant==0 || variant==2) ? 1U : 0U);
+        ASSERT_TRUE(!ch.testHasPositionFeedback() && !ch.testHasSlatFeedback());
+    }
+}
+
 TEST(controller_foreign_polling_light_wheel_refreshes_only_linked_dimmers)
 {
     const uint8_t key[16]={1}, remoteKey[16]={2};

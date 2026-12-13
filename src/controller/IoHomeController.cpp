@@ -13600,8 +13600,15 @@ void IoHomeController::dispatchRxFrame()
         return profile && (profile->capabilityFlags & IoHomeCapabilityLight) &&
                !(profile->capabilityFlags & IoHomeCapabilityBinaryOnly);
     };
+    const auto isExteriorBlind = [](const IoHomecontrolChannel &channel) {
+        const auto *profile = channel.getEffectiveProfileDescriptor();
+        return profile && profile->profile == (0x0440 >> 6) && profile->subProfile == 0;
+    };
     const int16_t wheelStep = IoHomeOneWayInbox::lightWheelStep(mRxFrame);
-    const bool needsLinkedProof = wheelStep || IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame);
+    const auto blindAction = IoHomeOneWayInbox::exteriorBlindAction(mRxFrame);
+    using BlindAction = IoHomeOneWayInbox::ExteriorBlindAction;
+    const bool exteriorBlindFrame = blindAction != BlindAction::None;
+    const bool needsLinkedProof = wheelStep || exteriorBlindFrame || IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame);
     bool linkedProof = false;
     const bool ordinaryExecute = mRxFrame.commandId == IoHomeCommand::Execute &&
                                  mRxFrame.dataLen >= 8 && mRxFrame.dataLen <= 10;
@@ -13617,7 +13624,8 @@ void IoHomeController::dispatchRxFrame()
                 logDebugP("Linked light wheel node=%06X detents=%d", lSrcNode, int(wheelStep));
             for(uint8_t link=0;link<lRemote->linkCount;++link)
                 if(auto *ch=channelForNode(lRemote->linkedDevices[link]))
-                    if(ch->is1W() && (!wheelStep || isDimmer(*ch)))
+                    if(ch->is1W() && (!wheelStep || isDimmer(*ch)) &&
+                       (!exteriorBlindFrame || (blindAction == BlindAction::Stop && isExteriorBlind(*ch))))
                         ch->onLinkedOneWayPress();
         }
     }
@@ -13637,6 +13645,7 @@ void IoHomeController::dispatchRxFrame()
         auto *channel=channelForNode(node);
         if (!channel || !channel->isPaired() || channel->is1W()) return false;
         if (wheelStep && !isDimmer(*channel)) return false;
+        if (exteriorBlindFrame && !isExteriorBlind(*channel)) return false;
         const uint8_t index=channelIndexFor(channel);
         if (index>=16) return false;
         // Ignore order/copy bits: repeated copies of one action are observations
@@ -13680,7 +13689,7 @@ void IoHomeController::dispatchRxFrame()
             if (schedule(lDestNode,false)) return;
         } else if ((mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W) && lRemote &&
                    (lDestNode & 0x3FU)==0x3FU && lDestNode<=0xFFFFU) {
-            if(!wheelStep && settleRemoteActivity(lSrcNode)){
+            if(!wheelStep && !exteriorBlindFrame && settleRemoteActivity(lSrcNode)){
                 // Explicit groups must not swallow ordinary follow-up for other links.
                 for(uint8_t link=0;link<lRemote->linkCount;++link){bool covered=false;
                     for(uint8_t group=0;group<4;++group)for(uint8_t member=0;member<16;++member)
