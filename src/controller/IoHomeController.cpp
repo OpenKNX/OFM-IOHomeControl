@@ -3437,6 +3437,34 @@ bool IoHomeController::enqueueLimitation(IoHomecontrolChannel *channel,IoHomeLim
     entry.sourceChannelIndex=c;entry.maxAttempts=1;entry.background=true;entry.active=true;
     return queuePush(entry);
 }
+bool IoHomeController::requestLimitationEntry(IoHomecontrolChannel *channel, uint8_t selector)
+{
+    if (!ioHomeLimitationEntrySelector(selector) || !channel || !mModule ||
+        !mModule->managementRequestsAllowed() || !idleForManagedOperation() ||
+        !channel->isPaired() || channel->is1W() || !channel->productContextRevision() ||
+        !channel->getProtocolIdentity().valid ||
+        channel->getProtocolIdentity().nodeClass != IoHomeNodeClass::Actuator ||
+        !channel->allowsActuatorControls())
+        return false;
+
+    const uint8_t index = channelIndexFor(channel);
+    if (index >= 16) return false;
+    IoHomeQueueEntry entry{};
+    entry.destNodeId = channel->getNodeId();
+    entry.encKey = channel->getEncryptionKey();
+    entry.productContextRevision = channel->productContextRevision();
+    std::memcpy(entry.managementKey, entry.encKey, sizeof(entry.managementKey));
+    entry.managementRead = true;
+    entry.limitationEntryRead = true;
+    entry.command = IoHomeCommand::LimitationStatusRequest;
+    entry.param = selector;
+    entry.sourceChannelIndex = index;
+    entry.maxAttempts = 1;
+    entry.background = true;
+    entry.active = true;
+    return queuePush(entry);
+}
+
 bool IoHomeController::requestLimitationStatus(IoHomecontrolChannel *channel,IoHomeLimitationType type,uint8_t parameterId) {
     if(parameterId!=0||(type!=IoHomeLimitationType::Minimum&&type!=IoHomeLimitationType::Maximum)||
        !mModule||!mModule->managementRequestsAllowed()||!idleForManagedOperation()||!channel||
@@ -9998,6 +10026,37 @@ void IoHomeController::processResponse()
             state.snapshot.accept(static_cast<IoHomeLimitationType>(mCurrentCmd.param),sample,millis());
         }
     }
+    if (mCurrentCmd.limitationEntryRead)
+    {
+        if (!managementIdentityMatches(mCurrentCmd))
+        {
+            notifyCommandExchangeResult(mCurrentCmd, IoHomeCommandExchangeResult::FailedBeforeAuthentication);
+            mCurrentCmd.active = false;
+            mState = ControllerState::Idle;
+            return;
+        }
+        IoHomeLimitationEntry sample{};
+        const bool valid = mRxFrame.commandId == IoHomeCommand::ChallengeRequest
+            ? mRxFrame.dataLen == 6 && !(mRxFrame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START))
+            : mRxFrame.commandId == IoHomeCommand::ErrorResponse
+                ? mRxFrame.dataLen == 1 && (mRxFrame.ctrlByte0 & IOHC_CTRL0_END) &&
+                  !(mRxFrame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START))
+                : ioHomeDecodeLimitationEntry(mRxFrame, sample);
+        if (!valid)
+        {
+            mState = ControllerState::WaitResponse;
+            return;
+        }
+        if (mRxFrame.commandId == IoHomeCommand::LimitationStatusResponse)
+        {
+            const auto time = ioHomeDecodeLimitationTimer(sample.timeRaw);
+            logInfoP("Limitation entry selector=%02X node=%06X code=%u state=%u value=%04X fp=%04X originator=%u time_raw=%u timer_kind=%u seconds=%u",
+                     mCurrentCmd.param, mCurrentCmd.destNodeId, sample.code, sample.state,
+                     sample.valueRaw, sample.fpRaw, sample.originator, sample.timeRaw,
+                     unsigned(time.kind), time.seconds);
+            (void)time;
+        }
+    }
     // These recovered read services cannot complete on an unrelated opcode
     // or the legacy descriptor's too-short Priority ACK.
     if(mCurrentCmd.statusMpFpProbe) {
@@ -10034,7 +10093,7 @@ void IoHomeController::processResponse()
             return;
         }
     }
-    if(mCurrentCmd.managementRead&&!IoHomeFavorite::command(mCurrentCmd.command)&&!mCurrentCmd.sensorSubscriptionToken&&!mCurrentCmd.heatingToken&&!mCurrentCmd.registerReadToken&&!mCurrentCmd.statusMpFpProbe&&!mCurrentCmd.limitationToken&&!mCurrentCmd.objectReadToken&&!mCurrentCmd.mpFpRead&&!mCurrentCmd.productActivationLength) {
+    if(mCurrentCmd.managementRead&&!IoHomeFavorite::command(mCurrentCmd.command)&&!mCurrentCmd.sensorSubscriptionToken&&!mCurrentCmd.heatingToken&&!mCurrentCmd.registerReadToken&&!mCurrentCmd.statusMpFpProbe&&!mCurrentCmd.limitationToken&&!mCurrentCmd.limitationEntryRead&&!mCurrentCmd.objectReadToken&&!mCurrentCmd.mpFpRead&&!mCurrentCmd.productActivationLength) {
         if(!managementIdentityMatches(mCurrentCmd)) {
             const auto failed=mCurrentCmd;
             mCurrentCmd.active=false;mState=ControllerState::Idle;
@@ -13375,6 +13434,11 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
             iEntry.objectReadLength!=(iEntry.command==IoHomeCommand::Unknown46Request?9:3))return false;
         std::memcpy(mTxFrame.data,iEntry.objectReadData,iEntry.objectReadLength);mTxFrame.dataLen=iEntry.objectReadLength;mTxFrame.hasHmac=false;break;
     case IoHomeCommand::LimitationStatusRequest:
+        if (iEntry.limitationEntryRead) {
+            if (!ioHomeBuildLimitationEntryRequest(mTxFrame, mOwnNodeId, iEntry.destNodeId, iEntry.param,
+                                                   resolveLowPower2W(iEntry.destNodeId))) return false;
+            break;
+        }
         if(!iEntry.limitationToken||!ioHomeBuildLimitationStatusRequest(mTxFrame,mOwnNodeId,iEntry.destNodeId,
             static_cast<IoHomeLimitationType>(iEntry.param),0,resolveLowPower2W(iEntry.destNodeId)))return false;
         break;

@@ -53,6 +53,40 @@ inline IoHomeLimitationTimer ioHomeDecodeLimitationTimer(uint8_t raw) {
     return raw<=252?IoHomeLimitationTimer{IoHomeLimitationTimer::Kind::Seconds,uint16_t((raw+1)*30)}:
       IoHomeLimitationTimer{raw==253?IoHomeLimitationTimer::Kind::Unlimited:IoHomeLimitationTimer::Kind::Special,0};
 }
+inline bool ioHomeLimitationEntrySelector(uint8_t selector)
+{
+    return selector == 0x40 || selector == 0x00 || selector == 0x01;
+}
+
+inline bool ioHomeBuildLimitationEntryRequest(IoHomeFrame &frame, uint32_t own, uint32_t target,
+                                              uint8_t selector, bool lowPower)
+{
+    if (!ioHomeLimitationEntrySelector(selector) ||
+        !ioHomeBuildLimitationStatusRequest(frame, own, target, IoHomeLimitationType::Minimum, 0, lowPower))
+        return false;
+    frame.data[0] = selector;
+    return true;
+}
+
+struct IoHomeLimitationEntry
+{
+    uint8_t code, state;
+    uint16_t valueRaw, fpRaw;
+    uint8_t originator, timeRaw;
+};
+
+inline bool ioHomeDecodeLimitationEntry(const IoHomeFrame &frame, IoHomeLimitationEntry &out)
+{
+    if (frame.commandId != IoHomeCommand::LimitationStatusResponse || frame.dataLen != 7 ||
+        !(frame.ctrlByte0 & IOHC_CTRL0_END) || (frame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START)))
+        return false;
+    const auto *data = frame.data;
+    out = {uint8_t(data[0] >> 3), uint8_t(data[0] & 7U),
+           uint16_t(uint16_t(data[1]) << 8 | data[2]),
+           uint16_t(uint16_t(data[3]) << 8 | data[4]), data[5], data[6]};
+    return true;
+}
+
 struct IoHomeLimitationSnapshot {
     bool minimumValid=false,maximumValid=false,coherent=false,limitationActive=false;
     IoHomeLimitationStatus minimum{},maximum{};

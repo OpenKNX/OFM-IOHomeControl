@@ -4405,7 +4405,7 @@ void IoHomecontrol::showHelp()
 
     openknx.console.printHelpLine("iohc help", "Show io-homecontrol commands");
     openknx.console.printHelpLine("iohc probe CH status_mp_fp", "Raw read-only KLF MP/FP probe; reply is not interpreted");
-    openknx.console.printHelpLine("iohc limitation CH min|max|refresh|status", "Read-only MP limits; opt-in ETS; provisional response fields");
+    openknx.console.printHelpLine("iohc limitation CH min|max|refresh|status|entry40|entry00|entry01", "Read-only MP limits; opt-in ETS; provisional response fields");
     openknx.console.printHelpLine("iohc priority read NODE LEVEL", "Read priority 0..7; bounded expiry refresh; no lock write");
     openknx.console.printHelpLine("iohc product context NODE MODE", "Read defaults min(6)/max(7)/current alias(9); no physical-unit inference");
     openknx.console.printHelpLine("iohc product read NODE INDEX", "Source-backed individual MP/FP GET, index 0..16; raw observations only");
@@ -4859,7 +4859,7 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
     if(iCmd.rfind("iohc limitation ",0)==0) {
         unsigned channel=0;char action[16]{};char extra=0;
         if(sscanf(iCmd.c_str(),"iohc limitation %u %15s %c",&channel,action,&extra)!=2||channel<1||channel>mNumChannels) {
-            logInfoP("Usage: iohc limitation CHANNEL min|max|refresh|status");return true;
+            logInfoP("Usage: iohc limitation CHANNEL min|max|refresh|status|entry40|entry00|entry01");return true;
         }
         auto *ch=mChannels[channel-1];
         if(std::strcmp(action,"status")==0){ch->printLimitationStatus();return true;}
@@ -4868,7 +4868,10 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(std::strcmp(action,"refresh")==0)started=mController.refreshLimitationStatus(ch);
         else if(std::strcmp(action,"min")==0)started=mController.requestLimitationStatus(ch,IoHomeLimitationType::Minimum);
         else if(std::strcmp(action,"max")==0)started=mController.requestLimitationStatus(ch,IoHomeLimitationType::Maximum);
-        else {logInfoP("Usage: iohc limitation CHANNEL min|max|refresh|status");return true;}
+        else if(std::strcmp(action,"entry40")==0)started=mController.requestLimitationEntry(ch,0x40);
+        else if(std::strcmp(action,"entry00")==0)started=mController.requestLimitationEntry(ch,0x00);
+        else if(std::strcmp(action,"entry01")==0)started=mController.requestLimitationEntry(ch,0x01);
+        else {logInfoP("Usage: iohc limitation CHANNEL min|max|refresh|status|entry40|entry00|entry01");return true;}
         logInfoP("Limitation read: %s",started?"queued":"busy/identity not permitted");return true;
     }
     // Per-channel commands accept the compact channel-first form

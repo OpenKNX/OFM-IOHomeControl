@@ -25325,6 +25325,47 @@ TEST(protocol_calypso_split_reads_use_model_specific_registers)
     ASSERT_TRUE(!calypsoSplitReadable(0x07));
 }
 
+TEST(limitation_entry_probe_replays_long_capture_without_changing_min_max)
+{
+    const char *id = "velux_window_probe_limitation_entry_remote_override_sx1262";
+    const uint8_t selectors[] = {0x40,0x00,0x01};
+    const uint16_t values[] = {0xC800,0x6400,0x0000};
+    const uint16_t seconds[] = {810,780,30};
+    const uint8_t key[16]={1};
+    for (unsigned i=0; i<3; ++i)
+    {
+        IoHomeFrame captured, response;
+        ASSERT_TRUE(originalCaptureDecode(id,i*2,captured));
+        ASSERT_TRUE(originalCaptureDecode(id,i*2+1,response));
+        IoHomeLimitationStatus minimum;
+        ASSERT_TRUE(!ioHomeDecodeLimitationStatus(response,minimum));
+        IoHomeLimitationEntry entry{};
+        ASSERT_TRUE(ioHomeDecodeLimitationEntry(response,entry));
+        ASSERT_EQ(entry.valueRaw,values[i]);
+        ASSERT_EQ(ioHomeDecodeLimitationTimer(entry.timeRaw).seconds,seconds[i]);
+
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,captured.getSrcNodeId(),captured.getDestNodeId(),key);
+        IoHomeProtocolIdentity identity;
+        identity.valid=true; identity.nodeClass=IoHomeNodeClass::Actuator; identity.ioAddress=ch.getNodeId();
+        ch.onProtocolIdentity(ch.getNodeId(),identity);
+        ASSERT_TRUE(!c.requestLimitationEntry(&ch,0x80));
+        ASSERT_TRUE(c.requestLimitationEntry(&ch,selectors[i]));
+        IoHomeFrame request;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,request));
+        ASSERT_EQ(request.commandId,IoHomeCommand::LimitationStatusRequest);
+        ASSERT_EQ(request.dataLen,captured.dataLen);
+        ASSERT_MEM_EQ(request.data,captured.data,request.dataLen);
+        auto wrong = response;
+        wrong.setSrcNode(0x123456);
+        ASSERT_TRUE(queueControllerResponse(c,wrong));
+        ASSERT_EQ(c.state(),ControllerState::WaitResponse);
+        ASSERT_TRUE(queueControllerResponse(c,response));
+        ASSERT_EQ(c.state(),ControllerState::Idle);
+        ASSERT_TRUE(!c.limitationValid(0));
+    }
+}
+
 TEST(controller_guelma_selected_reads_require_fresh_exact_model)
 {
     using namespace IoHomeAtlanticRead;

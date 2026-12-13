@@ -182,6 +182,7 @@ struct IoHomeQueueEntry
   uint8_t executeResent:1; // accepted RF resend only; share the existing origin byte
   uint32_t statusPollEpoch=0;
   bool batteryDiagnostic=false;
+  bool limitationEntryRead=false;
   uint32_t keyPrimitiveToken;
   uint32_t limitationToken;
   uint32_t rcmToken;
@@ -767,6 +768,7 @@ public:
     bool resultValid=false;
   };
   bool requestLimitationStatus(IoHomecontrolChannel *channel,IoHomeLimitationType type,uint8_t parameterId=0);
+  bool requestLimitationEntry(IoHomecontrolChannel *channel, uint8_t selector);
   bool refreshLimitationStatus(IoHomecontrolChannel *channel);
   const LimitationState &limitationState(uint8_t channel) const;
   bool limitationValid(uint8_t channel) const;
