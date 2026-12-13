@@ -3,6 +3,7 @@
 #include <cstring>
 #include <initializer_list>
 
+#include "protocol/IoHomeManagementCodecs.h"
 #include "radio/SX1262IoHomePhy.h"
 #include "radio/SX1262RxBandwidth.h"
 
@@ -111,6 +112,35 @@ TEST(decodes_pilot_wire_capture_with_reported_uart_pauses)
       ASSERT_EQ(lDecodedLen, lFrameLen);
       ASSERT_MEM_EQ(lDecoded, lFrame, lFrameLen);
     }
+  }
+}
+
+TEST(decodes_reported_sx1262_priority_lock_capture)
+{
+  // laberning/home_io_control#268, comment 7548401597. The first reply also
+  // has an original raw FIFO capture. The second is available as frame bytes.
+  const uint8_t raw[] = {
+      0x68, 0xC0, 0x10, 0x4D, 0xF7, 0x5D, 0xCB, 0xD0, 0xE5, 0x17,
+      0x2C, 0x54, 0x17, 0xFD, 0x01, 0x61, 0xD5, 0xDF, 0xF2, 0xC1,
+      0x71, 0x4B, 0x6C, 0x45, 0x0E, 0x6E, 0xAC, 0x78, 0x4A, 0x3E,
+      0xA3, 0xD5, 0x1C, 0x20, 0x60, 0x94, 0x16, 0xC7, 0x12, 0x56};
+  const uint8_t replies[][14] = {
+      {0x8B, 0x00, 0x90, 0xDF, 0xDD, 0x7A, 0x38, 0xD1, 0x1A, 0x05, 0xFF, 0x01, 0xC3, 0x75},
+      {0x8B, 0x00, 0x90, 0xDF, 0xDD, 0xDF, 0x14, 0xF3, 0x1A, 0x05, 0xFF, 0x01, 0x73, 0xA2}};
+  uint8_t decoded[IOHC_FRAME_BUFFER_SIZE] = {};
+  size_t decodedLength = 0;
+  ASSERT_TRUE(sx1262FindIoHomeFrame(raw, sizeof(raw), decoded, sizeof(decoded), decodedLength));
+  ASSERT_EQ(decodedLength, sizeof(replies[0]) - IOHC_CRC_SIZE);
+  ASSERT_MEM_EQ(decoded, replies[0], decodedLength);
+
+  for (const auto &reply : replies)
+  {
+    ASSERT_EQ(IoHomeCrypto::crc16Kermit(reply, decodedLength), uint16_t(reply[12] | reply[13] << 8U));
+    IoHomePriorityState state;
+    ASSERT_TRUE(ioHomeDecodePriority(reply + 9, 3, 7, state));
+    ASSERT_EQ(state.lock, IoHomePriorityLock::Locked);
+    ASSERT_EQ(state.rawTime, 0xFFU);
+    ASSERT_TRUE(!state.refreshEnabled);
   }
 }
 
@@ -354,6 +384,7 @@ int main()
   RUN(rx_bandwidth_command_codes_match_sx1262_table);
   RUN(resolve_sync_remaps_iohome_pattern);
   RUN(decodes_pilot_wire_capture_with_reported_uart_pauses);
+  RUN(decodes_reported_sx1262_priority_lock_capture);
   RUN(bounds_uart_pause_before_each_cell_including_crc);
   RUN(rejects_invalid_uart_framing_with_pauses);
   RUN(resolve_sync_keeps_non_iohome_pattern);
