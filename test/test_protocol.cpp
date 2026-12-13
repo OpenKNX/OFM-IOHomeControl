@@ -24012,6 +24012,40 @@ TEST(controller_foreign_polling_amy_temperature_reports_do_not_refresh_linked_de
     ASSERT_EQ(ch.testScheduledStatusPollCount(),1U);
 }
 
+TEST(one_way_functional_parameters_require_exact_bitmap_length_and_empty_fpi2)
+{
+    IoHomeFrame frame;
+    frame.init();
+    frame.set1WMode();
+    frame.hasHmac = true;
+    frame.commandId = IoHomeCommand::Execute;
+    for (unsigned bitmap = 0; bitmap < 256; ++bitmap) {
+        frame.data[4] = bitmap;
+        unsigned length = 5;
+        for (unsigned i = 0; i < 8; ++i) {
+            if (!(bitmap & (0x80U >> i))) continue;
+            frame.data[length++] = 0xD2;
+            frame.data[length++] = i;
+        }
+        frame.data[length] = 0;
+        frame.dataLen = length + 3;
+        IoHomeOneWayParameters parsed;
+        if (frame.dataLen > sizeof(frame.data)) {
+            ASSERT_TRUE(!IoHomeOneWayParameters::decode(frame, parsed));
+            continue;
+        }
+        ASSERT_TRUE(IoHomeOneWayParameters::decode(frame, parsed));
+        ASSERT_EQ(parsed.present, bitmap);
+        for (unsigned i = 0; i < 8; ++i)
+            ASSERT_EQ(parsed.values[i], (bitmap & (0x80U >> i)) ? 0xD200U + i : 0U);
+        frame.data[length] = 1;
+        ASSERT_TRUE(!IoHomeOneWayParameters::decode(frame, parsed));
+        frame.data[length] = 0;
+        --frame.dataLen;
+        ASSERT_TRUE(!IoHomeOneWayParameters::decode(frame, parsed));
+    }
+}
+
 TEST(controller_foreign_polling_blind_tilt_is_profile_bound_and_keeps_stop_distinct)
 {
     using Action = IoHomeOneWayInbox::ExteriorBlindAction;

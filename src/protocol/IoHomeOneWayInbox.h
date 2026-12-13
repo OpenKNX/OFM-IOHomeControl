@@ -1,6 +1,7 @@
 #pragma once
 #include "IoHomeForeignActivity.h"
 #include "IoHomeOneWayMode.h"
+#include "IoHomeOneWayParameters.h"
 
 // Physical copies, distinct wire commands and actionable Execute sequences
 // are observations. A button gesture or motor outcome cannot be reconstructed
@@ -43,11 +44,12 @@ struct IoHomeOneWayInbox {
     static ExteriorBlindAction exteriorBlindAction(const IoHomeFrame &frame) {
         // Current main position with FP3 only and no second parameter block.
         // Leave mixed parameter frames on the existing path.
-        if (!validBody(frame) || frame.commandId != IoHomeCommand::Execute ||
-            frame.getDestNodeId() != 0x00003F || frame.dataLen != 10 ||
-            frame.data[2] != 0xD2 || frame.data[3] != 0 || frame.data[4] != 0x20 || frame.data[7] != 0)
+        IoHomeOneWayParameters parameters;
+        if (frame.getDestNodeId() != 0x00003F ||
+            !IoHomeOneWayParameters::decode(frame, parameters) ||
+            parameters.main != 0xD200 || parameters.present != 0x20)
             return ExteriorBlindAction::None;
-        const uint16_t tilt = uint16_t(frame.data[5]) << 8 | frame.data[6];
+        const uint16_t tilt = parameters.values[2];
         if (tilt == 0xD200) return ExteriorBlindAction::Stop;
         if (tilt <= 0xC800) return ExteriorBlindAction::AbsoluteTilt;
         if (tilt >= 0xC900 && tilt <= 0xD0D0) return ExteriorBlindAction::RelativeTilt;
