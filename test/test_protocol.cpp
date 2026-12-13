@@ -11544,6 +11544,7 @@ TEST(controller_priority_request_and_short_reply_correlation) {
     IoHomeFrame tx;ASSERT_TRUE(lastTransmittedFrameForTest(c,tx));ASSERT_EQ(tx.commandId,IoHomeCommand::PriorityLevelRequest);
     ASSERT_EQ(tx.dataLen,1);ASSERT_EQ(tx.data[0],3);
     IoHomeFrame reply;reply.init();reply.setSrcNode(0x654321);reply.setDestNode(0x123456);reply.commandId=IoHomeCommand::PriorityLevelResponse;
+    reply.ctrlByte0=IOHC_CTRL0_END;
     reply.data[0]=9;reply.dataLen=1;uint8_t bytes[IOHC_FRAME_BUFFER_SIZE];uint8_t size=serializeFrameForTest(reply,bytes,sizeof(bytes));
     c.radio().testQueueReceivedPacket(bytes,size);c.loop();ASSERT_TRUE(!c.prioritySample(0,3)->valid);
     reply.data[1]=0;reply.data[2]=7;reply.dataLen=3;size=serializeFrameForTest(reply,bytes,sizeof(bytes));
@@ -23918,6 +23919,29 @@ TEST(controller_foreign_polling_read_reply_unknown_and_continuations_do_not_sche
     f.commandId=IoHomeCommand::PrivateResponse;ASSERT_TRUE(queueControllerPassiveFrame(c,f));
     ASSERT_EQ(ch.testScheduledStatusPollCount(),0);
     ASSERT_EQ(c.foreignPollCounters().readIgnored,1);
+}
+
+TEST(controller_priority_request_interprets_only_correlated_fe05_as_free)
+{
+    const uint8_t key[16]={1};
+    for (unsigned variant=0; variant<5; ++variant)
+    {
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,0xC0FFEE,0x30E1F2,key);
+        ASSERT_TRUE(c.requestPriority(&ch,7));
+        IoHomeFrame tx,reply;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+        ASSERT_TRUE(originalCaptureDecode("somfy_awning_probe_priority_level_sx1262",1,reply));
+        if (variant==1) reply.setSrcNode(0xDBD50E);
+        if (variant==2) reply.dataLen=2;
+        if (variant==3) reply.data[0]=0x08;
+        if (variant==4) reply.ctrlByte0|=IOHC_CTRL0_START;
+        ASSERT_TRUE(queueControllerResponse(c,reply));
+        const auto *sample=c.prioritySample(0,7);
+        ASSERT_EQ(sample->state.lock,variant==0 ? IoHomePriorityLock::Free : IoHomePriorityLock::Unknown);
+        ASSERT_TRUE(!sample->refreshArmed);
+        ASSERT_EQ(c.automationLock(0),IoHomeAutomationLock::Unknown);
+    }
 }
 
 TEST(controller_foreign_polling_velux_private_open_requires_link_and_fresh_mac)

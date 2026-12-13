@@ -3116,7 +3116,8 @@ bool IoHomecontrol::processFunctionProperty(uint8_t objectIndex, uint8_t propert
         resultData[0]=0;resultData[1]=1;resultData[2]=data[1];resultData[3]=data[2];
         for(uint8_t i=0;i<3;i++)resultData[4+i]=sample->node>>(16-8*i);
         resultData[7]=sample->state.rawTime;resultData[8]=sample->state.originator;resultData[9]=sample->state.uninterpretedByte0;
-        resultData[10]=sample->valid&&sample->node==mChannels[data[1]]->getNodeId();
+        resultData[10]=sample->valid&&sample->state.lock==IoHomePriorityLock::Locked&&
+                       sample->node==mChannels[data[1]]->getNodeId();
         for(uint8_t i=0;i<4;i++)resultData[11+i]=uint32_t(millis()-sample->receivedMs)>>(24-8*i);
         resultLength=15;return true;
     }

@@ -10000,6 +10000,19 @@ void IoHomeController::processResponse()
             mState=ControllerState::WaitResponse;return;
         }
     }
+    const bool lPriorityRead = mCurrentCmd.managementRead &&
+                               mCurrentCmd.command == IoHomeCommand::PriorityLevelRequest;
+    if (lPriorityRead && mRxFrame.commandId != IoHomeCommand::ChallengeRequest)
+    {
+        if ((mRxFrame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START)) ||
+            !(mRxFrame.ctrlByte0 & IOHC_CTRL0_END) ||
+            (mRxFrame.commandId == IoHomeCommand::ErrorResponse && mRxFrame.dataLen != 1) ||
+            (mRxFrame.commandId == IoHomeCommand::PriorityLevelResponse && mRxFrame.dataLen != 3))
+        {
+            mState = ControllerState::WaitResponse;
+            return;
+        }
+    }
     if(mCurrentCmd.managementRead&&!IoHomeFavorite::command(mCurrentCmd.command)&&!mCurrentCmd.sensorSubscriptionToken&&!mCurrentCmd.heatingToken&&!mCurrentCmd.registerReadToken&&!mCurrentCmd.statusMpFpProbe&&!mCurrentCmd.limitationToken&&!mCurrentCmd.objectReadToken&&!mCurrentCmd.mpFpRead&&!mCurrentCmd.productActivationLength) {
         if(!managementIdentityMatches(mCurrentCmd)) {
             const auto failed=mCurrentCmd;
@@ -10212,7 +10225,24 @@ void IoHomeController::processResponse()
         (mRxFrame.ctrlByte0 & IOHC_CTRL0_END) != 0 &&
         (mRxFrame.ctrlByte0 & IOHC_CTRL0_START) == 0 &&
         mSawChallenge && mWaitingFinalResponse;
-    const bool lExplicitFailure = disposition == IoHomeResponseDisposition::Rejected;
+    const bool lPriorityFree = lPriorityRead && lCompletedCmd.sourceChannelIndex < 16 &&
+        lCompletedCmd.param < 8 && mRxFrame.commandId == IoHomeCommand::ErrorResponse &&
+        mRxFrame.dataLen == 1 && mRxFrame.data[0] == 0x05;
+    if (lPriorityFree)
+    {
+        auto &sample = mPrioritySamples[lCompletedCmd.sourceChannelIndex][lCompletedCmd.param];
+        sample = {};
+        sample.valid = true;
+        sample.node = lCompletedCmd.destNodeId;
+        sample.receivedMs = millis();
+        sample.contextRevision = lCompletedCmd.productContextRevision;
+        std::memcpy(sample.key, lCompletedCmd.managementKey, sizeof(sample.key));
+        sample.state.priority = lCompletedCmd.param;
+        sample.state.lock = IoHomePriorityLock::Free;
+        logInfoP("Priority read node=%06X level=%u lock=free raw=FE05 code=0 state=5",
+                 sample.node, sample.state.priority);
+    }
+    const bool lExplicitFailure = disposition == IoHomeResponseDisposition::Rejected && !lPriorityFree;
     if(lCompletedCmd.automaticPosition&&lCompletedCmd.sourceChannelIndex<16&&
        sampleIdentityMatches(lCompletedCmd.sourceChannelIndex,lCompletedCmd.destNodeId,lCompletedCmd.managementKey,lCompletedCmd.productContextRevision)) {
         if(!mAutomationLocks)mAutomationLocks.reset(new(std::nothrow) AutomationEvidence[16]{});
@@ -10245,7 +10275,7 @@ void IoHomeController::processResponse()
         mTrustRxPosition = false;
     }
     mCorrelatedStatusReply=!lExplicitFailure;
-    if(!lCompletedCmd.sensorSubscriptionToken&&!lCompletedCmd.registerReadToken)dispatchRxFrame();
+    if(!lPriorityFree&&!lCompletedCmd.sensorSubscriptionToken&&!lCompletedCmd.registerReadToken)dispatchRxFrame();
     mCorrelatedStatusReply=false;
     mTrustRxPosition = lPreviousTrustRxPosition;
     if (lAuthenticatedDirectedDiscovery && mModule)
