@@ -5448,15 +5448,18 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
     }
     if (lSub.rfind("alfea read ", 0) == 0) {
         unsigned channel = 0;
-        char field[16]{}, extra = 0;
-        if (sscanf(lSub.c_str(), "alfea read %u %15s %c", &channel, field, &extra) != 2 ||
+        char field[17]{}, extra = 0;
+        if (sscanf(lSub.c_str(), "alfea read %u %16s %c", &channel, field, &extra) != 2 ||
             channel < 1 || channel > mNumChannels) {
-            logInfoP("Usage: iohc alfea read CHANNEL heating|hot-water|outdoor");
+            logInfoP("Usage: iohc alfea read CHANNEL heating|hot-water|outdoor|zone-temp|heating-target|hot-water-target");
             return true;
         }
         const uint16_t offset = !strcmp(field, "heating") ? IoHomeAlfeaRead::HeatingEnergy :
             !strcmp(field, "hot-water") ? IoHomeAlfeaRead::HotWaterEnergy :
-            !strcmp(field, "outdoor") ? IoHomeAlfeaRead::OutdoorTemperature : 0;
+            !strcmp(field, "outdoor") ? IoHomeAlfeaRead::OutdoorTemperature :
+            !strcmp(field, "zone-temp") ? IoHomeAlfeaRead::ZoneTemperature :
+            !strcmp(field, "heating-target") ? IoHomeAlfeaRead::ZoneHeatingTarget :
+            !strcmp(field, "hot-water-target") ? IoHomeAlfeaRead::HotWaterTarget : 0;
         updateCommissioningJob();
         const bool queued = offset && !mCommissioningJob.active() && !mRadioDiagnostic.active &&
             !mMetadataRefreshActive && mController.requestAlfeaReading(mChannels[channel-1], offset);

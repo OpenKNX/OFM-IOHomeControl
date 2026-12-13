@@ -23189,6 +23189,33 @@ TEST(protocol_alfea_markers_and_signed_temperature)
     ASSERT_TRUE(!decode(0, negative, sizeof(negative), reading));
 }
 
+TEST(protocol_alfea_zone_and_targets_match_reported_readbacks)
+{
+    using namespace IoHomeAlfeaRead;
+    // Value fragments from laberning/home_io_control#244.
+    const uint8_t zone[] = {0x80, 0x00, 0xCA};
+    const uint8_t heating[] = {0x80, 0x00, 0xC8};
+    const uint8_t hotWater[] = {0x80, 0x33};
+    const uint8_t absent[] = {0x80, 0, 0};
+    Reading reading{};
+    ASSERT_TRUE(decode(ZoneTemperature, zone, sizeof(zone), reading));
+    ASSERT_EQ(reading.value, 202);
+    ASSERT_TRUE(decode(ZoneHeatingTarget, heating, sizeof(heating), reading));
+    ASSERT_EQ(reading.value, 200);
+    ASSERT_TRUE(decode(HotWaterTarget, hotWater, sizeof(hotWater), reading));
+    ASSERT_EQ(reading.value, 510);
+    ASSERT_EQ(reading.unit, Unit::TenthsCelsius);
+    ASSERT_TRUE(!decode(ZoneHeatingTarget, absent, sizeof(absent), reading));
+    ASSERT_TRUE(!decode(HotWaterTarget, absent, 2, reading));
+    ASSERT_TRUE(!decode(HotWaterTarget, zone, sizeof(zone), reading));
+    ASSERT_TRUE(!decode(ZoneTemperature + 1U, zone, sizeof(zone), reading));
+
+    IoHomeObjectTransfer transfer;
+    ASSERT_TRUE(open(transfer, 0x123456, 1, HotWaterTarget, true, 0, 30000));
+    const uint8_t prepare[] = {0x08, 0x0C, 0x00, 0x10, 0x01, 0x01, 0x04, 0, 0};
+    ASSERT_MEM_EQ(transfer.openingData(), prepare, sizeof(prepare));
+}
+
 TEST(golden_rf_corpus_original_laberning_headers_crc_and_flags)
 {
     ASSERT_EQ(sizeof(LaberningOriginal::captures)/sizeof(LaberningOriginal::captures[0]),299U);

@@ -3235,7 +3235,7 @@ bool IoHomeController::requestAlfeaReading(IoHomecontrolChannel *channel, uint16
     if (!id.valid || id.ioAddress != channel->getNodeId() || id.manufacturerId != 0x0C ||
         id.profile != 0x16 || id.subProfile != 1 || twoWayIdentityCollision())
         return false;
-    return beginObjectRead(channel, 0x0C, 0x1001, offset, 3, true);
+    return beginObjectRead(channel, 0x0C, 0x1001, offset, IoHomeAlfeaRead::valueLength(offset), true);
 }
 
 bool IoHomeController::alfeaReading(IoHomeAlfeaRead::Reading &reading) const
@@ -10083,7 +10083,9 @@ void IoHomeController::processResponse()
             mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done)
             mAlfeaCompletedMs = millis();
 #ifndef TEST_NATIVE
-        if (alfea && mCurrentCmd.command == IoHomeCommand::Unknown4ARequest) {
+        if (alfea && mCurrentCmd.command == IoHomeCommand::Unknown4ARequest &&
+            (mAlfeaOffset == IoHomeAlfeaRead::HeatingEnergy || mAlfeaOffset == IoHomeAlfeaRead::HotWaterEnergy ||
+             mAlfeaOffset == IoHomeAlfeaRead::OutdoorTemperature)) {
             IoHomeAlfeaRead::Reading reading{};
             auto *channel = channelForQueueEntry(mCurrentCmd);
             if (channel && alfeaReading(reading)) {

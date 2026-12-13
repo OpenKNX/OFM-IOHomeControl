@@ -6,6 +6,24 @@ constexpr uint16_t HeatingEnergy = 0x0023;
 constexpr uint16_t HotWaterEnergy = 0x0025;
 constexpr uint16_t OutdoorTemperature = 0x019B;
 
+constexpr uint16_t ZoneTemperature = 0x018A;
+constexpr uint16_t ZoneHeatingTarget = 0x00F1;
+constexpr uint16_t HotWaterTarget = 0x0104;
+
+inline uint16_t valueLength(uint16_t offset)
+{
+    switch (offset)
+    {
+        case HotWaterTarget: return 2;
+        case HeatingEnergy:
+        case HotWaterEnergy:
+        case OutdoorTemperature:
+        case ZoneTemperature:
+        case ZoneHeatingTarget: return 3;
+        default: return 0;
+    }
+}
+
 enum class Unit : uint8_t { KWh, TenthsCelsius };
 struct Reading {
     int32_t value;
@@ -16,24 +34,36 @@ struct Reading {
 inline bool open(IoHomeObjectTransfer &transfer, uint32_t peer, uint32_t token,
                  uint16_t offset, bool prepare, uint32_t now, uint32_t budget)
 {
-    if (offset != HeatingEnergy && offset != HotWaterEnergy && offset != OutdoorTemperature)
+    const uint16_t length = valueLength(offset);
+    if (!length)
         return false;
     return transfer.begin(IoHomeObjectTransfer::Direction::Read, peer, token,
-                          0x0C, prepare ? 0x1001 : 0x1002, offset, prepare ? 0 : 3,
+                          0x0C, prepare ? 0x1001 : 0x1002, offset, prepare ? 0 : length,
                           now, budget, 0x08, 0, true);
 }
 
 inline bool decode(uint16_t offset, const uint8_t *data, uint16_t length, Reading &out)
 {
-    if (!data || length != 3 || data[0] != 0x80)
+    if (!data || length == 0 || length != valueLength(offset) || data[0] != 0x80)
         return false;
+    if (offset == HotWaterTarget)
+    {
+        if (data[1] == 0)
+            return false;
+        out = {int32_t(data[1]) * 10, Unit::TenthsCelsius};
+        return true;
+    }
+
     const uint16_t raw = uint16_t(data[1]) << 8 | data[2];
     if (offset == HeatingEnergy || offset == HotWaterEnergy)
         out = {raw, Unit::KWh};
-    else if (offset == OutdoorTemperature)
-        out = {raw < 0x8000 ? int32_t(raw) : int32_t(raw) - 0x10000, Unit::TenthsCelsius};
     else
-        return false;
+    {
+        const int32_t temperature = raw < 0x8000 ? int32_t(raw) : int32_t(raw) - 0x10000;
+        if (offset == ZoneHeatingTarget && (temperature < 50 || temperature > 350))
+            return false;
+        out = {temperature, Unit::TenthsCelsius};
+    }
     return true;
 }
 }
