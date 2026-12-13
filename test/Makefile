@@ -192,7 +192,7 @@ check-remaining-time-mutations:
 
 .PHONY: check-remaining-time-evidence
 check-remaining-time-evidence:
-	$(PYTHON) ../tools/audit_remaining_time_corpus.py --check ../docs/remaining-time-corpus-audit-2026-10-27.json
+	$(PYTHON) test_remaining_time_answer_boundary.py
 
 .PHONY: check-dual-controller-tools
 check-dual-controller-tools:
