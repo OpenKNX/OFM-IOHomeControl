@@ -1441,8 +1441,9 @@ function IOHC_readSensorEvidence(device,online,progress,context){
   var priority=IOHC_invokeFunctionProperty(online,[0x29,c,level]),status=IOHC_invokeFunctionProperty(online,[0x2A,c]),info=IOHC_invokeFunctionProperty(online,[0x2B,c]);
   if(!priority||priority.length!==15||!status||status.length!==17||!info||info.length!==26||priority[0]||status[0]||info[0]||priority[1]!==1||status[1]!==1||info[1]!==1||priority[2]!==c||status[2]!==c||info[2]!==c||priority[3]!==level)throw new Error("Ungültige Evidenzantwort");
   var after=IOHC_invokeFunctionProperty(online,[0x1D,c]);if(!IOHC_sameRecognitionSnapshot(id,after))throw new Error("Kanal während Lesen geändert");
-  var pvalid=priority[10]===1&&IOHC_readNodeId(priority,4)===IOHC_readNodeId(id,3),svalid=status[12]===1&&IOHC_readNodeId(status,3)===IOHC_readNodeId(id,3);
-  var text="Priorität "+level+": gültig="+pvalid+", Alter="+IOHC_read32(priority,11)+" ms, Zeitcode="+priority[7]+", Originator="+priority[8]+", opaque="+priority[9]+". Sensor: gültig="+svalid+", Alter="+IOHC_read32(status,13)+" ms, Status="+status[6]+", Skalierungscode="+status[7]+", raw="+IOHC_hexBytes(status.slice(8,10))+", opaque="+status[10]+"/"+status[11]+". Sensorinfo: gültig="+(info[3]===1)+", Alter="+IOHC_read32(info,4)+" ms, raw="+IOHC_hexBytes(info.slice(8,25))+". Physikalische Einheit unbekannt; korrelierte Rohdaten.";
+  var pvalid=(priority[10]===1||priority[10]===2)&&IOHC_readNodeId(priority,4)===IOHC_readNodeId(id,3),svalid=status[12]===1&&IOHC_readNodeId(status,3)===IOHC_readNodeId(id,3);
+  var lock=pvalid?(priority[10]===1?"gesperrt":"frei"):"unbekannt";
+  var text="Priorität "+level+": "+lock+", gültig="+pvalid+", Alter="+IOHC_read32(priority,11)+" ms, Zeitcode="+priority[7]+", Originator="+priority[8]+", opaque="+priority[9]+". Sensor: gültig="+svalid+", Alter="+IOHC_read32(status,13)+" ms, Status="+status[6]+", Skalierungscode="+status[7]+", raw="+IOHC_hexBytes(status.slice(8,10))+", opaque="+status[10]+"/"+status[11]+". Sensorinfo: gültig="+(info[3]===1)+", Alter="+IOHC_read32(info,4)+" ms, raw="+IOHC_hexBytes(info.slice(8,25))+". Physikalische Einheit unbekannt; korrelierte Rohdaten.";
   IOHC_setParameterValue(device,IOHC_getChannelPrefix(context)+"DiagnosticEvidence","P="+pvalid+" S="+svalid+" raw="+IOHC_hexBytes(status.slice(8,10)));
   progress.setText(text);
  });

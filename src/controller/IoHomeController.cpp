@@ -3605,6 +3605,7 @@ void IoHomeController::servicePriorityRefresh()
         if(!sample.valid||!sample.refreshArmed||uint32_t(millis()-sample.receivedMs)<uint32_t(sample.state.seconds+20)*1000)continue;
         auto *ch=mModule->getChannel(c);
         if(!ch||!ch->isPaired()||ch->is1W()||ch->getNodeId()!=sample.node||std::memcmp(ch->getEncryptionKey(),sample.key,16)||ch->productContextRevision()!=sample.contextRevision){sample={};continue;}
+        if (ch->isMoving()) continue;
         if(requestPriority(ch,level))sample.refreshArmed=false; // one refresh; a new valid reply re-arms it
         return;
     }
@@ -10019,7 +10020,8 @@ void IoHomeController::processResponse()
         if ((mRxFrame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START)) ||
             !(mRxFrame.ctrlByte0 & IOHC_CTRL0_END) ||
             (mRxFrame.commandId == IoHomeCommand::ErrorResponse && mRxFrame.dataLen != 1) ||
-            (mRxFrame.commandId == IoHomeCommand::PriorityLevelResponse && mRxFrame.dataLen != 3))
+            (mRxFrame.commandId == IoHomeCommand::PriorityLevelResponse &&
+             (mRxFrame.dataLen != 3 || mRxFrame.data[0] != 0x05)))
         {
             mState = ControllerState::WaitResponse;
             return;

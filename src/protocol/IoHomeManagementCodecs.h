@@ -10,9 +10,15 @@ struct IoHomePriorityState {
     IoHomePriorityLock lock=IoHomePriorityLock::Unknown;
 };
 inline bool ioHomeDecodePriority(const uint8_t *p,uint8_t size,uint8_t priority,IoHomePriorityState &out) {
-    if(!p||size!=3||priority>7)return false;
+    if (!p || size != 3 || priority > 7 || p[0] != 0x05) return false;
     IoHomePriorityState s;s.uninterpretedByte0=p[0];s.rawTime=p[1];s.originator=p[2];s.priority=priority;
-    s.seconds=p[1]?uint16_t(p[1])*30:30;s.refreshEnabled=p[1]!=0xFF;s.lock=IoHomePriorityLock::Locked;out=s;return true;
+    // Captured Sunea countdown: 04 starts at about 150 seconds; 00 is
+    // the final 30-second bucket. Keep special values as raw observations.
+    s.refreshEnabled = s.rawTime <= 252;
+    if (s.refreshEnabled) s.seconds = (uint16_t(s.rawTime) + 1U) * 30U;
+    s.lock = IoHomePriorityLock::Locked;
+    out = s;
+    return true;
 }
 struct IoHomeSensorStatus {
     uint8_t status=0,scaleCode=0,uninterpretedByte0=0,uninterpretedByte2=0;

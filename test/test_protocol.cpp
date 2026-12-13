@@ -3722,11 +3722,23 @@ TEST(product_runtime_binds_identity_and_rejects_stale_or_uncorrelated_color) {
     key[0]=2;rt.bind(0x123456,key);ASSERT_TRUE(!rt.sample(0)->present);
 }
 
-TEST(priority_decoder_preserves_unknown_byte_and_timer_sentinel) {
-    const uint8_t p[]={9,0,7};IoHomePriorityState state;
-    ASSERT_TRUE(!ioHomeDecodePriority(p,2,3,state));ASSERT_TRUE(ioHomeDecodePriority(p,3,3,state));
-    ASSERT_EQ(state.seconds,30);ASSERT_EQ(state.originator,7);ASSERT_EQ(state.uninterpretedByte0,9);ASSERT_TRUE(state.refreshEnabled);
-    const uint8_t sentinel[]={9,255,7};ASSERT_TRUE(ioHomeDecodePriority(sentinel,3,3,state));ASSERT_TRUE(!state.refreshEnabled);
+TEST(priority_decoder_uses_captured_countdown_and_keeps_special_times_raw) {
+    IoHomePriorityState state;
+    const uint8_t p[]={5,4,1};
+    ASSERT_TRUE(!ioHomeDecodePriority(p,2,7,state));
+    ASSERT_TRUE(ioHomeDecodePriority(p,3,7,state));
+    ASSERT_EQ(state.seconds,150U);
+    ASSERT_EQ(state.originator,1U);
+    ASSERT_TRUE(state.refreshEnabled);
+    for (uint8_t raw : {uint8_t(253), uint8_t(254), uint8_t(255)}) {
+        const uint8_t special[]={5,raw,1};
+        ASSERT_TRUE(ioHomeDecodePriority(special,3,7,state));
+        ASSERT_EQ(state.rawTime,raw);
+        ASSERT_EQ(state.seconds,0U);
+        ASSERT_TRUE(!state.refreshEnabled);
+    }
+    const uint8_t unknown[]={9,4,1};
+    ASSERT_TRUE(!ioHomeDecodePriority(unknown,3,7,state));
 }
 TEST(sensor_decoders_require_exact_fields_and_preserve_unknown_units) {
     const uint8_t p[]={9,0xFE,8,2,0x04,0xD2};IoHomeSensorStatus state;
@@ -11547,7 +11559,7 @@ TEST(controller_priority_request_and_short_reply_correlation) {
     reply.ctrlByte0=IOHC_CTRL0_END;
     reply.data[0]=9;reply.dataLen=1;uint8_t bytes[IOHC_FRAME_BUFFER_SIZE];uint8_t size=serializeFrameForTest(reply,bytes,sizeof(bytes));
     c.radio().testQueueReceivedPacket(bytes,size);c.loop();ASSERT_TRUE(!c.prioritySample(0,3)->valid);
-    reply.data[1]=0;reply.data[2]=7;reply.dataLen=3;size=serializeFrameForTest(reply,bytes,sizeof(bytes));
+    reply.data[0]=5;reply.data[1]=0;reply.data[2]=7;reply.dataLen=3;size=serializeFrameForTest(reply,bytes,sizeof(bytes));
     c.radio().testQueueReceivedPacket(bytes,size);c.loop();
     ASSERT_TRUE(c.prioritySample(0,3)->valid);ASSERT_EQ(c.prioritySample(0,3)->state.seconds,30);
     ASSERT_EQ(c.prioritySample(0,3)->state.originator,7);
