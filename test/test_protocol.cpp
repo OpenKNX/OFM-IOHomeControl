@@ -23967,6 +23967,37 @@ TEST(protocol_one_way_light_wheel_decodes_relative_steps_and_deduplicates_copies
     ASSERT_EQ(IoHomeOneWayInbox::lightWheelStep(copy),0);
 }
 
+TEST(controller_foreign_polling_amy_temperature_reports_do_not_refresh_linked_devices)
+{
+    const uint8_t key[16]={1};
+    IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+    initPaired2WControllerForTest(c,m,ch,0xE4E61D,0x155D81,key);
+    ASSERT_TRUE(m.remoteMap().addRemote(0xAABBCC,"Amy"));
+    ASSERT_TRUE(m.remoteMap().linkDevice(0xAABBCC,ch.getNodeId()));
+    IoHomeFrame report;
+    report.init();
+    report.set1WMode();
+    report.setSrcNode(0xAABBCC);
+    report.setDestNode(0x3F);
+    report.commandId=IoHomeCommand(0x80);
+    // Exact shape from issue #282. Value, sequence and MAC are synthetic.
+    const uint8_t payload[]={0xD1,0x7F,0x01,0x0F,0x00,0x10,0x00,0x01};
+    std::memcpy(report.data,payload,sizeof(payload));
+    report.dataLen=sizeof(payload);
+    report.hasHmac=true;
+    ASSERT_TRUE(IoHomeOneWayInbox::amyTemperatureReport(report));
+    ASSERT_TRUE(queueControllerPassiveFrame(c,report));
+    ASSERT_TRUE(queueControllerPassiveFrame(c,report));
+    ASSERT_EQ(ch.testScheduledStatusPollCount(),0U);
+    report.data[3]=0x10;
+    ASSERT_TRUE(!IoHomeOneWayInbox::amyTemperatureReport(report));
+    ASSERT_TRUE(queueControllerPassiveFrame(c,report));
+    ASSERT_EQ(ch.testScheduledStatusPollCount(),0U);
+    buildPassiveExecuteFrame(report,0xAABBCC,0x155D81);
+    ASSERT_TRUE(queueControllerPassiveFrame(c,report));
+    ASSERT_EQ(ch.testScheduledStatusPollCount(),1U);
+}
+
 TEST(controller_foreign_polling_light_wheel_refreshes_only_linked_dimmers)
 {
     const uint8_t key[16]={1}, remoteKey[16]={2};

@@ -33,6 +33,12 @@ struct IoHomeOneWayInbox {
         return frame.data[2] == 0x11 ? detents : frame.data[2] == 0x10 ? -detents : 0;
     }
 
+    static bool amyTemperatureReport(const IoHomeFrame &frame) {
+        return validBody(frame) && frame.commandId == IoHomeCommand(0x80) &&
+               frame.dataLen == 8 && frame.data[0] == 0xD1 && frame.data[1] == 0x7F &&
+               frame.data[2] == 0x01 && frame.data[3] == 0x0F;
+    }
+
     static bool requiresLinkedProof(const IoHomeFrame &frame) {
         return veluxPrivateOpen(frame) || lightWheelStep(frame) != 0;
     }

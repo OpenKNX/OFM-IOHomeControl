@@ -13556,6 +13556,10 @@ void IoHomeController::dispatchRxFrame()
     const bool foreignSource=lSrcNode!=mOwnNodeId &&
         getAddressClass(lSrcNode)==IoHomeAddressClass::Unicast;
     const IoHomeRemoteEntry *lRemote=foreignSource ? mModule->remoteMap().findRemote(lSrcNode) : nullptr;
+    // The value's encoding and trust are unqualified. This report has no
+    // movement intent, so it must not feed remote follow-up or actuator state.
+    if (IoHomeOneWayInbox::amyTemperatureReport(mRxFrame))
+        return;
     const auto modeReport=ioHomeDecodeOneWayMode(mRxFrame);
     if(modeReport.mode!=IoHomeOneWayMode::None) {
         // Recognized layout is never a STOP or movement event, including unknown raw state.
