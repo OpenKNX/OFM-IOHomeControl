@@ -2433,6 +2433,9 @@ bool IoHomeController::startAtlanticRegisterRead(IoHomecontrolChannel *channel,u
         (family != 0 || count != 1 || !IoHomeAtlanticRead::guelmaReadable(first)))
         return false;
     if(model==IoHomeAtlanticRead::Model::Calypso&&family!=0)return false;
+    if (model == IoHomeAtlanticRead::Model::CalypsoSplit &&
+        (family != 0 || count != 1 || !IoHomeAtlanticRead::calypsoSplitReadable(first)))
+        return false;
     if(model==IoHomeAtlanticRead::Model::HeaterWithLight&&family!=1)return false;
     std::unique_ptr<IoHomeAtlanticRead::State> state(new(std::nothrow) IoHomeAtlanticRead::State());
     if(!state)return false;
@@ -2625,6 +2628,15 @@ void IoHomeController::printAtlanticRegisterRead() const
     }
     for(uint8_t i=0;i<mRegisterRead->count;++i) {
         const auto &sample=mRegisterRead->samples[i];const auto value=IoHomeAtlanticRead::decode(mRegisterRead->model,sample);
+        if (mRegisterRead->model == IoHomeAtlanticRead::Model::CalypsoSplit &&
+            sample.reg == 0x03 && sample.result == IoHomeAtlanticRead::Result::Value) {
+            IoHomeDhwCodec::SplitOperatingHours hours{};
+            if (IoHomeDhwCodec::splitOperatingHours(sample.data, sample.length, hours)) {
+                logInfoP("Calypso Split operating hours heat_pump=%u electric_backup=%u",
+                         unsigned(hours.heatPump), unsigned(hours.backup));
+                continue;
+            }
+        }
         logInfoP("Atlantic read reg=%04X result=%u len=%u received_ms=%lu raw=%s decoded=%u candidate=%u scaled=%lld unit=%s physical_effect=unknown",
             sample.reg,unsigned(sample.result),sample.length,(unsigned long)sample.receivedMs,hexDump(sample.data,sample.length).c_str(),value.known,value.candidate,(long long)value.scaled,value.unit);
     }

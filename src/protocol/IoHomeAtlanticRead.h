@@ -6,7 +6,7 @@
 
 // The pure build() codec remains read-only. Typed action stages are admitted only by the bound controller job.
 namespace IoHomeAtlanticRead {
-enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma};
+enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
 enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget};
@@ -55,12 +55,28 @@ inline bool guelmaReadable(uint16_t reg) {
         return false;
     }
 }
+inline bool calypsoSplitReadable(uint16_t reg) {
+    return reg == 0x03 || reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
+}
 struct Value {bool known=false,candidate=false;int64_t scaled=0;const char *unit="raw";};
 inline bool publishable(const Value &reading,const State &job) {
     return reading.known&&!reading.candidate&&!job.crossRead&&job.action==Action::Read;
 }
 inline Value decode(Model model,const Sample &s) {
     if(s.result!=Result::Value)return {};
+    if (model == Model::CalypsoSplit) {
+        if (s.reg == 0x17 || s.reg == 0x18 || s.reg == 0x1A) {
+            int16_t value = 0;
+            if (IoHomeDhwCodec::waterTemperature(s.data, s.length, value))
+                return {true, true, value, "tenths_C"};
+        }
+        if (s.reg == 0x21) {
+            bool heating = false;
+            if (IoHomeDhwCodec::splitHeating(s.data, s.length, heating))
+                return {true, true, heating, "heating_any"};
+        }
+        return {};
+    }
     if(model==Model::Calypso) {
         if(s.reg==6&&s.length==1&&s.data[0]<=2)return {true,false,s.data[0],"mode"};
         if(s.reg==0x17&&s.length==6) {

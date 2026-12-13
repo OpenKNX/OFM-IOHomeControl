@@ -25209,6 +25209,35 @@ TEST(controller_tahual_raw_counter_is_model_gated_and_keeps_decreases)
     }
 }
 
+TEST(protocol_calypso_split_reads_use_model_specific_registers)
+{
+    using namespace IoHomeAtlanticRead;
+    const char *id = "atlantic_calypso_exchange_split_v2_register_read";
+    const uint16_t registers[] = {0x17, 0x18, 0x1A, 0x03, 0x21, 0x21};
+    const int64_t expected[] = {259, 493, 110, 0, 0, 1};
+    for (unsigned i = 0; i < 6; ++i) {
+        IoHomeFrame frame;
+        Sample sample;
+        ASSERT_TRUE(originalCaptureDecode(id, i, frame));
+        ASSERT_TRUE(reply(registers[i], frame.data, frame.dataLen, sample));
+        if (i == 3) {
+            IoHomeDhwCodec::SplitOperatingHours hours{};
+            ASSERT_TRUE(IoHomeDhwCodec::splitOperatingHours(sample.data, sample.length, hours));
+            ASSERT_EQ(hours.heatPump, 3931U);
+            ASSERT_EQ(hours.backup, 565U);
+            ASSERT_TRUE(!IoHomeDhwCodec::splitOperatingHours(sample.data, sample.length - 1, hours));
+            continue;
+        }
+        const auto value = decode(Model::CalypsoSplit, sample);
+        ASSERT_TRUE(value.known && value.candidate);
+        ASSERT_EQ(value.scaled, expected[i]);
+        if (i != 0) ASSERT_TRUE(!decode(Model::Calypso, sample).known);
+        --sample.length;
+        ASSERT_TRUE(!decode(Model::CalypsoSplit, sample).known);
+    }
+    ASSERT_TRUE(!calypsoSplitReadable(0x07));
+}
+
 TEST(controller_guelma_selected_reads_require_fresh_exact_model)
 {
     using namespace IoHomeAtlanticRead;

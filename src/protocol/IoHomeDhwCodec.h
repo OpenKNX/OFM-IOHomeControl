@@ -15,6 +15,18 @@ inline bool waterTemperature(const uint8_t *p,uint8_t len,int16_t &tenths){
     if(raw==0x7FFF||raw==0x8000||raw==0xFFFF)return false;
     const auto value=static_cast<int16_t>(raw);if(value<-400||value>1200)return false;tenths=value;return true;
 }
+// Exact Calypso Split V2 register widths from laberning/home_io_control#308.
+struct SplitOperatingHours { uint16_t heatPump, backup; };
+inline bool splitOperatingHours(const uint8_t *p, uint8_t length, SplitOperatingHours &out) {
+    if (!p || length != 4) return false;
+    out = {uint16_t(uint16_t(p[0]) << 8 | p[1]), uint16_t(uint16_t(p[2]) << 8 | p[3])};
+    return true;
+}
+inline bool splitHeating(const uint8_t *p, uint8_t length, bool &out) {
+    if (!p || length != 8 || p[0] > 1) return false;
+    out = p[0] != 0;
+    return true;
+}
 inline bool energyWh(const uint8_t *p,uint8_t len,uint32_t &out){if(!p||len!=4)return false;out=uint32_t(p[0])<<24|uint32_t(p[1])<<16|uint32_t(p[2])<<8|p[3];return true;}
 struct Heating {bool heating=false,element=false,heatPump=false;};
 inline bool heating(const uint8_t *p,uint8_t len,Heating &out){
