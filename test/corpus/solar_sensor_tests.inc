@@ -79,3 +79,38 @@ TEST(controller_solar_sensor_poll_is_explicit_and_reuses_existing_exchange_queue
     ch.onStatusUpdate(false);IoHomeFrame tx;ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));ASSERT_EQ(tx.commandId,IoHomeCommand::SubscribeEvent);
     ASSERT_TRUE(c.solarSensor(0)->pending);ASSERT_TRUE(!c.requestSolarSensor(&ch,0x2001));
 }
+
+TEST(controller_solar_sensor_suppresses_only_exact_correlated_command_unknown)
+{
+    const uint8_t key[16]={1};
+    for (unsigned variant=0; variant<4; ++variant) {
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,0xA1B2C3,0x24635F,key);
+        qualifySolarSensorForTest(ch);
+        ASSERT_TRUE(c.configureSolarSensor(&ch,true));
+        ASSERT_TRUE(c.configureSolarPoll(&ch,3,900));
+        ioHomeTestSetMillis(c.solarSensor(0)->poll.dueMs);
+        IoHomeFrame tx,reply;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+        ASSERT_MEM_EQ(tx.data,"\x01\x20\x05",3);
+        const uint8_t refusal[]={static_cast<uint8_t>(variant==1 ? 0x07 : 0x08), 0};
+        buildSimpleResponseFrame(reply,0xA1B2C3,variant==2 ? 0x123456 : 0x24635F,
+                                 IoHomeCommand::ErrorResponse,refusal,variant==3 ? 2 : 1);
+        ASSERT_TRUE(queueControllerResponse(c,reply));
+        const auto *state=c.solarSensor(0);
+        ASSERT_TRUE(state);
+        ASSERT_EQ(state->poll.unsupported,variant==0 ? 1U : 0U);
+        if (variant!=0) continue;
+
+        ioHomeTestSetMillis(state->poll.dueMs);
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+        ASSERT_MEM_EQ(tx.data,"\x01\x20\x01",3);
+        buildSimpleResponseFrame(reply,0xA1B2C3,0x24635F,IoHomeCommand::ErrorResponse,refusal,1);
+        ASSERT_TRUE(queueControllerResponse(c,reply));
+        ASSERT_EQ(c.solarSensor(0)->poll.unsupported,3U);
+        ioHomeTestAdvanceMillis(1800000);
+        c.loop();
+        ASSERT_EQ(c.radio().testTransmitCount(),2U);
+        ASSERT_TRUE(c.requestSolarSensor(&ch,0x2005));
+    }
+}

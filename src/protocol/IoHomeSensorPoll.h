@@ -3,7 +3,7 @@
 
 // One schedule per explicit sensor permission, not a second RF/exchange engine.
 struct IoHomeSensorPoll {
-    uint32_t intervalMs=0,dueMs=0,random=1;uint8_t mask=0,remaining=0,misses[2]{};
+    uint32_t intervalMs=0,dueMs=0,random=1;uint8_t mask=0,remaining=0,unsupported=0,misses[2]{};
     bool retry=false,waiting=false;
     uint32_t interval() {
         random^=random<<13;random^=random>>17;random^=random<<5;
@@ -17,9 +17,19 @@ struct IoHomeSensorPoll {
         dueMs=now+interval()+uint32_t(channel+1)*1000U;return true;
     }
     uint16_t due(uint32_t now) {
-        if(!mask||waiting||int32_t(now-dueMs)<0)return 0;
-        if(!remaining)remaining=mask;
+        const uint8_t supported=mask&~unsupported;
+        if(!supported||waiting||int32_t(now-dueMs)<0)return 0;
+        if(!remaining)remaining=supported;
         return remaining&1?0x2005:0x2001;
+    }
+    void markUnsupported(uint32_t now,uint16_t event) {
+        const uint8_t bit=1U<<(event==0x2001);
+        unsupported|=bit;
+        remaining&=~bit;
+        if(!waiting)return;
+        waiting=false;
+        retry=false;
+        dueMs=now+(remaining?1000U:interval());
     }
     void finish(uint32_t now,uint16_t event,bool success) {
         waiting=false;const uint8_t i=event==0x2001,bit=1U<<i;

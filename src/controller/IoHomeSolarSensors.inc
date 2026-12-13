@@ -71,15 +71,23 @@ void IoHomeController::finishSolarSensor(const IoHomeQueueEntry &entry,IoHomeCom
        mLastResponseFreqIdx==entry.twoWayTxFreqIdx)
         accepted=IoHomeSensorSubscription::decode(s.event,mRxFrame,s.event==0x2005?s.sun:s.battery,mLastResponseFreqIdx,mLastRxReadMs,millis());
     if(accepted){s.lastReplyLength=mRxFrame.dataLen;std::memcpy(s.lastReply,mRxFrame.data,mRxFrame.dataLen);}
-    if(s.poll.waiting)s.poll.finish(millis(),s.event,accepted);
+    const bool unsupported = result == IoHomeCommandExchangeResult::ExplicitlyRejected &&
+        entry.hadPeerResponse && mRxFrame.commandId == IoHomeCommand::ErrorResponse &&
+        mRxFrame.dataLen == 1 && mRxFrame.data[0] == 0x08;
+    if (unsupported) {
+        (s.event == 0x2005 ? s.sun : s.battery).valid = false;
+        s.poll.markUnsupported(millis(), s.event);
+    } else if (s.poll.waiting) {
+        s.poll.finish(millis(), s.event, accepted);
+    }
     s.pending=false;s.outcome=accepted?2:result==IoHomeCommandExchangeResult::ExplicitlyRejected?4:3;
 }
 void IoHomeController::printSolarSensor(uint8_t channel)const {
     const auto *s=solarSensor(channel);if(!s){logInfoP("Solar sensor disabled or identity changed ch=%u",unsigned(channel+1));return;}
     for(uint8_t i=0;i<2;++i){const auto &v=i?s->battery:s->sun;const bool fresh=v.valid&&uint32_t(millis()-v.verifiedMs)<1800000U;
-        logInfoP("Solar sensor ch=%u event=%04X valid=%u raw=%u aux=%02X unit=%s received_ms=%lu verified_ms=%lu age_ms=%lu frequency=%u proof=outbound_challenge_correlated pending=%u outcome=%u",
+        logInfoP("Solar sensor ch=%u event=%04X valid=%u raw=%u aux=%02X unit=%s received_ms=%lu verified_ms=%lu age_ms=%lu frequency=%u proof=outbound_challenge_correlated pending=%u outcome=%u unsupported=%u",
             unsigned(channel+1),i?0x2001:0x2005,fresh,v.raw,v.auxiliary,i?"percent_scale_only_100_captured":"UNKNOWN",
-            (unsigned long)v.receivedMs,(unsigned long)v.verifiedMs,(unsigned long)uint32_t(millis()-v.verifiedMs),v.frequency,s->pending,s->outcome);
+            (unsigned long)v.receivedMs,(unsigned long)v.verifiedMs,(unsigned long)uint32_t(millis()-v.verifiedMs),v.frequency,s->pending,s->outcome, (s->poll.unsupported & (1U << i)) != 0);
     }
 }
 
