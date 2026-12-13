@@ -25451,6 +25451,91 @@ TEST(protocol_adaptive_cca_rejects_frozen_rssi_and_expires_quiet_samples)
     ASSERT_EQ(cca.threshold(start+14250, -90), -85);
 }
 
+TEST(controller_naia_reads_model_specific_fields_from_captured_object_exchanges)
+{
+    using namespace IoHomeNaiaRead;
+    const uint8_t key[16]={1};
+    const uint16_t offsets[]={0x0007,0x010A,0x02DD,0x0022};
+    const int32_t values[]={1,200,0,3206};
+    const Unit units[]={Unit::ZoneCount,Unit::TenthsCelsius,Unit::ZoneMask,Unit::KWh};
+    for (unsigned sample=0; sample<4; ++sample) {
+        const char *capture=sample==0 ? "atlantic_naia_probe_read_object_zone_count_sx1276" :
+            sample==3 ? "atlantic_naia_probe_read_object_gas_energy_sx1276" :
+                        "atlantic_naia_probe_read_object_override_sx1276";
+        const unsigned start=sample==2 ? 8 : 0;
+        IoHomeFrame opening;
+        ASSERT_TRUE(originalCaptureDecode(capture,start,opening));
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,opening.getSrcNodeId(),opening.getDestNodeId(),key);
+        IoHomeProtocolIdentity identity{};
+        identity.valid=true;
+        identity.ioAddress=ch.getNodeId();
+        identity.manufacturerId=0x0C;
+        identity.profile=0x16;
+        identity.subProfile=1;
+        ch.onProtocolIdentity(ch.getNodeId(),identity);
+        ASSERT_TRUE(!c.requestNaiaReading(&ch,offsets[sample]));
+        identity.subProfile=2;
+        ch.onProtocolIdentity(ch.getNodeId(),identity);
+        ASSERT_TRUE(!c.requestAlfeaReading(&ch,0x0023));
+        ASSERT_TRUE(!c.requestNaiaReading(&ch,0x1234));
+        ASSERT_TRUE(c.requestNaiaReading(&ch,offsets[sample]));
+        c.radio().testRxCrcChecked=true;
+        c.radio().testRxCrcValid=true;
+        Reading reading{};
+        for (unsigned i=0; i<8; i+=2) {
+            IoHomeFrame expected,reply,tx;
+            ASSERT_TRUE(originalCaptureDecode(capture,start+i,expected));
+            ASSERT_TRUE(originalCaptureDecode(capture,start+i+1,reply));
+            if (i==2 && sample==3) {
+                ioHomeTestAdvanceMillis(2499);
+                c.loop();
+                ASSERT_EQ(c.radio().testTransmitCount(),1U);
+                ioHomeTestAdvanceMillis(1);
+            } else if (i) {
+                ioHomeTestAdvanceMillis(650);
+            }
+            ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+            ASSERT_EQ(tx.commandId,expected.commandId);
+            ASSERT_EQ(tx.dataLen,expected.dataLen);
+            ASSERT_MEM_EQ(tx.data,expected.data,tx.dataLen);
+            if (i==4) {
+                auto wrongHandle=reply;
+                wrongHandle.data[0]^=0x01;
+                ASSERT_TRUE(queueControllerResponse(c,wrongHandle));
+                ASSERT_TRUE(!c.naiaReading(reading));
+            }
+            ASSERT_TRUE(queueControllerResponse(c,reply));
+            if (i<6) ASSERT_TRUE(!c.naiaReading(reading));
+        }
+        ASSERT_TRUE(c.naiaReading(reading));
+        ASSERT_EQ(reading.value,values[sample]);
+        ASSERT_EQ(reading.unit,units[sample]);
+        ASSERT_EQ(c.radio().testTransmitCount(),4U);
+        ch.invalidateProductContext();
+        ASSERT_TRUE(!c.naiaReading(reading));
+    }
+}
+
+TEST(protocol_naia_reports_stopped_targets_as_unavailable_and_uses_whole_kwh)
+{
+    using namespace IoHomeNaiaRead;
+    Reading reading{};
+    const uint8_t stopped[]={0x80,0,0};
+    ASSERT_TRUE(!decode(0x00F1,stopped,3,reading));
+    ASSERT_TRUE(!decode(0x0104,stopped,2,reading));
+    const uint8_t energy[]={0x80,0x0C,0x86};
+    ASSERT_TRUE(decode(0x0022,energy,sizeof(energy),reading));
+    ASSERT_EQ(reading.value,3206);
+    ASSERT_EQ(reading.unit,Unit::KWh);
+    const uint8_t pending[]={0x81,0xFF,0xFF};
+    ASSERT_TRUE(!decode(0x0022,pending,sizeof(pending),reading));
+    const uint8_t heatingPeriod[]={0x80,0x07};
+    ASSERT_TRUE(decode(0x0063,heatingPeriod,sizeof(heatingPeriod),reading));
+    ASSERT_EQ(reading.value,7);
+    ASSERT_EQ(reading.unit,Unit::Period);
+}
+
 TEST(controller_alfea_replays_captured_prepare_open_chunk_and_close)
 {
     using namespace IoHomeAlfeaRead;

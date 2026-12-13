@@ -5453,6 +5453,29 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         IoHomecontrolChannel *channel=nullptr;for(uint8_t c=0;c<mNumChannels;c++)if(mChannels[c]&&mChannels[c]->getNodeId()==node)channel=mChannels[c];
         logInfoP("Individual product GET queued=%u; observations via API28, no KNX publication",mController.requestMpFpRead(channel,index));return true;
     }
+    if (lSub.rfind("naia read ", 0) == 0) {
+        unsigned channel = 0, offset = 0;
+        char extra = 0;
+        if (sscanf(lSub.c_str(), "naia read %u %x %c", &channel, &offset, &extra) != 2 ||
+            channel < 1 || channel > mNumChannels || offset > 0xFFFF) {
+            logInfoP("Usage: iohc naia read CHANNEL HEX_OFFSET");
+            return true;
+        }
+        updateCommissioningJob();
+        const bool queued = !mCommissioningJob.active() && !mRadioDiagnostic.active &&
+            !mMetadataRefreshActive && mController.requestNaiaReading(mChannels[channel-1], offset);
+        logInfoP("Naia read queued=%u token=%lu", queued, (unsigned long)mController.objectReadToken());
+        return true;
+    }
+    if (lSub == "naia status") {
+        IoHomeNaiaRead::Reading reading{};
+        if (mController.naiaReading(reading))
+            logInfoP("Naia offset=%04X value=%ld unit=%s", mController.naiaReadingOffset(),
+                     (long)reading.value, IoHomeNaiaRead::unitName(reading.unit));
+        else
+            logInfoP("Naia value unavailable stage=%u", unsigned(mController.objectRead().stage()));
+        return true;
+    }
     if (lSub.rfind("alfea read ", 0) == 0) {
         unsigned channel = 0;
         char field[17]{}, extra = 0;

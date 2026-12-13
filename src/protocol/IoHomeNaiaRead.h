@@ -1,0 +1,72 @@
+#pragma once
+#include <cstdint>
+
+// Read-only Atlantic Naia entries from laberning/home_io_control#281 and
+// #314. A marker mismatch, stopped target or unrecognized size is unavailable.
+namespace IoHomeNaiaRead {
+enum class Unit : uint8_t { TenthsCelsius, KWh, Mode, Period, ErrorCode, ZoneCount, ZoneMask };
+struct Reading { int32_t value; Unit unit; };
+
+inline uint16_t valueLength(uint16_t offset)
+{
+    switch (offset) {
+        case 0x0007: case 0x002F: case 0x005C: case 0x0063: case 0x0104:
+            return 2;
+        case 0x0022: case 0x0024: case 0x0026: case 0x0089: case 0x009A:
+        case 0x00F1: case 0x010A: case 0x018A: case 0x02DA: case 0x02DD:
+            return 3;
+        default: return 0;
+    }
+}
+
+inline bool gasCounter(uint16_t offset)
+{
+    return offset == 0x0022 || offset == 0x0024 || offset == 0x0026;
+}
+
+inline bool decode(uint16_t offset, const uint8_t *data, uint16_t length, Reading &out)
+{
+    if (!data || length == 0 || length != valueLength(offset) || data[0] != 0x80)
+        return false;
+    const uint16_t raw = length == 3 ? uint16_t(data[1]) << 8 | data[2] : data[1];
+    if (gasCounter(offset)) {
+        out = {raw, Unit::KWh};
+        return true;
+    }
+    switch (offset) {
+        case 0x0007:
+            if (raw == 0 || raw > 16) return false;
+            out = {raw, Unit::ZoneCount};
+            return true;
+        case 0x002F: case 0x005C: out = {raw, Unit::Mode}; return true;
+        case 0x0063: out = {raw, Unit::Period}; return true;
+        case 0x02DA: out = {raw, Unit::ErrorCode}; return true;
+        case 0x02DD: out = {raw, Unit::ZoneMask}; return true;
+        case 0x0104:
+            if (raw == 0 || raw > 100) return false;
+            out = {raw * 10, Unit::TenthsCelsius};
+            return true;
+        default: {
+            const int32_t tenths = raw < 0x8000 ? int32_t(raw) : int32_t(raw) - 0x10000;
+            if (offset != 0x018A && (tenths < 50 || tenths > 350)) return false;
+            if (offset == 0x018A && (tenths < -400 || tenths > 850)) return false;
+            out = {tenths, Unit::TenthsCelsius};
+            return true;
+        }
+    }
+}
+
+inline const char *unitName(Unit unit)
+{
+    switch (unit) {
+        case Unit::TenthsCelsius: return "tenths_C";
+        case Unit::KWh: return "kWh";
+        case Unit::Mode: return "mode";
+        case Unit::Period: return "period";
+        case Unit::ErrorCode: return "error_code";
+        case Unit::ZoneCount: return "zones";
+        case Unit::ZoneMask: return "zone_mask";
+    }
+    return "unknown";
+}
+}

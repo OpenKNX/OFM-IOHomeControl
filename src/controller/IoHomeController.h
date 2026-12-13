@@ -28,6 +28,7 @@
 #include "../protocol/IoHomeRainLimitation.h"
 #include "../protocol/IoHomeCollisionEvidence.h"
 #include "../protocol/IoHomeAlfeaRead.h"
+#include "../protocol/IoHomeNaiaRead.h"
 #include "../protocol/IoHomeAttemptPlan.h"
 #include "../protocol/IoHomeSmlExecution.h"
 #include "../protocol/IoHomePilotWire.h"
@@ -751,7 +752,10 @@ public:
   void setDynamicEventTrace(bool enabled){mDynamicEventTrace=enabled;}
   bool requestAlfeaReading(IoHomecontrolChannel *channel, uint16_t offset);
   bool alfeaReading(IoHomeAlfeaRead::Reading &reading) const;
-  uint16_t alfeaReadingOffset() const { return mAlfeaOffset; }
+  bool requestNaiaReading(IoHomecontrolChannel *channel, uint16_t offset);
+  bool naiaReading(IoHomeNaiaRead::Reading &reading) const;
+  uint16_t naiaReadingOffset() const { return mAtlanticObjectOffset; }
+  uint16_t alfeaReadingOffset() const { return mAtlanticObjectOffset; }
   bool requestObjectRead(IoHomecontrolChannel *channel,uint8_t provider,uint16_t key,uint16_t offset,uint16_t span);
   bool configureObjectReadTiming(IoHomecontrolChannel *channel,uint16_t gapMs,uint32_t budgetMs);
   bool cancelObjectRead(uint32_t token);
@@ -1612,11 +1616,14 @@ private:
   std::unique_ptr<ObjectReadTiming[]> mObjectReadTiming;
   uint16_t mObjectReadGapMs=0;
   uint32_t mObjectReadReadyMs=0;
-  uint32_t mAlfeaCompletedMs=0;
-  uint16_t mAlfeaOffset=0;
-  bool mAlfeaDataOpenPending=false;
+  enum class AtlanticObjectModel : uint8_t { None, Alfea, Naia };
+  AtlanticObjectModel mAtlanticObjectModel=AtlanticObjectModel::None;
+  bool mAtlanticPreparing=false;
+  uint32_t mAtlanticCompletedMs=0;
+  uint16_t mAtlanticObjectOffset=0;
+  bool mAtlanticDataOpenPending=false;
   bool beginObjectRead(IoHomecontrolChannel *, uint8_t provider, uint16_t key, uint16_t offset,
-                       uint16_t span, bool alfea);
+                       uint16_t span, AtlanticObjectModel model);
   struct ForeignObjectReadActivity { uint32_t node=0, heardMs=0; };
   ForeignObjectReadActivity mForeignObjectRead[16]{};
   void observeForeignObjectTransfer(const IoHomeFrame &frame, const RadioReceiveEvidence &evidence);
