@@ -290,6 +290,7 @@ public:
   OneWayPowerClass getConfigured1WPowerClass() const;
   bool requestStatus();
   IoHomeFollowUpDecision scheduleStatusPoll(uint32_t iDelayMs, bool foreignActivity=false);
+  IoHomeFollowUpDecision scheduleRemoteStopPoll(uint32_t delayMs);
 
   // Lock control (P2)
   void setLocked(bool iLocked);

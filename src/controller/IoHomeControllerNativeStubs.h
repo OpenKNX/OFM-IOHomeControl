@@ -640,6 +640,13 @@ public:
     mLastScheduledStatusPollMs = iDelayMs;
     return IoHomeFollowUpDecision::Scheduled;
   }
+  IoHomeFollowUpDecision scheduleRemoteStopPoll(uint32_t delayMs)
+  {
+    if (!mPaired || mIs1W || (!isMoving() && !mTestFollowUp.deadline))
+      return IoHomeFollowUpDecision::Ignored;
+    mStopSettlePollPending = true;
+    return scheduleStatusPoll(delayMs, true);
+  }
   void onRssiUpdate(uint8_t) {}
   void logStatusSummary(float, bool, float, bool, bool) {}
 

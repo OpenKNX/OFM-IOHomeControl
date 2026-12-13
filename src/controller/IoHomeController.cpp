@@ -2175,7 +2175,7 @@ bool IoHomeController::sendCommandInternal(uint32_t iDestNodeId, const uint8_t *
     lEntry.retryReason = TwoWayRetryReason::Initial;
     if (pollOwner) {
         lEntry.pollReason=pollReason==0xFF?(tracked?1:0):pollReason;
-        logInfoP("IOHC_POLL event=queued node=%06X poll_reason=%s epoch=%lu tx_started=0",pollOwner->getNodeId(),lEntry.pollReason==0?"scheduled":lEntry.pollReason==1?"tracking":lEntry.pollReason==2?"remote_followup":lEntry.pollReason==4?"predicted_end":"manual",(unsigned long)pollOwner->statusPollEpoch());
+        logInfoP("IOHC_POLL event=queued node=%06X poll_reason=%s epoch=%lu tx_started=0",pollOwner->getNodeId(),lEntry.pollReason==0?"scheduled":lEntry.pollReason==1?"tracking":lEntry.pollReason==2?"remote_followup":lEntry.pollReason==4?"predicted_end":lEntry.pollReason==5?"stop_settle":"manual",(unsigned long)pollOwner->statusPollEpoch());
         lEntry.sourceChannelIndex=channelIndexFor(pollOwner);
         lEntry.productContextRevision=pollOwner->productContextRevision();
         lEntry.ownedStatusPoll=true;
@@ -4244,6 +4244,13 @@ void IoHomeController::resolveTwoWayPreamblePlan(const IoHomeFrame &iFrame,
     {
         lPlan.use = TwoWayWakeBeliefUse::ExplicitOverride;
         lPlan.fixedPreamble = mDiagnostic2WStartPreamble;
+        return;
+    }
+    if (ioEntry.ownedStatusPoll && ioEntry.pollReason == 5) {
+        lPlan.use = TwoWayWakeBeliefUse::Applied;
+        lPlan.belief = TwoWayWakeBelief::Awake;
+        if (const auto *channel = channelForQueueEntry(ioEntry))
+            lPlan.movingEvidenceGeneration = channel->twoWayMovingEvidenceGeneration();
         return;
     }
     if(ioEntry.ownedStatusPoll&&ioEntry.pollReason==4) {
@@ -7308,7 +7315,7 @@ void IoHomeController::recordTwoWayTrace(const char *event,const IoHomeFrame &fr
     }
     if(mCurrentCmd.ownedStatusPoll&&!std::strcmp(event,"tx_started"))
         logInfoP("IOHC_POLL event=tx_started node=%06X poll_reason=%s epoch=%lu transaction=%llu frequency=%lu airtime_own_ms=%lu admitted=1 collision_gate=%u",
-            mCurrentCmd.destNodeId,mCurrentCmd.pollReason==0?"scheduled":mCurrentCmd.pollReason==1?"tracking":mCurrentCmd.pollReason==2?"remote_followup":mCurrentCmd.pollReason==4?"predicted_end":"manual",(unsigned long)mCurrentCmd.statusPollEpoch,(unsigned long long)mTwoWaySessionId,(unsigned long)p.frequencyHz,(unsigned long)estimatedTxAirtimeMs(p.length,p.preambleBytes),twoWayIdentityCollision());
+            mCurrentCmd.destNodeId,mCurrentCmd.pollReason==0?"scheduled":mCurrentCmd.pollReason==1?"tracking":mCurrentCmd.pollReason==2?"remote_followup":mCurrentCmd.pollReason==4?"predicted_end":mCurrentCmd.pollReason==5?"stop_settle":"manual",(unsigned long)mCurrentCmd.statusPollEpoch,(unsigned long long)mTwoWaySessionId,(unsigned long)p.frequencyHz,(unsigned long)estimatedTxAirtimeMs(p.length,p.preambleBytes),twoWayIdentityCollision());
     // Cached observations only: no SPI/RSSI read or console output between
     // TX done and RX reentry.
     p.parseFailures=mRxParseFailCount;
@@ -13634,6 +13641,10 @@ void IoHomeController::dispatchRxFrame()
     if (needsLinkedProof && !linkedProof)
         return;
     const auto kind = needsLinkedProof ? IoHomeForeignKind::Write : ioHomeForeignKind(mRxFrame);
+    const bool oneWay = (mRxFrame.ctrlByte0 & IOHC_CTRL0_MODE_1W) != 0;
+    const bool plainStop = kind == IoHomeForeignKind::Write && mRxFrame.commandId == IoHomeCommand::Execute &&
+        mRxFrame.dataLen == (oneWay ? 8 : 6) && mRxFrame.data[2] == 0xD2 && mRxFrame.data[3] == 0;
+    const bool remoteStop = (plainStop || blindAction == BlindAction::Stop) && (!oneWay || linkedProof);
     auto count=[](uint32_t &value){if(value!=UINT32_MAX)++value;};
     if (foreignSource && lDestNode!=mOwnNodeId) {
         mForeignPollCounters.source=lSrcNode; mForeignPollCounters.destination=lDestNode;
@@ -13661,7 +13672,9 @@ void IoHomeController::dispatchRxFrame()
         const uint32_t now=millis();
         const bool duplicate=last.valid && last.fingerprint==fingerprint && uint32_t(now-last.timeMs)<2000U;
         const uint32_t age=(mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)?uint32_t(now-mLastRxReadMs):0;
-        auto decision=duplicate ? IoHomeFollowUpDecision::Coalesced : channel->scheduleStatusPoll(age<2000U?2000U-age:1U,true);
+        const uint32_t delay = age < 2000U ? 2000U - age : 1U;
+        const auto decision = duplicate ? IoHomeFollowUpDecision::Coalesced :
+            remoteStop ? channel->scheduleRemoteStopPoll(delay) : channel->scheduleStatusPoll(delay, true);
         if (!duplicate) last={fingerprint,now,true};
         mForeignPollCounters.decision=decision;
         if (decision==IoHomeFollowUpDecision::Scheduled) {
@@ -13686,12 +13699,12 @@ void IoHomeController::dispatchRxFrame()
             if((mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)&&lRemote)
                 for(uint8_t i=0;i<lRemote->linkCount;++i)mapped=mapped||lRemote->linkedDevices[i]==lDestNode;
             auto *destination=channelForNode(lDestNode);
-            if(mapped&&destination&&destination->isPaired()&&!destination->is1W()&&destination->allowsActuatorControls()&&
+            if(!remoteStop&&mapped&&destination&&destination->isPaired()&&!destination->is1W()&&destination->allowsActuatorControls()&&
                settleRemoteActivity(lSrcNode))return;
-            if (schedule(lDestNode,false)) return;
+            if ((!remoteStop || !oneWay || mapped) && schedule(lDestNode,false)) return;
         } else if ((mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W) && lRemote &&
                    (lDestNode & 0x3FU)==0x3FU && lDestNode<=0xFFFFU) {
-            if(!wheelStep && !exteriorBlindFrame && settleRemoteActivity(lSrcNode)){
+            if(!remoteStop && !wheelStep && !exteriorBlindFrame && settleRemoteActivity(lSrcNode)){
                 // Explicit groups must not swallow ordinary follow-up for other links.
                 for(uint8_t link=0;link<lRemote->linkCount;++link){bool covered=false;
                     for(uint8_t group=0;group<4;++group)for(uint8_t member=0;member<16;++member)

@@ -1596,6 +1596,9 @@ void IoHomecontrolChannel::sendStop()
     if (!lQueued)
         return;
 
+    mPredictedEnd.clear();
+    mObservedPositiveRemaining = false;
+
     mStopTravelSnapshot.valid = mTravelDurationMs != 0 || mIsMoving;
     mStopTravelSnapshot.moving = mIsMoving;
     mStopTravelSnapshot.targetPosition = mTargetPosition;
@@ -1701,9 +1704,10 @@ bool IoHomecontrolChannel::requestStatus(bool iTrackedPoll,bool iManual)
     // deliberately allowed the full exchange budget because it resolves an
     // ambiguous safety-relevant command outcome. Explicit manual refresh at
     // rest uses the same bounded plan; progress reads stay single attempts.
-    const uint8_t pollReason=iManual?3:mPredictedEndSettling?4:iTrackedPoll?mPollTrackingReason:0;
-    const bool lStopSettlePoll = (iTrackedPoll && (mStopSettlePollPending||mPredictedEndSettling)) || (iManual&&!mIsMoving);
-    const uint8_t lMaxAttempts = lStopSettlePoll ? IOHC_EXCHANGE_MAX_ATTEMPTS : 1U;
+    const bool lStopSettlePoll = iTrackedPoll && mStopSettlePollPending;
+    const uint8_t pollReason=iManual?3:lStopSettlePoll?5:mPredictedEndSettling?4:iTrackedPoll?mPollTrackingReason:0;
+    const uint8_t lMaxAttempts = lStopSettlePoll ? 3U :
+        (iTrackedPoll && mPredictedEndSettling) || (iManual && !mIsMoving) ? IOHC_EXCHANGE_MAX_ATTEMPTS : 1U;
     const IoHomeProfileDescriptor *lDescriptor = getEffectiveProfileDescriptor();
     const ParameterSemantic lOrientation = lDescriptor &&
         ioHomeParameterIndex(lDescriptor, ParameterSemantic::SlatOrientation) == 0xFF
@@ -1735,6 +1739,27 @@ bool IoHomecontrolChannel::requestStatus(bool iTrackedPoll,bool iManual)
             mStopSettlePollPending = false;
     }
     return lQueued;
+}
+
+IoHomeFollowUpDecision IoHomecontrolChannel::scheduleRemoteStopPoll(uint32_t delayMs)
+{
+    if (!mPaired || mIs1W || !allowsActuatorControls() ||
+        (!mIsMoving && !mPollTrackingDeadlineMs))
+        return IoHomeFollowUpDecision::Ignored;
+
+    const bool trustedMoving = mTrustedPollMoving;
+    const auto decision = scheduleStatusPoll(delayMs, true);
+    if (decision == IoHomeFollowUpDecision::Ignored) return decision;
+    mTrustedPollMoving = trustedMoving;
+    mObservedPositiveRemaining = false;
+    mStopSettlePollPending = true;
+    // Keep an existing poll and its backoff. If a poll is already in flight,
+    // leave room for a later settle read without changing its epoch.
+    if (!mNextStatusPollMs) {
+        const auto due = millis() + delayMs;
+        mNextStatusPollMs = mRfPollWaiting ? mRfPollRetryAtMs : (due ? due : 1U);
+    }
+    return decision;
 }
 
 IoHomeFollowUpDecision IoHomecontrolChannel::scheduleStatusPoll(uint32_t iDelayMs, bool foreignActivity)

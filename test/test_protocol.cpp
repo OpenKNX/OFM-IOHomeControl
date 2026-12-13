@@ -24067,6 +24067,7 @@ TEST(controller_foreign_polling_blind_tilt_is_profile_bound_and_keeps_stop_disti
         IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
         initPaired2WControllerForTest(c,m,ch,0xE4E61D,0x155D81,key);
         ch.setManualProfileOverride(variant==1 ? 0x0080 : 0x0440);
+        if (variant==2) ch.onStatusUpdate(true);
         auto frame = variant==2 ? stop : tilt;
         const auto sender=frame.getSrcNodeId();
         ASSERT_TRUE(m.remoteMap().addRemote(sender,"Situo"));
@@ -24080,6 +24081,7 @@ TEST(controller_foreign_polling_blind_tilt_is_profile_bound_and_keeps_stop_disti
         ASSERT_TRUE(queueControllerPassiveFrame(c,frame));
         ASSERT_EQ(ch.testScheduledStatusPollCount(),(variant==0 || variant==2) ? 1U : 0U);
         ASSERT_TRUE(!ch.testHasPositionFeedback() && !ch.testHasSlatFeedback());
+        if (variant==2) ASSERT_TRUE(ch.hasStopSettlePollPending() && ch.isMoving());
     }
 }
 
