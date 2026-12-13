@@ -1474,6 +1474,8 @@ struct IoHomeErrorResult
 };
 inline IoHomeErrorResult ioHomeDecodeErrorResponse(uint8_t raw)
 {
+    if (raw == 0x05)
+        return {raw, 0, 5, "CODE_0_STATE_5", false, true};
     const char *name = nullptr;
     switch (raw & 0xF8U)
     {
@@ -1498,7 +1500,7 @@ inline IoHomeErrorResult ioHomeDecodeErrorResponse(uint8_t raw)
     const char *legacy = ioHomeCommandResultName(raw);
     const bool knownLegacy = strcmp(legacy, "unknown") != 0;
     // State bits belong to the packed layout too. Preserve explicitly known
-    // nonzero-state legacy bytes (especially literal FE 05); otherwise expose
+    // nonzero-state legacy bytes; otherwise expose
     // the packed name and state instead of silently calling it unknown.
     const bool packed = name && ((raw & 7U) == 0 || !knownLegacy);
     return {raw, static_cast<uint8_t>(raw >> 3), static_cast<uint8_t>(raw & 7U),

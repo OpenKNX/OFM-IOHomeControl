@@ -21419,13 +21419,15 @@ TEST(controller_receive_fault_revokes_bypass_without_refunding_budget)
 TEST(error_response_packed_and_legacy_names_are_separate)
 {
     const uint8_t raw[] = {0x08,0x28,0x80,0x05,0x58,0x38,0xFF};
-    const char *names[] = {"COMMAND_UNKNOWN","PARAMETER_UNKNOWN","COMMAND_REJECTED","wrong-system-key","TOTAL_INCOHERENCE","PRIORITY_LOCKED","unknown"};
+    const char *names[] = {"COMMAND_UNKNOWN","PARAMETER_UNKNOWN","COMMAND_REJECTED","CODE_0_STATE_5","TOTAL_INCOHERENCE","PRIORITY_LOCKED","unknown"};
     for (unsigned i=0;i<sizeof(raw);++i) {
         const auto result=ioHomeDecodeErrorResponse(raw[i]);
         ASSERT_EQ(strcmp(result.name,names[i]),0);
         ASSERT_EQ(result.code,raw[i]>>3); ASSERT_EQ(result.state,raw[i]&7);
     }
     ASSERT_TRUE(ioHomeDecodeErrorResponse(0x08).ambiguous);
+    ASSERT_TRUE(ioHomeDecodeErrorResponse(0x05).ambiguous);
+    ASSERT_TRUE(ioHomeKeyTransferDefinitivelyRefused(0x05));
     ASSERT_TRUE(ioHomeDecodeErrorResponse(0x58).ambiguous);
     ASSERT_TRUE(!ioHomeDecodeErrorResponse(0x80).ambiguous);
     ASSERT_EQ(strcmp(ioHomeCommandResultName(0x08),"execution-error"),0);
@@ -21702,7 +21704,7 @@ TEST(error_response_nonzero_state_preserves_legacy_and_decodes_packed)
         ASSERT_TRUE(strcmp(decoded.name,"unknown")!=0);
         ASSERT_TRUE(!ioHomeKeyTransferDefinitivelyRefused(raw));
     }
-    for (uint8_t raw : {0x05,0x09,0xDF,0xFF}) {
+    for (uint8_t raw : {0x09,0xDF,0xFF}) {
         const auto decoded=ioHomeDecodeErrorResponse(raw);
         ASSERT_TRUE(!decoded.packed);
         ASSERT_EQ(strcmp(decoded.name,ioHomeCommandResultName(raw)),0);
