@@ -827,10 +827,6 @@ function /* internal helper */ IOHC_verificationEvidenceText(online) {
     if(v[2]>=labels.length||((v[2]>=5||v[2]===3)&&v[7]!==0)||(v[7]===1&&(v[3]&7)!==7))throw new Error("RF-Beleg verwechselt lokale Ablehnung und Gegenstellen-Timeout");
     return "RF "+IOHC_formatNodeId(IOHC_readNodeId(v,4))+": "+labels[v[2]]+"; TX-Start="+((v[3]&1)?1:0)+"; Peer-Timeout="+v[7];
 }
-function IOHC_readRadioVerification(device,online,progress,context) {
-    online.connect();try{var text=IOHC_verificationEvidenceText(online);progress.setText(text||"Kein RF-Verifikationsbeleg; gespeicherter Kanalstatus ist kein Live-RF-Test.");}finally{online.disconnect();}
-}
-
 function IOHC_readCommissioningStatus(device,online,progress,context) {
     var trace={step:"Vorbereitung"};online=IOHC_traceOnline(online,trace);
     try {
