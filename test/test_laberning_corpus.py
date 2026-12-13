@@ -22,15 +22,15 @@ class OriginalCorpusTests(unittest.TestCase):
         previous_paths = {e['upstream_path'] for e in previous['entries']}
         current_paths = {e['upstream_path'] for e, _ in self.loaded}
         self.assertTrue(previous_paths <= current_paths)
-        self.assertEqual(len(self.loaded), 254)
-        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 246)
-        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 1650)
+        self.assertEqual(len(self.loaded), 299)
+        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 291)
+        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2161)
         for entry, _ in self.loaded:
             for historical in entry.get('history', []):
                 data = (ROOT / historical['local_path']).read_bytes()
                 self.assertEqual(corpus.digest(data), historical['sha256'])
                 self.assertEqual(corpus.git_blob(data), historical['git_blob_sha1'])
-        self.assertEqual(len(self.manifest['excluded_inventory']), 9)
+        self.assertEqual(len(self.manifest['excluded_inventory']), 18)
         self.assertTrue(all(d.get('phy', 'io_868') == 'io_868' for _, d in self.loaded))
 
     def test_velux_keyed_rollcall_is_five_crc_preserved_receive_only_replies(self):
@@ -54,7 +54,7 @@ class OriginalCorpusTests(unittest.TestCase):
             "sauter_guelma_probe_status_fp_high",
         ):
             entry, doc = self.by_id[identity]
-            self.assertIn(self.manifest["commit"], entry["source_url"])
+            self.assertIn(self.manifest["previous_commit"], entry["source_url"])
             self.assertEqual(doc["key"], "unknown")
             self.assertTrue(all((f["dir"], f["crc"]) == ("rx", "absent") for f in doc["frames"]))
         frames = self.by_id["sauter_guelma_probe_status_fp_high"][1]["frames"]

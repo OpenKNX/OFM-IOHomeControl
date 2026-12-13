@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline, host-only verification and bounded native vectors from original YAML.
-Source inventory: laberning/home_io_control 78385ecdbf18cb7b78a963aad9486bc22f4e5f8e.
+Source inventory: laberning/home_io_control c59b9c2281ab87244f790555fe8a300145e6d16b.
 Upstream classification/outcome values describe upstream transport tests, not actuation.
 """
 from pathlib import Path
@@ -19,7 +19,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "test/corpus/laberning-manifest.json"
 VENDOR = ROOT / "test/corpus/laberning_tools"
-COMMIT = "78385ecdbf18cb7b78a963aad9486bc22f4e5f8e"
+COMMIT = "c59b9c2281ab87244f790555fe8a300145e6d16b"
 MAX_NATIVE_FRAMES = 32
 ALLOWED_STATES = {"original_imported", "derived_equivalent", "pending", "not_applicable", "synthetic_reference"}
 
@@ -70,6 +70,12 @@ def validate_document(document, path):
             raise ValueError('unreviewed A/M expectation')
         checked=copy.deepcopy(document)
         checked['expect']['oneway'].pop('am_state')
+    if document['source'].get('origin') == 'contributor':
+        # The pinned 868 MHz validator predates this provenance label.
+        # Adapt that label only for validation and preserve it in the source.
+        if checked is document:
+            checked = copy.deepcopy(document)
+        checked['source']['origin'] = 'own-hardware'
     validate.validate_capture(checked, path)
 
 def read_capture(root, entry):

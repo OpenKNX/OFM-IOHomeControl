@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "repository": "https://github.com/laberning/home_io_control",
-  "commit": "78385ecdbf18cb7b78a963aad9486bc22f4e5f8e",
+  "commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
   "upstream_capture_root": "tests/corpus/captures",
-  "inventory_sha256": "ec0c7e3c0ba47ba4c2bf4c908234c2e4ed09576b6b722864c65eea130d3dec06",
+  "inventory_sha256": "32660d8139cbf427baf20333850705e7715f03a8bb4458ba81040b807b3d8630",
   "helper_sources": [
     {
       "upstream_path": "scripts/corpus/build.py",
@@ -961,6 +961,154 @@
       "in_upstream_snapshot": true
     },
     {
+      "id": "atlantic_calypso_exchange_split_v2_register_read",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_split_v2_register_read.yaml",
+      "git_blob_sha1": "225fa01c96c6830142eff6fc86c6f5292b57a355",
+      "sha256": "ee103214327ce82f314ca1cfd7966ebd81b688ed89496128efe6955166ddab77",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/atlantic_calypso_exchange_split_v2_register_read.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Calypso Split V2 200 L heat-pump water heater (node ECFD44)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_calypso_exchange_split_v2_register_read.yaml"
+    },
+    {
+      "id": "atlantic_naia_exchange_write_heating_mode_sx1276",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_mode_sx1276.yaml",
+      "git_blob_sha1": "e59d1ffcdf43069fa58ed14283e1cacdbc160031",
+      "sha256": "fe7fc8db2c4cbc885ff55d3d596902401a8456747bae152c7cd75b2fac1f4485",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/atlantic_naia_exchange_write_heating_mode_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 30,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_mode_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_exchange_write_heating_sx1276",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_sx1276.yaml",
+      "git_blob_sha1": "77e3a4b81e39d54878dcf37a17f6858c0218fa03",
+      "sha256": "cfc6cb22aa8a58c4ac8f7fba5b54004080e9dfdfb759c1ad67044244fea505b9",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/atlantic_naia_exchange_write_heating_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 46,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_exchange_write_hot_water_sx1276",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml",
+      "git_blob_sha1": "6c75412b9f2fbfe2213843ba4eb91b5aaab81ae9",
+      "sha256": "ff182a5f32b2d7d669b4e13164adb042d29f732e9820ffdcc64a86db06f10664",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 38,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml"
+    },
+    {
       "id": "atlantic_thermor_exchange_write_private_param",
       "upstream_path": "tests/corpus/captures/exchange/atlantic_thermor_exchange_write_private_param.yaml",
       "git_blob_sha1": "ab219d683a17d0f64d11aa4917816f1b7cb65b61",
@@ -1239,6 +1387,43 @@
       ]
     },
     {
+      "id": "somfy_awning_exchange_clear_favorite_position_sx1262",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_clear_favorite_position_sx1262.yaml",
+      "git_blob_sha1": "79e59d27bcd43bde3673a50d8a67ce57f65dde54",
+      "sha256": "324b57ea8b9c80bc9eb761118257db2a3085f03aafb38afde0e5ce3be8d1fa5f",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_clear_favorite_position_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_clear_favorite_position_sx1262.yaml"
+    },
+    {
       "id": "somfy_awning_exchange_close_short_sx1262",
       "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_close_short_sx1262.yaml",
       "git_blob_sha1": "9ffc54dd155b1e8bfa88aaa952e8ac037a897f57",
@@ -1336,6 +1521,117 @@
       ]
     },
     {
+      "id": "somfy_awning_exchange_favorite_cleared_at_0_percent_sx1262",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_0_percent_sx1262.yaml",
+      "git_blob_sha1": "dadd7893980582cf9fb179f723afe5c6c19d9596",
+      "sha256": "29eaff9b85567d823936a21829804adba907867e98cf8d159c968aedc35536ae",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_favorite_cleared_at_0_percent_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_0_percent_sx1262.yaml"
+    },
+    {
+      "id": "somfy_awning_exchange_favorite_cleared_at_10_percent_sx1262",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_10_percent_sx1262.yaml",
+      "git_blob_sha1": "4697afc8c5c9612fd1c463e1e5762565cd26837f",
+      "sha256": "cf1d0861d0b7d846d9fb878b076559381f5c58f9d5d355de1be4dcce900dcd9f",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_favorite_cleared_at_10_percent_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_10_percent_sx1262.yaml"
+    },
+    {
+      "id": "somfy_awning_exchange_favorite_restored_moves_to_36_percent_sx1262",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_restored_moves_to_36_percent_sx1262.yaml",
+      "git_blob_sha1": "45ebe65e6500b50f8209efdddba30ad5485269ce",
+      "sha256": "12b7e545afafd0f9041a18d8c3f2131d0ce15efd58903e3b7535da7aadea5eec",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_favorite_restored_moves_to_36_percent_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_favorite_restored_moves_to_36_percent_sx1262.yaml"
+    },
+    {
       "id": "somfy_awning_exchange_favorite_sx1262",
       "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_sx1262.yaml",
       "git_blob_sha1": "f05f81ff553a94cb10bdc19a4be427c39ec6db4f",
@@ -1402,11 +1698,15 @@
     {
       "id": "somfy_awning_exchange_force_open_sx1276",
       "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
-      "git_blob_sha1": "bdc62908047e9a78f969544aa4a0128417a1d87c",
-      "sha256": "c5948c92fc41fb43950041d64334cf9a639a69fadf9a6fdade430ce49eb979f6",
-      "local_path": "test/corpus/laberning-ecc08c9/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
+      "git_blob_sha1": "fff7c990a0aa4a146bbbd5692f985cf078f47f86",
+      "sha256": "d8e6772475e808a3f86f2101e32993fdbb807812112826f3d37cd171361a74f7",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (\"Patio Awning\")",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "own-hardware",
       "radio": "sx1276",
@@ -1421,15 +1721,23 @@
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
         "native_parser": "all_frames",
-        "public_crypto": "public_vectors_only",
+        "public_crypto": "public_key_vectors",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "public_key_vector"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
+          "sha256": "c5948c92fc41fb43950041d64334cf9a639a69fadf9a6fdade430ce49eb979f6",
+          "git_blob_sha1": "bdc62908047e9a78f969544aa4a0128417a1d87c"
+        }
+      ]
     },
     {
       "id": "somfy_awning_exchange_get_name_sx1276",
@@ -1655,6 +1963,80 @@
       "evidence": [
         "receive_only"
       ]
+    },
+    {
+      "id": "somfy_awning_exchange_restore_favorite_position_sx1262",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_restore_favorite_position_sx1262.yaml",
+      "git_blob_sha1": "a44cafb9f7b788a7444e2059e68eaf3b9d9086eb",
+      "sha256": "36ce6c8b378ece55cf89d3ac2c2f6b1cfe4b46f50cefa26add70caefc497fa09",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_restore_favorite_position_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_restore_favorite_position_sx1262.yaml"
+    },
+    {
+      "id": "somfy_awning_exchange_set_favorite_position_sx1262",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_set_favorite_position_sx1262.yaml",
+      "git_blob_sha1": "1414cd57d8f1a409560f4e78414229cca84b9b8b",
+      "sha256": "2c131da0d9914113c9ea6781fd3969abe84bcde15835386e73fb21dd5c38cd4b",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_awning_exchange_set_favorite_position_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_awning_exchange_set_favorite_position_sx1262.yaml"
     },
     {
       "id": "somfy_awning_exchange_set_name_sx1276",
@@ -2823,6 +3205,43 @@
       ]
     },
     {
+      "id": "somfy_rs100_exchange_set_favorite_position_sx1276",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_rs100_exchange_set_favorite_position_sx1276.yaml",
+      "git_blob_sha1": "1a0b156db4773f64cbbeeba0fde900b3de6ca1bb",
+      "sha256": "0808a3e382efc847902158a139c5c3a047f63e60da239469d673d1844c592f51",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/somfy_rs100_exchange_set_favorite_position_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy RS100 IO roller shutter, mains powered (node A70429)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/somfy_rs100_exchange_set_favorite_position_sx1276.yaml"
+    },
+    {
       "id": "somfy_smoove_am_exchange_priority_lock_sx1262",
       "upstream_path": "tests/corpus/captures/exchange/somfy_smoove_am_exchange_priority_lock_sx1262.yaml",
       "git_blob_sha1": "8e432aabdcccd08628d04a8486d645b952603536",
@@ -2924,11 +3343,15 @@
     {
       "id": "synthetic_exchange_heating_set_temp",
       "upstream_path": "tests/corpus/captures/exchange/synthetic_exchange_heating_set_temp.yaml",
-      "git_blob_sha1": "1eed252fa64425a03f52388ec6f2e1861f7535b8",
-      "sha256": "f4e28dabbd9143388916781e83664061be673fe1663c78d5829270c886bdf89e",
-      "local_path": "test/corpus/laberning-c82d38f/exchange/synthetic_exchange_heating_set_temp.yaml",
+      "git_blob_sha1": "c0b2076a1b4e35d47ef44caec281d035ebc718db",
+      "sha256": "42d65309d2d141d53a7741e12049861befa736a32d8b8f7410b5960490d88b5a",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/synthetic_exchange_heating_set_temp.yaml",
       "classification": "synthetic_reference",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "synthetic controller <-> synthetic climate device",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
       "reused_existing": false,
       "origin": "synthetic-bootstrap",
       "radio": "synthetic",
@@ -2943,16 +3366,246 @@
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
         "native_parser": "all_frames",
-        "public_crypto": "public_corpus_key_only",
+        "public_crypto": "public_key_vectors",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/c2ccd5da68b84a94e6e6bf9efe50346635a8fad3/tests/corpus/captures/exchange/synthetic_exchange_heating_set_temp.yaml",
       "in_upstream_snapshot": true,
       "evidence": [
         "synthetic_or_reference",
         "public_key_vector"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/synthetic_exchange_heating_set_temp.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-c82d38f/exchange/synthetic_exchange_heating_set_temp.yaml",
+          "sha256": "f4e28dabbd9143388916781e83664061be673fe1663c78d5829270c886bdf89e",
+          "git_blob_sha1": "1eed252fa64425a03f52388ec6f2e1861f7535b8"
+        }
       ]
+    },
+    {
+      "id": "thermor_allure_exchange_clock_write",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_clock_write.yaml",
+      "git_blob_sha1": "bf62ba4ee88e6fcad09f5c1775d646794a159f66",
+      "sha256": "ecc7176955edb4eec6ffa1d40d333328b8a6376435fec34a936dd152dd41d31b",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/thermor_allure_exchange_clock_write.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Thermor Allure 3 G towel dryer (model register ALLURE 3 G), heater 495D02, written by a Cozytouch bridge 0151F5",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_clock_write.yaml"
+    },
+    {
+      "id": "thermor_allure_exchange_clock_write_sent_twice",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_clock_write_sent_twice.yaml",
+      "git_blob_sha1": "13bf87ad8b3d06ff0e017d43adc294eee5205f5f",
+      "sha256": "7303ec228b459b50a0d6812adaa5fd7a55528a1b7e5dfcbe29b5b4d9ce87c876",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/thermor_allure_exchange_clock_write_sent_twice.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Thermor Allure 3 G towel dryer (model register ALLURE 3 G), heater 495D02, written by a Cozytouch bridge 0151F5",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 3,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_clock_write_sent_twice.yaml"
+    },
+    {
+      "id": "thermor_allure_exchange_device_pushed_register_report",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_device_pushed_register_report.yaml",
+      "git_blob_sha1": "e60babcc2200b71c2a73ccc81c35fdd228ee03f1",
+      "sha256": "14d6c6f20ee18ae5c6375ae542275e277962525c91f9315e581f8c383f7a6664",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/thermor_allure_exchange_device_pushed_register_report.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Thermor Allure 3 G towel dryer, its sibling node 495D01, controller 0151F5 answered by a Cozytouch bridge",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 3,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_device_pushed_register_report.yaml"
+    },
+    {
+      "id": "thermor_allure_exchange_weather_forecast_write",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write.yaml",
+      "git_blob_sha1": "2ced2429c9be992e2d0a947a6412706ace572391",
+      "sha256": "f8e36523d1b6cac906f5b50a66996d2cd4ade7e6656fcecbc85b6f7c88e8af67",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/thermor_allure_exchange_weather_forecast_write.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Thermor Allure 3 G towel dryer (model register ALLURE 3 G), heater 495D02, written by a Cozytouch bridge 0151F5",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 5,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write.yaml"
+    },
+    {
+      "id": "thermor_allure_exchange_weather_forecast_write_negative_minimum",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml",
+      "git_blob_sha1": "91b490c0a81cbdf40654ec3af7702f092fa30b3f",
+      "sha256": "6bf3720eee276c5f5ec62b5718c578899a344b99dba2b8e1414f878556588831",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Thermor Allure 3 G towel dryer (model register ALLURE 3 G), heater 495D02, written by a Cozytouch bridge 0151F5",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 5,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml"
+    },
+    {
+      "id": "thermor_pilot_wire_interface_exchange_comfort_challenge",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_pilot_wire_interface_exchange_comfort_challenge.yaml",
+      "git_blob_sha1": "9fd11627ee4a2a271e1a47d7d96f16f73e799fe3",
+      "sha256": "fbf76b5498ea158c5366013dd7f6bd772f0d318bda8c3ac587274a906584d0ae",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/thermor_pilot_wire_interface_exchange_comfort_challenge.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic io-homecontrol pilot-wire interface (ref. 602 251), commanded by the hub",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "contributor",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_pilot_wire_interface_exchange_comfort_challenge.yaml"
     },
     {
       "id": "thermor_pilot_wire_interface_exchange_heating_level_execute",
@@ -3152,6 +3805,43 @@
       ]
     },
     {
+      "id": "velux_klr200_exchange_rain_override_execute_pair",
+      "upstream_path": "tests/corpus/captures/exchange/velux_klr200_exchange_rain_override_execute_pair.yaml",
+      "git_blob_sha1": "f476748998ea7b2d265aed93fa67362b53b11a45",
+      "sha256": "5b66b31493dea526157d86606e5db9864f48a838b09d27c1f516e1d3593ae70f",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/velux_klr200_exchange_rain_override_execute_pair.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX KLR 200 remote D3ABA9 sending to a VELUX INTEGRA CVP 060090 window 9592D3",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/velux_klr200_exchange_rain_override_execute_pair.yaml"
+    },
+    {
       "id": "velux_sml_exchange_execute_ack_waiting_for_power_sx1262",
       "upstream_path": "tests/corpus/captures/exchange/velux_sml_exchange_execute_ack_waiting_for_power_sx1262.yaml",
       "git_blob_sha1": "11556d16d0f4bb484001ffd993a3ea3a2036cd55",
@@ -3289,6 +3979,43 @@
       ]
     },
     {
+      "id": "velux_window_exchange_rain_override_by_hub",
+      "upstream_path": "tests/corpus/captures/exchange/velux_window_exchange_rain_override_by_hub.yaml",
+      "git_blob_sha1": "728376584e2e90b16ee427588903f2d559940c26",
+      "sha256": "5aa091f22c56eb4f5880108ae4409617952629532f06fe44d9503a4d631fbb10",
+      "local_path": "test/corpus/laberning-c59b9c2/exchange/velux_window_exchange_rain_override_by_hub.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX INTEGRA CVP 060090 flat roof window with rain sensor 9592D3, commanded by the hub F2B3FF",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/velux_window_exchange_rain_override_by_hub.yaml"
+    },
+    {
       "id": "wisniowski_moto1000_exchange_execute_parameter_unknown",
       "upstream_path": "tests/corpus/captures/exchange/wisniowski_moto1000_exchange_execute_parameter_unknown.yaml",
       "git_blob_sha1": "ffcdc09c1a3983abf94cf2cf8cfca936a75de668",
@@ -3390,11 +4117,15 @@
     {
       "id": "somfy_awning_identify_wrong_systemkey_sx1276",
       "upstream_path": "tests/corpus/captures/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
-      "git_blob_sha1": "b3ac6b354f1fb3f64a583fa44c0a6456108e57ae",
-      "sha256": "7b2f8a20ccc9bc8b12757b008777cf0d5e32cfed0e08ba5982dc811688b15a4b",
-      "local_path": "test/corpus/laberning-c82d38f/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
+      "git_blob_sha1": "2acaef2fbae67cc644aa017416536ce0cb8ac172",
+      "sha256": "f4ed72f8d490c4a8726d26ef5225cf51aa096cc04c8a63176265eefbdad3543a",
+      "local_path": "test/corpus/laberning-c59b9c2/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (\"Patio Awning\")",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "own-hardware",
       "radio": "sx1276",
@@ -3409,7 +4140,7 @@
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
         "native_parser": "all_frames",
-        "public_crypto": "checked_when_public_vectors_present",
+        "public_crypto": "public_key_vectors",
         "behavior_tests": [],
         "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
@@ -3417,6 +4148,14 @@
       "in_upstream_snapshot": true,
       "evidence": [
         "public_key_vector"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-c82d38f/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
+          "sha256": "7b2f8a20ccc9bc8b12757b008777cf0d5e32cfed0e08ba5982dc811688b15a4b",
+          "git_blob_sha1": "b3ac6b354f1fb3f64a583fa44c0a6456108e57ae"
+        }
       ]
     },
     {
@@ -3516,6 +4255,80 @@
         "synthetic_or_reference",
         "receive_only"
       ]
+    },
+    {
+      "id": "somfy_situo_5_variation_oneway_light_wheel_sx1276",
+      "upstream_path": "tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_light_wheel_sx1276.yaml",
+      "git_blob_sha1": "8857fb8e00b7fe0ed2c237d4b1bcf8567c36dbd8",
+      "sha256": "6c04c31e7343d0e46ee552eedf106480c8e05c02e68cdcc4dfd4978a9d482159",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/somfy_situo_5_variation_oneway_light_wheel_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Situo 5 Variation A/M io Pure II wheel on a LIGHT VAR io channel (6BFA5D), Heltec WiFi LoRa 32 V2 clone",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 16,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_light_wheel_sx1276.yaml"
+    },
+    {
+      "id": "somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262",
+      "upstream_path": "tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262.yaml",
+      "git_blob_sha1": "be45f4e9e2f3e0d679e14d966dc89aea74546fa0",
+      "sha256": "398569a4ca0109a36ab403509db4da9e5bd2f2c58deb0b09db29d76a4f85f2f2",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Situo 5 Variation io remote (node 691392) with exterior venetian blinds, Heltec WiFi LoRa 32 V4.3 (SX1262)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 7,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262.yaml"
     },
     {
       "id": "somfy_smoove_am_oneway_identify_after_switch_sx1262",
@@ -3684,11 +4497,15 @@
     {
       "id": "somfy_smoove_oneway_dim_close_extended_fp",
       "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
-      "git_blob_sha1": "0631dec8d9a14a4580d59a3130d0c36f80328a50",
-      "sha256": "f11c17937aef6e2187b9fcd00334658d5b3960e1ee48472ba4ad9ad590bb70de",
-      "local_path": "test/corpus/laberning-ecc08c9/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
+      "git_blob_sha1": "1126f59b7ffca8714ac3458aa6ff6433fd20607d",
+      "sha256": "d6257d0667b6bda27216ded15bcbe576a1117638fe236001058b0c80e1e955ca",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy 1W remote (node 9D6085), awning's Smoove, enrolled onto the Izymo LED dimmer receiver after a factory reset",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "own-hardware",
       "radio": "other",
@@ -3705,22 +4522,34 @@
         "native_parser": "all_frames",
         "public_crypto": "not_verified_key_unknown",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "receive_only"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
+          "sha256": "f11c17937aef6e2187b9fcd00334658d5b3960e1ee48472ba4ad9ad590bb70de",
+          "git_blob_sha1": "0631dec8d9a14a4580d59a3130d0c36f80328a50"
+        }
+      ]
     },
     {
       "id": "somfy_smoove_oneway_dim_stop_extended_fp",
       "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
-      "git_blob_sha1": "0d1e7e62331a58014df79f8d3802703308a8d7cc",
-      "sha256": "9b9fac994db39fb8c034c2d022ab382aa4dfef09e33ee4566a64e6f5d66588e9",
-      "local_path": "test/corpus/laberning-ecc08c9/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
+      "git_blob_sha1": "2a6e10e0e0df808e003f39afb33cf2edb2fdf137",
+      "sha256": "4a7185920e801a5d1280cd41d2d115e968b1601d03c35fc8d6d3a426fee73e49",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy 1W remote (node 9D6085), awning's Smoove, enrolled onto the Izymo LED dimmer receiver after a factory reset",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "own-hardware",
       "radio": "other",
@@ -3737,13 +4566,21 @@
         "native_parser": "all_frames",
         "public_crypto": "not_verified_key_unknown",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "receive_only"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
+          "sha256": "9b9fac994db39fb8c034c2d022ab382aa4dfef09e33ee4566a64e6f5d66588e9",
+          "git_blob_sha1": "0d1e7e62331a58014df79f8d3802703308a8d7cc"
+        }
+      ]
     },
     {
       "id": "somfy_smoove_oneway_execute_current",
@@ -4625,6 +5462,154 @@
         "receive_only"
       ],
       "in_upstream_snapshot": true
+    },
+    {
+      "id": "velux_3ur_b01_oneway_hold_and_double_up_sx1262",
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_double_up_sx1262.yaml",
+      "git_blob_sha1": "734185416ce28fa15dde6145c1d7632a9140affb",
+      "sha256": "5fc29089564da2c5bbb1568e9338d765e90eba6195b3abde135e01a9f2a3016f",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/velux_3ur_b01_oneway_hold_and_double_up_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX 3UR B01 WW remote (type 860963), not paired",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "contributor",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 5,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_double_up_sx1262.yaml"
+    },
+    {
+      "id": "velux_3ur_b01_oneway_hold_and_tap_down_up_sx1262",
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_tap_down_up_sx1262.yaml",
+      "git_blob_sha1": "83097b203cf5f277344526cf22562ffc829e092f",
+      "sha256": "77cd7574e21d577dd510978807d0783fdbae473ea908f0fc0af1e63a725bdf61",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/velux_3ur_b01_oneway_hold_and_tap_down_up_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX 3UR B01 WW remote (type 860963), not paired",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "contributor",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_tap_down_up_sx1262.yaml"
+    },
+    {
+      "id": "velux_3ur_b01_oneway_mixed_presses_sx1262",
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_mixed_presses_sx1262.yaml",
+      "git_blob_sha1": "999b46640bd9e546b45bc9423f3b29cb30526d6a",
+      "sha256": "4a1d8a1a851c2eb8bbe489aacc5d9d1ab8fd96a954bdce28ee95ee66723dff6e",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/velux_3ur_b01_oneway_mixed_presses_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX 3UR B01 WW remote (type 860963), not paired",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "contributor",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 9,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/velux_3ur_b01_oneway_mixed_presses_sx1262.yaml"
+    },
+    {
+      "id": "velux_3ur_b01_oneway_up_write_private_sx1262",
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_up_write_private_sx1262.yaml",
+      "git_blob_sha1": "a2b4f4aba7b0f0b83a8d9a7f267a8e08a635c76a",
+      "sha256": "cfe8b4bb7bed1ef3c6de28f8ab6a3f407e0acc73e7497ea97b0d2b1a793ffbfc",
+      "local_path": "test/corpus/laberning-c59b9c2/oneway/velux_3ur_b01_oneway_up_write_private_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX 3UR B01 WW remote (type 860963), not paired",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "contributor",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 3,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/oneway/velux_3ur_b01_oneway_up_write_private_sx1262.yaml"
     },
     {
       "id": "velux_kli313_oneway_stop",
@@ -6000,6 +6985,43 @@
       ]
     },
     {
+      "id": "atlantic_calypso_probe_split_v2_status_fp_high",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_calypso_probe_split_v2_status_fp_high.yaml",
+      "git_blob_sha1": "46db7cbf3bda3dfe725cb30291bc983b56d0c648",
+      "sha256": "9610081244a34450526698efd7fc1a15b22ff8e318a3528653522faa801fb3d8",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/atlantic_calypso_probe_split_v2_status_fp_high.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Calypso Split V2 200 L heat-pump water heater (node ECFD44)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_calypso_probe_split_v2_status_fp_high.yaml"
+    },
+    {
       "id": "atlantic_calypso_probe_status_fp_high",
       "upstream_path": "tests/corpus/captures/probe/atlantic_calypso_probe_status_fp_high.yaml",
       "git_blob_sha1": "c66a4af9774a80daebce230795da88a2685f08e2",
@@ -6060,6 +7082,191 @@
         "receive_only"
       ],
       "in_upstream_snapshot": true
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_gas_energy_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_gas_energy_sx1276.yaml",
+      "git_blob_sha1": "f84c612727e91a1e2c3f744e0d33910382bcac9f",
+      "sha256": "5d40f78080724b5c364356555b4693f99e7b263877b9374e76e4c57b238dcfa2",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/atlantic_naia_probe_read_object_gas_energy_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 8,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_gas_energy_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_hot_water_settings_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_hot_water_settings_sx1276.yaml",
+      "git_blob_sha1": "4b2b6d3bd59867f31b4b816f8b0ab9fac01da061",
+      "sha256": "6ddef23bd22b7b1e27a011b159c501100ce10cd5369fac6dcaf1b63813d53157",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/atlantic_naia_probe_read_object_hot_water_settings_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 24,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_hot_water_settings_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_period_and_error_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml",
+      "git_blob_sha1": "3eb59ed6f3327a0d05ea92425d1d51f2bd3026bb",
+      "sha256": "1a8ab605ce4c58e76c33264f1f1a9cc2b7c595b377beb448e81633abc44956bb",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 17,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_readings_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_readings_sx1276.yaml",
+      "git_blob_sha1": "036b837c0edc50a9caa9fd97e586e053a00b2186",
+      "sha256": "efe9c52c271b3f9a1bad70a916ef763c300547ada656f1ef3f5191ad0dc5f4a6",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/atlantic_naia_probe_read_object_readings_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 16,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_readings_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_targets_and_mode_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_targets_and_mode_sx1276.yaml",
+      "git_blob_sha1": "07effe4ae8c800786559ba97095bf6d3bfdd80a9",
+      "sha256": "593e20327e7397ed666b19316e0187a571aec190f82ef3929b0542a9be8821a4",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/atlantic_naia_probe_read_object_targets_and_mode_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 48,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_targets_and_mode_sx1276.yaml"
     },
     {
       "id": "multi_somfy_probe_extended_private_both_selectors",
@@ -6128,11 +7335,15 @@
     {
       "id": "multi_somfy_probe_private2_short_form",
       "upstream_path": "tests/corpus/captures/probe/multi_somfy_probe_private2_short_form.yaml",
-      "git_blob_sha1": "7436949c2187d89bf037741fa2ebbcc38d8413fd",
-      "sha256": "7fc8fe0dda8e8aa915c8c3625c73e665fb35055e1dbc207a7fd8851e5a16e4a9",
-      "local_path": "test/corpus/laberning-ecc08c9/probe/multi_somfy_probe_private2_short_form.yaml",
+      "git_blob_sha1": "7a7c1515fb89f37bd578f41bb2c980f33a07d3f0",
+      "sha256": "c2c9ea743dddfe6ee920532b998dc95e060369c6db02b2d8f77a5727603fb4ce",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/multi_somfy_probe_private2_short_form.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy device 586E37 (short-form requests); Somfy device 2FE2D2 (short-form reply), unrelated session",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "github-issue",
       "radio": "sx1276",
@@ -6149,13 +7360,21 @@
         "native_parser": "all_frames",
         "public_crypto": "not_verified_key_unknown",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/probe/multi_somfy_probe_private2_short_form.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "receive_only"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/multi_somfy_probe_private2_short_form.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/probe/multi_somfy_probe_private2_short_form.yaml",
+          "sha256": "7fc8fe0dda8e8aa915c8c3625c73e665fb35055e1dbc207a7fd8851e5a16e4a9",
+          "git_blob_sha1": "7436949c2187d89bf037741fa2ebbcc38d8413fd"
+        }
+      ]
     },
     {
       "id": "multi_somfy_probe_private_function_id_replies",
@@ -6361,11 +7580,15 @@
     {
       "id": "somfy_awning_probe_get_info2_sx1262",
       "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_get_info2_sx1262.yaml",
-      "git_blob_sha1": "fef3a331a7edcafa44de844621b33be5f5f64f42",
-      "sha256": "26a4e640c92188827edad52f62b6fdb9a81f6acc50a7d34d5ce47593956e4535",
-      "local_path": "test/corpus/laberning-ecc08c9/probe/somfy_awning_probe_get_info2_sx1262.yaml",
+      "git_blob_sha1": "fe0da7e57e5616eee6868f4bb92573d66d5a33ce",
+      "sha256": "1164cb8ca39faaf16fafaf4ef78d31706b964c68361b0c5e980ba7c29353b40a",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_awning_probe_get_info2_sx1262.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2), probed with CMD_GET_INFO2 (0x56)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "own-hardware",
       "radio": "sx1262",
@@ -6380,16 +7603,24 @@
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
         "native_parser": "all_frames",
-        "public_crypto": "public_vectors_only",
+        "public_crypto": "public_key_vectors",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/probe/somfy_awning_probe_get_info2_sx1262.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "public_key_vector",
         "source_fragment_check_notes"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_awning_probe_get_info2_sx1262.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/probe/somfy_awning_probe_get_info2_sx1262.yaml",
+          "sha256": "26a4e640c92188827edad52f62b6fdb9a81f6acc50a7d34d5ce47593956e4535",
+          "git_blob_sha1": "fef3a331a7edcafa44de844621b33be5f5f64f42"
+        }
+      ]
     },
     {
       "id": "somfy_awning_probe_limitation_sx1262",
@@ -6423,6 +7654,80 @@
         "public_key_vector",
         "source_fragment_check_notes"
       ]
+    },
+    {
+      "id": "somfy_awning_probe_priority_level_locked_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_priority_level_locked_sx1262.yaml",
+      "git_blob_sha1": "085df16dafe8b4fc428a46e7f6ee1aceb09bcea3",
+      "sha256": "432f7dcb9facb0b672dd03ec27c48ad9a2d74da8fde4a1d802ee685233d42a0c",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_awning_probe_priority_level_locked_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (node 30E1F2), asked with CMD_PRIORITY_LEVEL_REQ (0x19) while a lock set by another sender is active",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 46,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_awning_probe_priority_level_locked_sx1262.yaml"
+    },
+    {
+      "id": "somfy_awning_probe_priority_level_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_priority_level_sx1262.yaml",
+      "git_blob_sha1": "9f5904525dbea9fd7f294c2a6124e14d237f211c",
+      "sha256": "d04da87dead617192c9cb327bb172b4857e6567d90c96e7f815bd910cde1da57",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_awning_probe_priority_level_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (node 30E1F2), probed with CMD_PRIORITY_LEVEL_REQ (0x19)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 12,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_awning_probe_priority_level_sx1262.yaml"
     },
     {
       "id": "somfy_awning_probe_private2_favorite_after_reprogram_lr1121",
@@ -6521,6 +7826,43 @@
       ]
     },
     {
+      "id": "somfy_awning_probe_private2_short_favorite_after_clear_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_clear_sx1262.yaml",
+      "git_blob_sha1": "8303552c853494b78b619f73422c0710d59f6c00",
+      "sha256": "6b50fce19202e11cb5ffaab6684ed0fa2d2e1a012c2527651eab8fc3fa993254",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_awning_probe_private2_short_favorite_after_clear_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_clear_sx1262.yaml"
+    },
+    {
       "id": "somfy_awning_probe_private2_short_favorite_after_reprogram_sx1262",
       "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_reprogram_sx1262.yaml",
       "git_blob_sha1": "344fe5b4ded9cc16fbdf0fb1ceb0c2a899b82a46",
@@ -6550,6 +7892,43 @@
         "public_key_vector"
       ],
       "in_upstream_snapshot": true
+    },
+    {
+      "id": "somfy_awning_probe_private2_short_favorite_after_set_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_set_sx1262.yaml",
+      "git_blob_sha1": "137252d2dc7298f33b9af197204c4c6360cdf8b0",
+      "sha256": "3b19fb733229fa6efde2c4bd0d3bc689856977e5a6ccb2335586b7a471510fcf",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_awning_probe_private2_short_favorite_after_set_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Sunea IO awning motor (Patio Awning, node 30E1F2)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_set_sx1262.yaml"
     },
     {
       "id": "somfy_awning_probe_private2_short_favorite_restored_sx1262",
@@ -6838,11 +8217,15 @@
     {
       "id": "somfy_izymo_dimmer_probe_get_info2_sx1262",
       "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
-      "git_blob_sha1": "74d68fa5fd88eb303b3a0f3c7b38146050331074",
-      "sha256": "f24ef1cc8f99ecfe53a8ba1064ab17c3af46b6dc5273c6be771eeac03eb1ed4b",
-      "local_path": "test/corpus/laberning-ecc08c9/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
+      "git_blob_sha1": "6e8872547ec1c3652f9fde1583e7fd92edb80a71",
+      "sha256": "c7daecb23da5f83e3d8849afabf85bb37d88ec266972bc2507a6cf8cf2638ad8",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Izymo dimmer (Dimmable Light, node 4200E0), probed with CMD_GET_INFO2 (0x56)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "own-hardware",
       "radio": "sx1262",
@@ -6857,15 +8240,97 @@
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
         "native_parser": "all_frames",
-        "public_crypto": "public_vectors_only",
+        "public_crypto": "public_key_vectors",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "public_key_vector"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
+          "sha256": "f24ef1cc8f99ecfe53a8ba1064ab17c3af46b6dc5273c6be771eeac03eb1ed4b",
+          "git_blob_sha1": "74d68fa5fd88eb303b3a0f3c7b38146050331074"
+        }
+      ]
+    },
+    {
+      "id": "somfy_izymo_dimmer_probe_priority_level_locked_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_locked_sx1262.yaml",
+      "git_blob_sha1": "37728b529268137be5376f626c6e84ecc787a4f2",
+      "sha256": "024ac415967d91258f7733198b551bdf2b7274cacfab1f8ae4cc7faedaa3567e",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_izymo_dimmer_probe_priority_level_locked_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Izymo dimmer (Dimmable Light, node DBD50E), asked with CMD_PRIORITY_LEVEL_REQ (0x19) while a lock set by another sender is active",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 46,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_locked_sx1262.yaml"
+    },
+    {
+      "id": "somfy_izymo_dimmer_probe_priority_level_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_sx1262.yaml",
+      "git_blob_sha1": "5c0f8b63caa114f7c5e39141f6a0b02ed2556e65",
+      "sha256": "f700995b4541ce8ae435b438a6411b1544649f1727d9089c7311675015422fc7",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_izymo_dimmer_probe_priority_level_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy Izymo dimmer (Dimmable Light, node DBD50E), probed with CMD_PRIORITY_LEVEL_REQ (0x19)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "corpus",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "public_key_vectors",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_sx1262.yaml"
     },
     {
       "id": "somfy_izymo_dimmer_probe_private2_favorite_lr1121",
@@ -6997,11 +8462,15 @@
     {
       "id": "somfy_pergola_louver_probe_get_info2_sx1262",
       "upstream_path": "tests/corpus/captures/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
-      "git_blob_sha1": "29bac3254a347fa5417698f60645134929e4c05a",
-      "sha256": "41397f8a70acf0a8b0e1d124ccf1ea56683d00f37e98f76cae618b64d9568c29",
-      "local_path": "test/corpus/laberning-ecc08c9/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
+      "git_blob_sha1": "9bf79fcb110a4f2259db65845baa3baaa1ad14f6",
+      "sha256": "e2b1076e9dfe6960ef2c509270fb2be0f0da93600ef414e77e1a8cce1ab09c84",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy bioclimatic pergola louvers (TaHoma: Pergola louver IO, io type 0x1D, node 262552), paired two-way to the reporter's hub 9AF3CE via key extraction from a TaHoma Switch",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "github-issue",
       "radio": "sx1262",
@@ -7018,13 +8487,21 @@
         "native_parser": "all_frames",
         "public_crypto": "not_verified_key_unknown",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
+      "in_upstream_snapshot": true,
       "evidence": [
         "source_frame_sequence"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
+          "sha256": "41397f8a70acf0a8b0e1d124ccf1ea56683d00f37e98f76cae618b64d9568c29",
+          "git_blob_sha1": "29bac3254a347fa5417698f60645134929e4c05a"
+        }
+      ]
     },
     {
       "id": "somfy_rs100_probe_get_info1_sx1262",
@@ -7056,6 +8533,43 @@
         "receive_only"
       ],
       "in_upstream_snapshot": true
+    },
+    {
+      "id": "somfy_rs100_probe_private2_short_favorite_five_motors_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/somfy_rs100_probe_private2_short_favorite_five_motors_sx1276.yaml",
+      "git_blob_sha1": "88b530821cb3f70e75f9f9eeca30cea69ccbd8c6",
+      "sha256": "0f5a1f347679479cbea6ff05ee6c479c9d9fb382f384aaaf36b4ee9b8c3d65d6",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/somfy_rs100_probe_private2_short_favorite_five_motors_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Five Somfy RS100 IO roller shutters, mains powered (nodes A70429, F1656F, B14A7B, 64DEFC, 3666AF)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 12,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/somfy_rs100_probe_private2_short_favorite_five_motors_sx1276.yaml"
     },
     {
       "id": "somfy_rs100_probe_read_object_a601_sx1262",
@@ -7184,11 +8698,15 @@
     {
       "id": "velux_kig300_probe_capability_burst",
       "upstream_path": "tests/corpus/captures/probe/velux_kig300_probe_capability_burst.yaml",
-      "git_blob_sha1": "dc5f93a686d224606633f9eb5fd45f8ad80647b5",
-      "sha256": "b9f7df5f3cc5dc57d36c04a09b1634b16b404bde72b0fcecda761a0973bd8bfd",
-      "local_path": "test/corpus/laberning-c82d38f/probe/velux_kig300_probe_capability_burst.yaml",
+      "git_blob_sha1": "392b168c9bc25524a0d1f8217e3ee75124721af9",
+      "sha256": "eb3e6eb76a618ab0cbecb0bc1db28b34e627e9787b963fb1a76bd2fa7cd0d28b",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_kig300_probe_capability_burst.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Velux KIG300 hub probing two Somfy Izymo dimmers (586E36, 586E37)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "github-issue",
       "radio": "sx1276",
@@ -7212,7 +8730,89 @@
       "evidence": [
         "receive_only",
         "source_fragment_check_notes"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_kig300_probe_capability_burst.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-c82d38f/probe/velux_kig300_probe_capability_burst.yaml",
+          "sha256": "b9f7df5f3cc5dc57d36c04a09b1634b16b404bde72b0fcecda761a0973bd8bfd",
+          "git_blob_sha1": "dc5f93a686d224606633f9eb5fd45f8ad80647b5"
+        }
       ]
+    },
+    {
+      "id": "velux_klr200_probe_limitation_entry_rain_lock_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_rain_lock_sx1262.yaml",
+      "git_blob_sha1": "ec0fc792979a409b99466489adbf6a200728b9bd",
+      "sha256": "571515312b4df7e564236dfb1f4fd105a9d3c9a49000acd726358260339a50fe",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_klr200_probe_limitation_entry_rain_lock_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX KLR 200 remote D3ABA9 reading the limitation of a VELUX INTEGRA CVP 060090 window 9592D3",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 7,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_rain_lock_sx1262.yaml"
+    },
+    {
+      "id": "velux_klr200_probe_limitation_entry_remote_override_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_remote_override_sx1262.yaml",
+      "git_blob_sha1": "b83bfb8977d163a7e30248d070b31934680cce0f",
+      "sha256": "da7f9edece95a802024055dd6c5bd1f0521ee76699b4a58f0faa9cc898d63435",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_klr200_probe_limitation_entry_remote_override_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX KLR 200 remote D3ABA9 reading the limitation of a VELUX INTEGRA CVP 060090 window 9592D3",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 7,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_remote_override_sx1262.yaml"
     },
     {
       "id": "velux_sml_probe_execution_state_waiting_then_executing_sx1262",
@@ -7279,6 +8879,154 @@
         "receive_only"
       ],
       "in_upstream_snapshot": true
+    },
+    {
+      "id": "velux_window_probe_limitation_entry_dry_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_dry_sx1262.yaml",
+      "git_blob_sha1": "a8369430b4733ab9e44cc8043208a9a9ddf34769",
+      "sha256": "9315e8c0d5790eccf285aaa49b87d838f6d0a4eb0aad3d74002d3be654f31e61",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_window_probe_limitation_entry_dry_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX INTEGRA CVP 060090 flat roof window with rain sensor 9592D3, probed by the hub F2B3FF",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_window_probe_limitation_entry_dry_sx1262.yaml"
+    },
+    {
+      "id": "velux_window_probe_limitation_entry_hub_override_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_hub_override_sx1262.yaml",
+      "git_blob_sha1": "54666d2447f0e6f3f17bd1fab5fc46cef1c3310d",
+      "sha256": "257be26a6afcffa7ab63318c6fecdb881d17b7f28562d4fe76eb3c4c78343d43",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_window_probe_limitation_entry_hub_override_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX INTEGRA CVP 060090 flat roof window with rain sensor 9592D3, probed by the hub F2B3FF",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_window_probe_limitation_entry_hub_override_sx1262.yaml"
+    },
+    {
+      "id": "velux_window_probe_limitation_entry_rain_lock_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_rain_lock_sx1262.yaml",
+      "git_blob_sha1": "8efe0d32fbd44b7c07f698d8c7b6ca20a9289bbc",
+      "sha256": "34d069b44b5078136d993e56becef422544a4292e19554833b8e1a206391f784",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_window_probe_limitation_entry_rain_lock_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX INTEGRA CVP 060090 flat roof window with rain sensor 9592D3, probed by the hub F2B3FF",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_window_probe_limitation_entry_rain_lock_sx1262.yaml"
+    },
+    {
+      "id": "velux_window_probe_limitation_entry_remote_override_sx1262",
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_remote_override_sx1262.yaml",
+      "git_blob_sha1": "17070b9e4758d439f078937e794f8a9e9e9453a5",
+      "sha256": "d30a096e690209f0c2772cbd1b2327c1c5ab643196cc99cb17b56436a76ef736",
+      "local_path": "test/corpus/laberning-c59b9c2/probe/velux_window_probe_limitation_entry_remote_override_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX INTEGRA CVP 060090 flat roof window with rain sensor 9592D3, probed by the hub F2B3FF",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/velux_window_probe_limitation_entry_remote_override_sx1262.yaml"
     },
     {
       "id": "velux_window_probe_limitation_rain_sx1262",
@@ -8084,11 +9832,15 @@
     {
       "id": "tilt_cover_statuspoll_linked_remote_triggers",
       "upstream_path": "tests/corpus/captures/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
-      "git_blob_sha1": "df96abdf01a9873ceb35d851420a627f0db94ac9",
-      "sha256": "b5872c9acb0fd9ea2ebd3d5af7a84c347d7e09b875169d598586d32a3c128ee0",
-      "local_path": "test/corpus/laberning-c82d38f/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
+      "git_blob_sha1": "635e679d41f7e341cf7eb69a20266690080d0df3",
+      "sha256": "f8410e33aebf10543bc127d24d70666d2413f593b1ab291e9ad8f01cbc72a86d",
+      "local_path": "test/corpus/laberning-c59b9c2/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "Somfy blind/shutter with tilt",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
       "reused_existing": false,
       "origin": "github-issue",
       "radio": "sx1276",
@@ -8111,6 +9863,14 @@
       "in_upstream_snapshot": true,
       "evidence": [
         "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-c82d38f/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
+          "sha256": "b5872c9acb0fd9ea2ebd3d5af7a84c347d7e09b875169d598586d32a3c128ee0",
+          "git_blob_sha1": "df96abdf01a9873ceb35d851420a627f0db94ac9"
+        }
       ]
     },
     {
@@ -8178,6 +9938,43 @@
       "evidence": [
         "source_frame_sequence"
       ]
+    },
+    {
+      "id": "velux_dsl_statuspoll_close_with_remaining_time_predicted_end_read_sx1262",
+      "upstream_path": "tests/corpus/captures/statuspoll/velux_dsl_statuspoll_close_with_remaining_time_predicted_end_read_sx1262.yaml",
+      "git_blob_sha1": "01ec60fa795a165ec36056601c5858aa79817b47",
+      "sha256": "fb5b45377329dcaccc2fa39e647ff49f14d56c36e3d0fe61e3a7056ae9971966",
+      "local_path": "test/corpus/laberning-c59b9c2/statuspoll/velux_dsl_statuspoll_close_with_remaining_time_predicted_end_read_sx1262.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+      "device": "VELUX DSL MK04 solar blackout blind 63E313, paired two-way to the reporter's hub 094567",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 14,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/statuspoll/velux_dsl_statuspoll_close_with_remaining_time_predicted_end_read_sx1262.yaml"
     },
     {
       "id": "velux_klf200_statuspoll_roundrobin_868_sx1262",
@@ -8436,110 +10233,253 @@
       "scope": "existing partial excerpts; originals now retained independently"
     }
   ],
-  "previous_commit": "ecc08c9b620fff1e01c5c660dec8c4acd6eb6774",
-  "upstream_inventory_sha256": "7f930578f588646a6a3ca07496e809509a74942512c8953aa606c2a526cc6fab",
+  "previous_commit": "78385ecdbf18cb7b78a963aad9486bc22f4e5f8e",
+  "upstream_inventory_sha256": "4d625de7c84ae6adcb6b2ebeb5379ead2b63fe582538f31912b5d9d3714f6075",
   "inventory_delta": [
     {
-      "upstream_path": "tests/corpus/captures/enrollment/somfy_smoove_enrollment_add_and_remove_controller_sx1276.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/sauter_guelma_exchange_register_read.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/sauter_guelma_exchange_register_write.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_smoove_am_exchange_priority_lock_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_split_v2_register_read.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_am_oneway_identify_after_switch_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_mode_sx1276.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_am_oneway_open_in_both_modes_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_sx1276.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_am_oneway_switch_to_auto_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_am_oneway_switch_to_manual_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_clear_favorite_position_sx1262.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_low_power_burst_lr1121.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_low_power_burst_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_low_power_burst_sx1276.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_short_burst_lr1121.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_short_burst_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_short_burst_sx1276.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_somfy_default_burst_lr1121.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_somfy_default_burst_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/unenrolled_window_opener_oneway_stop_somfy_default_burst_sx1276.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/pairing/somfy_izymo_dimmer_pairing_discover_confirm_ack_unanswered_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_adelis_probe_frost_free_and_summer.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_0_percent_sx1262.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_adelis_probe_register_01_sweep_drying.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_adelis_probe_temporary_override_held.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_10_percent_sx1262.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/probe/sauter_guelma_probe_status_fp_high.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/sauter_hekla_probe_occupancy_reads_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_restored_moves_to_36_percent_sx1262.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/enrollment/somfy_izymo_dimmer_enrollment_add_controller_with_mac_sx1276.yaml",
-      "status": "removed"
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_restore_favorite_position_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_set_favorite_position_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/somfy_rs100_exchange_set_favorite_position_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/synthetic_exchange_heating_set_temp.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_clock_write.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_clock_write_sent_twice.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_device_pushed_register_report.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_pilot_wire_interface_exchange_comfort_challenge.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/velux_klr200_exchange_rain_override_execute_pair.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/velux_window_exchange_rain_override_by_hub.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_light_wheel_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_double_up_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_tap_down_up_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_mixed_presses_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_up_write_private_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_calypso_probe_split_v2_status_fp_high.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_gas_energy_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_hot_water_settings_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_readings_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_targets_and_mode_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/multi_somfy_probe_private2_short_form.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_get_info2_sx1262.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_priority_level_locked_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_priority_level_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_clear_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_set_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_locked_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/somfy_rs100_probe_private2_short_favorite_five_motors_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_kig300_probe_capability_burst.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_rain_lock_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_remote_override_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_dry_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_hub_override_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_rain_lock_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_remote_override_sx1262.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/statuspoll/velux_dsl_statuspoll_close_with_remaining_time_predicted_end_read_sx1262.yaml",
+      "status": "added"
     }
   ],
   "excluded_inventory": [
     {
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_open_through_bridge.yaml",
+      "git_blob_sha1": "a08ea7ea93e98c0772dd7233c7c3a52df7d7a2db",
+      "reason": "bridge capture excluded from native RF inventory"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/somfy_izymo_dimmer_exchange_set_brightness_50_through_bridge.yaml",
+      "git_blob_sha1": "201697437acdb1d07962a245c5bfd6d41b03ef92",
+      "reason": "bridge capture excluded from native RF inventory"
+    },
+    {
       "upstream_path": "tests/corpus/captures/exchange/velux_klr200_exchange_execute_open_2g4.yaml",
       "git_blob_sha1": "f13f126daf43d31ba57bf2445e2fbc0353181cb7",
+      "reason": "2.4 GHz excluded"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/velux_klr200_exchange_stop_while_moving_2g4.yaml",
+      "git_blob_sha1": "1177ced6a5bbebf2c89e5724ce58ebea85bb0598",
       "reason": "2.4 GHz excluded"
     },
     {
@@ -8550,6 +10490,16 @@
     {
       "upstream_path": "tests/corpus/captures/exchange/velux_skylight_blind_exchange_execute_answer_47ms_2g4.yaml",
       "git_blob_sha1": "7d6cee01766444bd0fc65271cad96b9a48e0f163",
+      "reason": "2.4 GHz excluded"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/velux_skylight_blind_exchange_move_to_half_2g4.yaml",
+      "git_blob_sha1": "05b3e354c2573355748357ee988d8dbcaf6a59b1",
+      "reason": "2.4 GHz excluded"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/velux_skylight_blind_exchange_stop_short_train_2g4.yaml",
+      "git_blob_sha1": "dde213b809d85fc90d4c7fe59f74190d30dd2098",
       "reason": "2.4 GHz excluded"
     },
     {
@@ -8573,6 +10523,16 @@
       "reason": "2.4 GHz excluded"
     },
     {
+      "upstream_path": "tests/corpus/captures/statuspoll/somfy_awning_statuspoll_at_rest_through_bridge.yaml",
+      "git_blob_sha1": "bc16858e2835ee061f810067df92f0fa98ca60cd",
+      "reason": "bridge capture excluded from native RF inventory"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/statuspoll/somfy_izymo_dimmer_statuspoll_brightness_50_through_bridge.yaml",
+      "git_blob_sha1": "9df20df725af211731519adfef680bd24852768a",
+      "reason": "bridge capture excluded from native RF inventory"
+    },
+    {
       "upstream_path": "tests/corpus/captures/statuspoll/velux_skylight_blind_statuspoll_hub_request_resting_2g4.yaml",
       "git_blob_sha1": "46192a53f51f5fadc8caa8efd1318f8a156f5449",
       "reason": "2.4 GHz excluded"
@@ -8581,7 +10541,17 @@
       "upstream_path": "tests/corpus/captures/statuspoll/velux_skylight_blind_statuspoll_hub_request_setting_off_2g4.yaml",
       "git_blob_sha1": "bfea45864cf9cf12ca4cc7548c9ddfdfb62ccde3",
       "reason": "2.4 GHz excluded"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/statuspoll/velux_skylight_blind_statuspoll_rewake_after_remote_stop_2g4.yaml",
+      "git_blob_sha1": "84d19804a25797fa0e709187be381bab723f2dde",
+      "reason": "2.4 GHz excluded"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/statuspoll/velux_skylight_blind_statuspoll_rewake_after_stop_2g4.yaml",
+      "git_blob_sha1": "f849bb8452e8657578715d827fcc88de9b6f0397",
+      "reason": "2.4 GHz excluded"
     }
   ],
-  "historical_manifest": "test/corpus/manifests/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774.json"
+  "historical_manifest": "test/corpus/manifests/78385ecdbf18cb7b78a963aad9486bc22f4e5f8e.json"
 }

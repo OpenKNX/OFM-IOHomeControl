@@ -23189,7 +23189,7 @@ TEST(protocol_alfea_markers_and_signed_temperature)
 
 TEST(golden_rf_corpus_original_laberning_headers_crc_and_flags)
 {
-    ASSERT_EQ(sizeof(LaberningOriginal::captures)/sizeof(LaberningOriginal::captures[0]),254U);
+    ASSERT_EQ(sizeof(LaberningOriginal::captures)/sizeof(LaberningOriginal::captures[0]),299U);
     for(const auto &f:LaberningOriginal::frames) {
         IoHomeFrame frame;
         if(!frame.deserializeRawWithOptionalCrc(f.bytes,f.length)) {

@@ -9,7 +9,7 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = '78385ecdbf18cb7b78a963aad9486bc22f4e5f8e'
+PIN = 'c59b9c2281ab87244f790555fe8a300145e6d16b'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -43,18 +43,26 @@ def main():
         blob = meta.split()[2]
         data = git('show', PIN+':'+source)
         doc = yaml.safe_load(data)
+        exclusion = None
         if doc.get('phy', 'io_868') != 'io_868':
-            excluded.append({'upstream_path': source, 'git_blob_sha1': blob, 'reason': '2.4 GHz excluded'})
+            exclusion = '2.4 GHz excluded'
+        elif source.endswith('_through_bridge.yaml'):
+            exclusion = 'bridge capture excluded from native RF inventory'
+        if exclusion:
+            excluded.append({'upstream_path': source, 'git_blob_sha1': blob, 'reason': exclusion})
             continue
         previous = entries.get(source)
         if previous and previous['git_blob_sha1'] == blob:
             previous['in_upstream_snapshot'] = True
             continue
-        local = ROOT/'test/corpus/laberning-78385ec'/Path(source).relative_to(manifest['upstream_capture_root'])
+        local = ROOT/f'test/corpus/laberning-{PIN[:7]}'/Path(source).relative_to(manifest['upstream_capture_root'])
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(data)
+        classification = 'synthetic_reference' if doc['source']['origin'] == 'synthetic-bootstrap' else 'original_imported'
         row = dict(id=doc['id'], upstream_path=source, git_blob_sha1=blob, sha256=sha(data),
-            local_path=str(local.relative_to(ROOT)), classification='original_imported', artifact_status='original_imported',
+            local_path=str(local.relative_to(ROOT)), classification=classification, artifact_status='original_imported',
+            source_commit=PIN, device=doc['source']['device'], band='868 MHz',
+            timing_basis='source timestamps, RF timing unverified' if any('t_ms' in f for f in doc['frames']) else 'no source timing',
             reused_existing=False, origin=doc['source']['origin'], radio=doc['source']['captured_with'],
             key_mode=doc['key'], crc_modes=sorted({f['crc'] for f in doc['frames']}), frame_count=len(doc['frames']),
             phy_support='no_new_hardware_qualification', physical_motion_evidence='unknown',
@@ -80,7 +88,7 @@ def main():
     manifest['inventory_sha256'] = inventory(manifest['entries'])
     manifest['upstream_inventory_sha256'] = inventory([r for r in manifest['entries'] if r['in_upstream_snapshot']])
     path.write_text(json.dumps(manifest, indent=2)+'\n')
-    print(f"Imported {len(changes)} inventory changes; excluded {len(excluded)} 2.4 GHz captures")
+    print(f"Imported {len(changes)} inventory changes; excluded {len(excluded)} out-of-scope captures")
 
 if __name__ == '__main__':
     main()
