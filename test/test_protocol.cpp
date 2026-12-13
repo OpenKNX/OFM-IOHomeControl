@@ -23240,7 +23240,7 @@ TEST(protocol_alfea_zone_and_targets_match_reported_readbacks)
     ASSERT_TRUE(!decode(ZoneHeatingTarget, absent, sizeof(absent), reading));
     ASSERT_TRUE(!decode(HotWaterTarget, absent, 2, reading));
     ASSERT_TRUE(!decode(HotWaterTarget, zone, sizeof(zone), reading));
-    ASSERT_TRUE(!decode(ZoneTemperature + 1U, zone, sizeof(zone), reading));
+    ASSERT_TRUE(!decode(ZoneTemperature + 2U, zone, sizeof(zone), reading));
 
     IoHomeObjectTransfer transfer;
     ASSERT_TRUE(open(transfer, 0x123456, 1, HotWaterTarget, true, 0, 30000));
@@ -25534,6 +25534,35 @@ TEST(protocol_naia_reports_stopped_targets_as_unavailable_and_uses_whole_kwh)
     ASSERT_TRUE(decode(0x0063,heatingPeriod,sizeof(heatingPeriod),reading));
     ASSERT_EQ(reading.value,7);
     ASSERT_EQ(reading.unit,Unit::Period);
+}
+
+TEST(controller_alfea_second_zone_is_an_explicit_read_only_selection)
+{
+    using namespace IoHomeAlfeaRead;
+    IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+    const uint8_t key[16]={1};
+    initPaired2WControllerForTest(c,m,ch,0xA1B2C3,0xD1E2F3,key);
+    IoHomeProtocolIdentity identity{};
+    identity.valid=true;
+    identity.ioAddress=ch.getNodeId();
+    identity.manufacturerId=0x0C;
+    identity.profile=0x16;
+    identity.subProfile=1;
+    ch.onProtocolIdentity(ch.getNodeId(),identity);
+    ASSERT_TRUE(!c.requestAlfeaReading(&ch,Zone2Temperature));
+    ASSERT_TRUE(!c.requestAlfeaReading(&ch,Zone2HeatingTarget));
+    ASSERT_TRUE(c.requestAlfeaReading(&ch,Zone2HeatingTarget,true));
+    IoHomeFrame tx;
+    ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+    ASSERT_EQ(tx.commandId,IoHomeCommand::Unknown46Request);
+    ASSERT_EQ(tx.data[5],0x00U);
+    ASSERT_EQ(tx.data[6],0xF2U);
+
+    Reading reading{};
+    const uint8_t value[]={0x80,0x00,0xC8};
+    ASSERT_TRUE(decode(Zone2HeatingTarget,value,sizeof(value),reading));
+    ASSERT_EQ(reading.value,200);
+    ASSERT_TRUE(!decode(Zone2HeatingTarget,value,2,reading));
 }
 
 TEST(controller_alfea_replays_captured_prepare_open_chunk_and_close)

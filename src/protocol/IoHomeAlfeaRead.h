@@ -10,6 +10,12 @@ constexpr uint16_t ZoneTemperature = 0x018A;
 constexpr uint16_t ZoneHeatingTarget = 0x00F1;
 constexpr uint16_t HotWaterTarget = 0x0104;
 
+constexpr uint16_t Zone2Temperature = 0x018B;
+constexpr uint16_t Zone2HeatingTarget = 0x00F2;
+inline bool secondZone(uint16_t offset) {
+    return offset == Zone2Temperature || offset == Zone2HeatingTarget;
+}
+
 inline uint16_t valueLength(uint16_t offset)
 {
     switch (offset)
@@ -19,7 +25,9 @@ inline uint16_t valueLength(uint16_t offset)
         case HotWaterEnergy:
         case OutdoorTemperature:
         case ZoneTemperature:
-        case ZoneHeatingTarget: return 3;
+        case Zone2Temperature:
+        case ZoneHeatingTarget:
+        case Zone2HeatingTarget: return 3;
         default: return 0;
     }
 }
@@ -60,7 +68,8 @@ inline bool decode(uint16_t offset, const uint8_t *data, uint16_t length, Readin
     else
     {
         const int32_t temperature = raw < 0x8000 ? int32_t(raw) : int32_t(raw) - 0x10000;
-        if (offset == ZoneHeatingTarget && (temperature < 50 || temperature > 350))
+        if ((offset == ZoneHeatingTarget || offset == Zone2HeatingTarget) &&
+            (temperature < 50 || temperature > 350))
             return false;
         out = {temperature, Unit::TenthsCelsius};
     }

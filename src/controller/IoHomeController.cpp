@@ -3239,8 +3239,10 @@ bool IoHomeController::requestObjectRead(IoHomecontrolChannel *channel,uint8_t p
     return beginObjectRead(channel, provider, key, offset, span, AtlanticObjectModel::None);
 }
 
-bool IoHomeController::requestAlfeaReading(IoHomecontrolChannel *channel, uint16_t offset)
+bool IoHomeController::requestAlfeaReading(IoHomecontrolChannel *channel, uint16_t offset, bool secondZoneSelected)
 {
+    if (IoHomeAlfeaRead::secondZone(offset) && !secondZoneSelected)
+        return false;
     if (!channel || !mModule || !mModule->managementRequestsAllowed() || !idleForManagedOperation())
         return false;
     const auto &id = channel->getProtocolIdentity();

@@ -750,7 +750,7 @@ public:
   const DynamicActuatorState &dynamicActuatorState(uint8_t channel)const;
   void printDynamicActuatorStatus(uint8_t channel);
   void setDynamicEventTrace(bool enabled){mDynamicEventTrace=enabled;}
-  bool requestAlfeaReading(IoHomecontrolChannel *channel, uint16_t offset);
+  bool requestAlfeaReading(IoHomecontrolChannel *channel, uint16_t offset, bool secondZoneSelected = false);
   bool alfeaReading(IoHomeAlfeaRead::Reading &reading) const;
   bool requestNaiaReading(IoHomecontrolChannel *channel, uint16_t offset);
   bool naiaReading(IoHomeNaiaRead::Reading &reading) const;
