@@ -23920,6 +23920,36 @@ TEST(controller_foreign_polling_read_reply_unknown_and_continuations_do_not_sche
     ASSERT_EQ(c.foreignPollCounters().readIgnored,1);
 }
 
+TEST(controller_foreign_polling_velux_private_open_requires_link_and_fresh_mac)
+{
+    const uint8_t key[16]={1}, remoteKey[16]={2};
+    for (unsigned variant=0; variant<5; ++variant)
+    {
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,0xE4E61D,0x155D81,key);
+        IoHomeFrame frame;
+        ASSERT_TRUE(originalCaptureDecode("velux_3ur_b01_oneway_up_write_private_sx1262",0,frame));
+        ASSERT_TRUE(IoHomeOneWayInbox::veluxPrivateOpen(frame));
+        const auto sender=frame.getSrcNodeId();
+        ASSERT_TRUE(m.remoteMap().addRemote(sender,"VELUX"));
+        m.remoteMap().setRemoteKey(sender,remoteKey);
+        if (variant!=1) ASSERT_TRUE(m.remoteMap().linkDevice(sender,ch.getNodeId()));
+        if (variant==2) frame.data[2]=0x04;
+        const uint16_t sequence=uint16_t(frame.data[3])<<8|frame.data[4];
+        if (variant==3) m.remoteMap().findRemote(sender)->sequenceNum=sequence;
+        const uint8_t transcript[]={0x20,frame.data[0],frame.data[1],frame.data[2]};
+        // Synthetic key for positive/negative controller tests. The original MAC is not verified.
+        if (variant!=4)
+            ASSERT_TRUE(IoHomeCrypto::createHmac1W(transcript,sizeof(transcript),sequence,remoteKey,frame.hmac));
+        ASSERT_TRUE(queueControllerPassiveFrame(c,frame));
+        ASSERT_EQ(ch.testScheduledStatusPollCount(),variant==0 ? 1U : 0U);
+        ASSERT_TRUE(!ch.testHasPositionFeedback());
+        ASSERT_TRUE(queueControllerPassiveFrame(c,frame));
+        ASSERT_EQ(ch.testScheduledStatusPollCount(),variant==0 ? 1U : 0U);
+        ASSERT_EQ(c.radio().testTransmitCount(),0U);
+    }
+}
+
 TEST(controller_foreign_polling_execute_coalesces_and_preserves_backoff)
 {
     ioHomeTestSetMillis(1000);

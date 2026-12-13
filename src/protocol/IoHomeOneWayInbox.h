@@ -17,9 +17,15 @@ struct IoHomeOneWayInbox {
     uint8_t head=0,count=0,nextSeen=0;
     uint32_t physical=0,commands=0,logical=0,duplicates=0,dropped=0;
 
+    static bool veluxPrivateOpen(const IoHomeFrame &frame) {
+        return validBody(frame) && frame.commandId == IoHomeCommand::WritePrivate &&
+               frame.getDestNodeId() == 0x00003F && frame.dataLen == 5 &&
+               frame.data[0] == 0x01 && frame.data[1] == 0x0E && frame.data[2] == 0x03;
+    }
+
     static bool accepts(const IoHomeFrame &frame) {
         return validBody(frame) && (ioHomeForeignKind(frame) == IoHomeForeignKind::Write ||
-            ioHomeDecodeOneWayMode(frame).mode!=IoHomeOneWayMode::None);
+            ioHomeDecodeOneWayMode(frame).mode!=IoHomeOneWayMode::None || veluxPrivateOpen(frame));
     }
 
     bool observe(const IoHomeFrame &frame, uint32_t at) {

@@ -8333,7 +8333,7 @@ void IoHomeController::loop()
                 const auto received = static_cast<uint32_t>(millis());
                 if (mOneWayInbox.observe(remote, received))
                     mOneWayInbox.push({remote, received, mRadio.lastRssi(), mCurrentFreqIdx});
-                else if (IoHomeOneWayInbox::accepts(remote))
+                else if (IoHomeOneWayInbox::accepts(remote) && !IoHomeOneWayInbox::veluxPrivateOpen(remote))
                     settleRemoteActivity(remote.getSrcNodeId());
                 processResponse();
                 return;
@@ -8446,7 +8446,8 @@ void IoHomeController::loop()
                     if(mCurrentCmd.active||mInboundActive||mState!=ControllerState::Idle)
                         mOneWayInbox.push({mRxFrame,mLastRxReadMs,mRadio.lastRssi(),mCurrentFreqIdx});
                     else dispatchRxFrame();
-                } else settleRemoteActivity(mRxFrame.getSrcNodeId()); // duplicate still extends the quiet period
+                } else if (!IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame))
+                    settleRemoteActivity(mRxFrame.getSrcNodeId()); // duplicate still extends the quiet period
                 if(mRadio.state()!=RadioState::Transmitting)startReceive();
             }
             else if (oneWayFrame && (mCurrentCmd.active || mInboundActive)) {
@@ -13548,18 +13549,25 @@ void IoHomeController::dispatchRxFrame()
         return;
     }
 
-    if(lRemote&&(mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)&&mRxFrame.hasHmac&&mRxFrame.commandId==IoHomeCommand::Execute&&
-       mRxFrame.dataLen>=8&&mRxFrame.dataLen<=10&&!mPassiveMode) {
-        const uint8_t count=mRxFrame.dataLen-2;uint8_t transcript[11]={uint8_t(IoHomeCommand::Execute)};
+    const bool privateOpen = IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame);
+    bool privateOpenVerified = false;
+    const bool ordinaryExecute = mRxFrame.commandId == IoHomeCommand::Execute &&
+                                 mRxFrame.dataLen >= 8 && mRxFrame.dataLen <= 10;
+    if(lRemote&&(mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)&&mRxFrame.hasHmac&&
+       (ordinaryExecute||privateOpen)&&!mPassiveMode) {
+        const uint8_t count=mRxFrame.dataLen-2;uint8_t transcript[11]={uint8_t(mRxFrame.commandId)};
         std::memcpy(transcript+1,mRxFrame.data,count);const uint16_t sequence=uint16_t(mRxFrame.data[count])<<8|mRxFrame.data[count+1];
         bool key=false;for(auto b:lRemote->key)key|=b!=0;
         if(key&&sequence>lRemote->sequenceNum&&IoHomeCrypto::verifyHmac1W(transcript,count+1,sequence,mRxFrame.hmac,lRemote->key)) {
             mModule->remoteMap().findRemote(lSrcNode)->sequenceNum=sequence;
+            privateOpenVerified = privateOpen;
             for(uint8_t link=0;link<lRemote->linkCount;++link)if(auto *ch=channelForNode(lRemote->linkedDevices[link]))
                 if(ch->is1W())ch->onLinkedOneWayPress();
         }
     }
-    const auto kind=ioHomeForeignKind(mRxFrame);
+    if (privateOpen && !privateOpenVerified)
+        return;
+    const auto kind = privateOpenVerified ? IoHomeForeignKind::Write : ioHomeForeignKind(mRxFrame);
     auto count=[](uint32_t &value){if(value!=UINT32_MAX)++value;};
     if (foreignSource && lDestNode!=mOwnNodeId) {
         mForeignPollCounters.source=lSrcNode; mForeignPollCounters.destination=lDestNode;
