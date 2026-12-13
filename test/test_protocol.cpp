@@ -10230,6 +10230,49 @@ TEST(controller_somfy_enrollment_override_does_not_change_execute_policy)
     }
 }
 
+TEST(controller_1w_numeric_execute_keeps_its_position_in_the_completion)
+{
+    const uint32_t remoteId = 0x123456;
+    const uint32_t peerId = 0x654321;
+    const uint8_t key[16] = {1};
+    const IoHomeDeviceType profiles[] = {IoHomeDeviceType::RollerShutter, IoHomeDeviceType::Light};
+    const uint8_t positions[] = {0, 1, 49, 50, 51, 99, 100};
+    for (const auto profile : profiles)
+    {
+        for (const uint8_t position : positions)
+        {
+            IoHomeController controller;
+            IoHomecontrol module;
+            IoHomecontrolChannel remote, peer;
+            initOneWayPairingModeControllerForTest(controller, module, remote, remoteId, peerId, key);
+            remote.setConfigured1WBroadcastType(static_cast<uint8_t>(profile));
+            remote.setConfigured1WPowerClass(OneWayPowerClass::AlwaysAlive);
+            peer.setNodeId(peerId);
+            peer.setPaired(true);
+            module.testSetChannel(1, &peer);
+            ASSERT_TRUE(module.remoteMap().addRemote(remoteId, "Local remote"));
+            ASSERT_TRUE(module.remoteMap().linkDevice(remoteId, peerId));
+
+            ASSERT_TRUE(controller.sendChannelCommand(&remote, IoHomeCommand::Execute, position));
+            for (unsigned step = 0; step < 60; ++step)
+            {
+                ioHomeTestAdvanceMillis(50);
+                controller.loop();
+            }
+            IoHomeFrame frame;
+            ASSERT_TRUE(lastTransmittedFrameForTest(controller, frame));
+            ASSERT_EQ(frame.commandId, IoHomeCommand::Execute);
+            ASSERT_TRUE(frame.hasHmac);
+            ASSERT_EQ(frame.data[2], position * 2U);
+            ASSERT_EQ(frame.data[3], 0U);
+            ASSERT_TRUE(remote.testHasCommandExchangeResult());
+            ASSERT_EQ(remote.testLastCommandExchangeResult(), IoHomeCommandExchangeResult::Completed);
+            ASSERT_EQ(remote.testLastCommandExchangeParam(), position);
+            ASSERT_EQ(peer.testScheduledStatusPollCount(), 1U);
+        }
+    }
+}
+
 TEST(controller_1w_channel_is_operational_without_paired_node)
 {
     IoHomecontrolChannel lChannel;
