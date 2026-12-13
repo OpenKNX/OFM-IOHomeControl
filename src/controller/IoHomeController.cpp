@@ -8333,7 +8333,7 @@ void IoHomeController::loop()
                 const auto received = static_cast<uint32_t>(millis());
                 if (mOneWayInbox.observe(remote, received))
                     mOneWayInbox.push({remote, received, mRadio.lastRssi(), mCurrentFreqIdx});
-                else if (IoHomeOneWayInbox::accepts(remote) && !IoHomeOneWayInbox::veluxPrivateOpen(remote))
+                else if (IoHomeOneWayInbox::accepts(remote) && !IoHomeOneWayInbox::requiresLinkedProof(remote))
                     settleRemoteActivity(remote.getSrcNodeId());
                 processResponse();
                 return;
@@ -8446,7 +8446,7 @@ void IoHomeController::loop()
                     if(mCurrentCmd.active||mInboundActive||mState!=ControllerState::Idle)
                         mOneWayInbox.push({mRxFrame,mLastRxReadMs,mRadio.lastRssi(),mCurrentFreqIdx});
                     else dispatchRxFrame();
-                } else if (!IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame))
+                } else if (!IoHomeOneWayInbox::requiresLinkedProof(mRxFrame))
                     settleRemoteActivity(mRxFrame.getSrcNodeId()); // duplicate still extends the quiet period
                 if(mRadio.state()!=RadioState::Transmitting)startReceive();
             }
@@ -13579,25 +13579,35 @@ void IoHomeController::dispatchRxFrame()
         return;
     }
 
-    const bool privateOpen = IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame);
-    bool privateOpenVerified = false;
+    const auto isDimmer = [](const IoHomecontrolChannel &channel) {
+        const auto *profile = channel.getEffectiveProfileDescriptor();
+        return profile && (profile->capabilityFlags & IoHomeCapabilityLight) &&
+               !(profile->capabilityFlags & IoHomeCapabilityBinaryOnly);
+    };
+    const int16_t wheelStep = IoHomeOneWayInbox::lightWheelStep(mRxFrame);
+    const bool needsLinkedProof = wheelStep || IoHomeOneWayInbox::veluxPrivateOpen(mRxFrame);
+    bool linkedProof = false;
     const bool ordinaryExecute = mRxFrame.commandId == IoHomeCommand::Execute &&
                                  mRxFrame.dataLen >= 8 && mRxFrame.dataLen <= 10;
     if(lRemote&&(mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)&&mRxFrame.hasHmac&&
-       (ordinaryExecute||privateOpen)&&!mPassiveMode) {
+       (ordinaryExecute||needsLinkedProof)&&!mPassiveMode) {
         const uint8_t count=mRxFrame.dataLen-2;uint8_t transcript[11]={uint8_t(mRxFrame.commandId)};
         std::memcpy(transcript+1,mRxFrame.data,count);const uint16_t sequence=uint16_t(mRxFrame.data[count])<<8|mRxFrame.data[count+1];
         bool key=false;for(auto b:lRemote->key)key|=b!=0;
         if(key&&sequence>lRemote->sequenceNum&&IoHomeCrypto::verifyHmac1W(transcript,count+1,sequence,mRxFrame.hmac,lRemote->key)) {
             mModule->remoteMap().findRemote(lSrcNode)->sequenceNum=sequence;
-            privateOpenVerified = privateOpen;
-            for(uint8_t link=0;link<lRemote->linkCount;++link)if(auto *ch=channelForNode(lRemote->linkedDevices[link]))
-                if(ch->is1W())ch->onLinkedOneWayPress();
+            linkedProof = true;
+            if (wheelStep)
+                logDebugP("Linked light wheel node=%06X detents=%d", lSrcNode, int(wheelStep));
+            for(uint8_t link=0;link<lRemote->linkCount;++link)
+                if(auto *ch=channelForNode(lRemote->linkedDevices[link]))
+                    if(ch->is1W() && (!wheelStep || isDimmer(*ch)))
+                        ch->onLinkedOneWayPress();
         }
     }
-    if (privateOpen && !privateOpenVerified)
+    if (needsLinkedProof && !linkedProof)
         return;
-    const auto kind = privateOpenVerified ? IoHomeForeignKind::Write : ioHomeForeignKind(mRxFrame);
+    const auto kind = needsLinkedProof ? IoHomeForeignKind::Write : ioHomeForeignKind(mRxFrame);
     auto count=[](uint32_t &value){if(value!=UINT32_MAX)++value;};
     if (foreignSource && lDestNode!=mOwnNodeId) {
         mForeignPollCounters.source=lSrcNode; mForeignPollCounters.destination=lDestNode;
@@ -13610,6 +13620,7 @@ void IoHomeController::dispatchRxFrame()
     const auto schedule=[&](uint32_t node,bool linked) -> bool {
         auto *channel=channelForNode(node);
         if (!channel || !channel->isPaired() || channel->is1W()) return false;
+        if (wheelStep && !isDimmer(*channel)) return false;
         const uint8_t index=channelIndexFor(channel);
         if (index>=16) return false;
         // Ignore order/copy bits: repeated copies of one action are observations
@@ -13653,7 +13664,7 @@ void IoHomeController::dispatchRxFrame()
             if (schedule(lDestNode,false)) return;
         } else if ((mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W) && lRemote &&
                    (lDestNode & 0x3FU)==0x3FU && lDestNode<=0xFFFFU) {
-            if(settleRemoteActivity(lSrcNode)){
+            if(!wheelStep && settleRemoteActivity(lSrcNode)){
                 // Explicit groups must not swallow ordinary follow-up for other links.
                 for(uint8_t link=0;link<lRemote->linkCount;++link){bool covered=false;
                     for(uint8_t group=0;group<4;++group)for(uint8_t member=0;member<16;++member)

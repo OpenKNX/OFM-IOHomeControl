@@ -23944,6 +23944,54 @@ TEST(controller_priority_request_interprets_only_correlated_fe05_as_free)
     }
 }
 
+TEST(protocol_one_way_light_wheel_decodes_relative_steps_and_deduplicates_copies)
+{
+    const char *id = "somfy_situo_5_variation_oneway_light_wheel_sx1276";
+    IoHomeFrame first, copy, later, down;
+    ASSERT_TRUE(originalCaptureDecode(id,0,first));
+    ASSERT_TRUE(originalCaptureDecode(id,1,copy));
+    ASSERT_TRUE(originalCaptureDecode(id,2,later));
+    ASSERT_TRUE(originalCaptureDecode(id,5,down));
+    ASSERT_EQ(IoHomeOneWayInbox::lightWheelStep(first),1);
+    ASSERT_EQ(IoHomeOneWayInbox::lightWheelStep(later),3);
+    ASSERT_EQ(IoHomeOneWayInbox::lightWheelStep(down),-1);
+    IoHomeOneWayInbox inbox;
+    ASSERT_TRUE(inbox.observe(first,0));
+    ASSERT_TRUE(!inbox.observe(copy,73));
+    ASSERT_TRUE(inbox.observe(later,18070));
+    ASSERT_TRUE(!inbox.observe(later,18071));
+    ASSERT_EQ(inbox.logical,2U);
+    later.data[2]=0x12;
+    ASSERT_EQ(IoHomeOneWayInbox::lightWheelStep(later),0);
+    --copy.dataLen;
+    ASSERT_EQ(IoHomeOneWayInbox::lightWheelStep(copy),0);
+}
+
+TEST(controller_foreign_polling_light_wheel_refreshes_only_linked_dimmers)
+{
+    const uint8_t key[16]={1}, remoteKey[16]={2};
+    for (unsigned variant=0; variant<4; ++variant)
+    {
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,0xE4E61D,0x155D81,key);
+        ch.setManualProfileOverride(variant==1 ? 0x0080 : variant==2 ? 0x01BA : 0x0180);
+        IoHomeFrame frame;
+        ASSERT_TRUE(originalCaptureDecode("somfy_situo_5_variation_oneway_light_wheel_sx1276",0,frame));
+        const auto sender=frame.getSrcNodeId();
+        ASSERT_TRUE(m.remoteMap().addRemote(sender,"Situo"));
+        m.remoteMap().setRemoteKey(sender,remoteKey);
+        ASSERT_TRUE(m.remoteMap().linkDevice(sender,ch.getNodeId()));
+        const uint16_t sequence=uint16_t(frame.data[5])<<8|frame.data[6];
+        uint8_t transcript[6]={0x01};
+        std::memcpy(transcript+1,frame.data,5);
+        if (variant!=3)
+            ASSERT_TRUE(IoHomeCrypto::createHmac1W(transcript,sizeof(transcript),sequence,remoteKey,frame.hmac));
+        ASSERT_TRUE(queueControllerPassiveFrame(c,frame));
+        ASSERT_EQ(ch.testScheduledStatusPollCount(),variant==0 ? 1U : 0U);
+        ASSERT_TRUE(!ch.testHasPositionFeedback());
+    }
+}
+
 TEST(controller_foreign_polling_velux_private_open_requires_link_and_fresh_mac)
 {
     const uint8_t key[16]={1}, remoteKey[16]={2};

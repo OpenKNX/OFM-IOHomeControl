@@ -23,9 +23,23 @@ struct IoHomeOneWayInbox {
                frame.data[0] == 0x01 && frame.data[1] == 0x0E && frame.data[2] == 0x03;
     }
 
+    // Signed detent count, or zero for any other ACTIVATE_MODE shape.
+    static int16_t lightWheelStep(const IoHomeFrame &frame) {
+        if (!validBody(frame) || frame.commandId != IoHomeCommand::ActivateMode ||
+            frame.getDestNodeId() != 0x00003F || frame.dataLen != 7 ||
+            frame.data[0] != 0x01 || frame.data[1] != 0x43)
+            return 0;
+        const int16_t detents = int16_t(frame.data[3]) + 1;
+        return frame.data[2] == 0x11 ? detents : frame.data[2] == 0x10 ? -detents : 0;
+    }
+
+    static bool requiresLinkedProof(const IoHomeFrame &frame) {
+        return veluxPrivateOpen(frame) || lightWheelStep(frame) != 0;
+    }
+
     static bool accepts(const IoHomeFrame &frame) {
         return validBody(frame) && (ioHomeForeignKind(frame) == IoHomeForeignKind::Write ||
-            ioHomeDecodeOneWayMode(frame).mode!=IoHomeOneWayMode::None || veluxPrivateOpen(frame));
+            ioHomeDecodeOneWayMode(frame).mode!=IoHomeOneWayMode::None || requiresLinkedProof(frame));
     }
 
     bool observe(const IoHomeFrame &frame, uint32_t at) {
