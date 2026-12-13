@@ -59,6 +59,10 @@ static constexpr uint32_t kRxDiscardLogIntervalMs = 1000UL;
 #define IOHC_RADIO_RF_SW RADIO_PIN_NOT_CONNECTED
 #endif
 
+#ifndef IOHC_RADIO_RF_SW_ALWAYS_HIGH
+#define IOHC_RADIO_RF_SW_ALWAYS_HIGH 0
+#endif
+
 #ifndef IOHC_RADIO_RX_EN
 #define IOHC_RADIO_RX_EN RADIO_PIN_NOT_CONNECTED
 #endif
@@ -2105,8 +2109,10 @@ void RadioSX1262::setRfSwitchRx()
 void RadioSX1262::setRfSwitchTx()
 {
 #ifdef ESP32
+    // The Wio RF_SW is held high in every radio state. Directional
+    // switches on other boards retain their existing TX polarity.
     if (mRfSwitchPin != RADIO_PIN_NOT_CONNECTED)
-        digitalWrite(mRfSwitchPin, LOW);
+        digitalWrite(mRfSwitchPin, IOHC_RADIO_RF_SW_ALWAYS_HIGH ? HIGH : LOW);
     if (mRfSwitchRxPin != RADIO_PIN_NOT_CONNECTED)
         digitalWrite(mRfSwitchRxPin, LOW);
     if (mRfSwitchTxPin != RADIO_PIN_NOT_CONNECTED)
