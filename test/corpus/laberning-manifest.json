@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "repository": "https://github.com/laberning/home_io_control",
-  "commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+  "commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
   "upstream_capture_root": "tests/corpus/captures",
-  "inventory_sha256": "32660d8139cbf427baf20333850705e7715f03a8bb4458ba81040b807b3d8630",
+  "inventory_sha256": "46a56b0147409e13a5f7fbe14cc48bc5171ef11f5ee41ec09e40d19baaba5e3c",
   "helper_sources": [
     {
       "upstream_path": "scripts/corpus/build.py",
@@ -1107,6 +1107,43 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_exchange_write_override_sx1276",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_sx1276.yaml",
+      "git_blob_sha1": "e8b7dbd813815f943f7d1e80e30f6cffda4c5f9d",
+      "sha256": "6396631d23558e9f610f582769f731fa4009d3e5711eb15e3a0bbc5a3a095ae5",
+      "local_path": "test/corpus/laberning-ca3a646/exchange/atlantic_naia_exchange_write_override_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 38,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/ca3a646e7640f7bb36a4616d2369591559911e54/tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_sx1276.yaml"
     },
     {
       "id": "atlantic_thermor_exchange_write_private_param",
@@ -7158,6 +7195,43 @@
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_hot_water_settings_sx1276.yaml"
     },
     {
+      "id": "atlantic_naia_probe_read_object_override_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_override_sx1276.yaml",
+      "git_blob_sha1": "8c7fc520dfe2ae1deead19bfc4dc1df9d073b20b",
+      "sha256": "bf84e476111dbd624d0c2fdd19aac101092efe86a2b2e2c97bd0595d8616e3f8",
+      "local_path": "test/corpus/laberning-ca3a646/probe/atlantic_naia_probe_read_object_override_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 16,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/ca3a646e7640f7bb36a4616d2369591559911e54/tests/corpus/captures/probe/atlantic_naia_probe_read_object_override_sx1276.yaml"
+    },
+    {
       "id": "atlantic_naia_probe_read_object_period_and_error_sx1276",
       "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml",
       "git_blob_sha1": "3eb59ed6f3327a0d05ea92425d1d51f2bd3026bb",
@@ -7267,6 +7341,43 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_targets_and_mode_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_zone_count_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_count_sx1276.yaml",
+      "git_blob_sha1": "5249fa8b67279e12943c2d33c3a23cabe8be5848",
+      "sha256": "4d41176b7c598d6d85c6a706e70992579568a3c43829593285a4dedd82d3a98e",
+      "local_path": "test/corpus/laberning-ca3a646/probe/atlantic_naia_probe_read_object_zone_count_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 8,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/ca3a646e7640f7bb36a4616d2369591559911e54/tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_count_sx1276.yaml"
     },
     {
       "id": "multi_somfy_probe_extended_private_both_selectors",
@@ -10233,231 +10344,19 @@
       "scope": "existing partial excerpts; originals now retained independently"
     }
   ],
-  "previous_commit": "78385ecdbf18cb7b78a963aad9486bc22f4e5f8e",
-  "upstream_inventory_sha256": "4d625de7c84ae6adcb6b2ebeb5379ead2b63fe582538f31912b5d9d3714f6075",
+  "previous_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
+  "upstream_inventory_sha256": "10335d80b5ab024ae497197d3aba95feaff68b4f55a4e023567d9aa134a32d61",
   "inventory_delta": [
     {
-      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_split_v2_register_read.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_sx1276.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_mode_sx1276.yaml",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_override_sx1276.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_heating_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_clear_favorite_position_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_0_percent_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_cleared_at_10_percent_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_favorite_restored_moves_to_36_percent_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_force_open_sx1276.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_restore_favorite_position_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_set_favorite_position_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_rs100_exchange_set_favorite_position_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/synthetic_exchange_heating_set_temp.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_clock_write.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_clock_write_sent_twice.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_device_pushed_register_report.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_pilot_wire_interface_exchange_comfort_challenge.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/velux_klr200_exchange_rain_override_execute_pair.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/exchange/velux_window_exchange_rain_override_by_hub.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/identify/somfy_awning_identify_wrong_systemkey_sx1276.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_light_wheel_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_situo_5_variation_oneway_venetian_blind_wheel_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_oneway_dim_close_extended_fp.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/somfy_smoove_oneway_dim_stop_extended_fp.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_double_up_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_hold_and_tap_down_up_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_mixed_presses_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/oneway/velux_3ur_b01_oneway_up_write_private_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_calypso_probe_split_v2_status_fp_high.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_gas_energy_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_hot_water_settings_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_readings_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_targets_and_mode_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/multi_somfy_probe_private2_short_form.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_get_info2_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_priority_level_locked_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_priority_level_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_clear_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_awning_probe_private2_short_favorite_after_set_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_get_info2_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_locked_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_izymo_dimmer_probe_priority_level_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_pergola_louver_probe_get_info2_sx1262.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/somfy_rs100_probe_private2_short_favorite_five_motors_sx1276.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_kig300_probe_capability_burst.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_rain_lock_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_limitation_entry_remote_override_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_dry_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_hub_override_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_rain_lock_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/probe/velux_window_probe_limitation_entry_remote_override_sx1262.yaml",
-      "status": "added"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/statuspoll/tilt_cover_statuspoll_linked_remote_triggers.yaml",
-      "status": "modified"
-    },
-    {
-      "upstream_path": "tests/corpus/captures/statuspoll/velux_dsl_statuspoll_close_with_remaining_time_predicted_end_read_sx1262.yaml",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_count_sx1276.yaml",
       "status": "added"
     }
   ],
@@ -10553,5 +10452,5 @@
       "reason": "2.4 GHz excluded"
     }
   ],
-  "historical_manifest": "test/corpus/manifests/78385ecdbf18cb7b78a963aad9486bc22f4e5f8e.json"
+  "historical_manifest": "test/corpus/manifests/c59b9c2281ab87244f790555fe8a300145e6d16b.json"
 }

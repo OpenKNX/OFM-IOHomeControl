@@ -22,9 +22,9 @@ class OriginalCorpusTests(unittest.TestCase):
         previous_paths = {e['upstream_path'] for e in previous['entries']}
         current_paths = {e['upstream_path'] for e, _ in self.loaded}
         self.assertTrue(previous_paths <= current_paths)
-        self.assertEqual(len(self.loaded), 299)
-        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 291)
-        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2161)
+        self.assertEqual(len(self.loaded), 302)
+        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 294)
+        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2223)
         for entry, _ in self.loaded:
             for historical in entry.get('history', []):
                 data = (ROOT / historical['local_path']).read_bytes()
@@ -37,7 +37,7 @@ class OriginalCorpusTests(unittest.TestCase):
         for historical, historical_doc in corpus.load_experimental_favorites():
             current, current_doc = self.by_id[historical["id"]]
             published = historical["published_revision"]
-            self.assertEqual(published["commit"], self.manifest["commit"])
+            self.assertEqual(published["commit"], current["source_commit"])
             for key in ("git_blob_sha1", "sha256", "local_path"):
                 self.assertEqual(published[key], current[key])
             identical_blob = current["sha256"] == historical["sha256"]
@@ -70,7 +70,7 @@ class OriginalCorpusTests(unittest.TestCase):
             "sauter_guelma_probe_status_fp_high",
         ):
             entry, doc = self.by_id[identity]
-            self.assertIn(self.manifest["previous_commit"], entry["source_url"])
+            self.assertIn("78385ecdbf18cb7b78a963aad9486bc22f4e5f8e", entry["source_url"])
             self.assertEqual(doc["key"], "unknown")
             self.assertTrue(all((f["dir"], f["crc"]) == ("rx", "absent") for f in doc["frames"]))
         frames = self.by_id["sauter_guelma_probe_status_fp_high"][1]["frames"]
