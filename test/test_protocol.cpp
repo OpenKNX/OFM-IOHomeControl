@@ -25918,6 +25918,29 @@ TEST(protocol_limitation_result_state_is_not_parameter) {
         ASSERT_EQ(out.state(),status&7);ASSERT_EQ(out.resultCode(),status>>3);
     }
 }
+TEST(controller_execute_limited_reply_closes_exchange_without_confirming_requested_action)
+{
+    const uint8_t key[16]={1};
+    for (uint8_t raw : {uint8_t(0x4D),uint8_t(0x55)}) {
+        IoHomeController c; IoHomecontrol m; IoHomecontrolChannel ch;
+        initPaired2WControllerForTest(c,m,ch,0x123456,0x654321,key);
+        ASSERT_TRUE(c.sendCommand(0x654321,key,IoHomeCommand::Execute,0));
+        IoHomeFrame tx,reply;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
+        const uint8_t data[]={raw,0,0xC8,0,0xC8,0,0,0};
+        buildSimpleResponseFrame(reply,0x123456,0x654321,IoHomeCommand::PrivateResponse,data,sizeof(data));
+        ASSERT_TRUE(queueControllerResponse(c,reply));
+        const auto &outcome = c.lastTwoWayOutcome();
+        ASSERT_TRUE(outcome.transportComplete);
+        ASSERT_EQ(outcome.result, raw==0x4D ? IoHomeCommandExchangeResult::Limited : IoHomeCommandExchangeResult::Completed);
+        if (raw==0x4D) {
+            ASSERT_EQ(outcome.deviceAccepted, IoHomeController::Evidence::No);
+            ASSERT_EQ(std::strcmp(outcome.failureReason, "limited_by_device"),0);
+            ASSERT_TRUE(!ch.testHasPositionFeedback());
+        }
+    }
+}
+
 TEST(controller_limitation_success_with_state_bits_and_failure_no_dry) {
     for(uint8_t status:{0x00,0x05,0x2D,0x28}) {
         IoHomeController c;IoHomecontrol m;IoHomecontrolChannel ch;initLimitationController(c,m,ch);

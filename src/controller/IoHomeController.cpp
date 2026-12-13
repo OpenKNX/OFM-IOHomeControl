@@ -5449,6 +5449,7 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
         iResult == IoHomeCommandExchangeResult::MediaAccessFailed ? "media_access_failed" :
         iResult == IoHomeCommandExchangeResult::FailedBeforeAuthentication ? "local_radio_failure" :
         iResult == IoHomeCommandExchangeResult::AuthenticatedUnconfirmed ? "challenge_without_final" :
+        iResult == IoHomeCommandExchangeResult::Limited ? "limited_by_device" :
         iResult == IoHomeCommandExchangeResult::ExplicitlyRejected ? "peer_rejected" :
         iResult == IoHomeCommandExchangeResult::Completed ? "none" :
         iEntry.sawUnexpectedResponse ? "no_final_unexpected_frame" :
@@ -5465,9 +5466,11 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
         mLastTwoWayOutcome.gateway=mOwnNodeId;mLastTwoWayOutcome.peer=iEntry.destNodeId;
         mLastTwoWayOutcome.command=iEntry.command;mLastTwoWayOutcome.result=iResult;
         mLastTwoWayOutcome.failureReason=lFailure;
-        mLastTwoWayOutcome.transportComplete=iResult==IoHomeCommandExchangeResult::Completed;
+        mLastTwoWayOutcome.transportComplete=iResult==IoHomeCommandExchangeResult::Completed||
+            iResult==IoHomeCommandExchangeResult::Limited;
         mLastTwoWayOutcome.authenticatedExchange=iEntry.hadAuthenticatedAccept||(mSawChallenge&&mAuthResponseSent);
-        if(iResult==IoHomeCommandExchangeResult::ExplicitlyRejected)mLastTwoWayOutcome.deviceAccepted=Evidence::No;
+        if(iResult==IoHomeCommandExchangeResult::ExplicitlyRejected||iResult==IoHomeCommandExchangeResult::Limited)
+            mLastTwoWayOutcome.deviceAccepted=Evidence::No;
     }
     if(mLastResponseTimingSample.ioAddress==iEntry.destNodeId && mLastResponseTimingSample.command==iEntry.command) {
         mLastResponseTimingSample.result=iResult;mLastResponseTimingSample.resultValid=true;
@@ -5477,7 +5480,7 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
     recordTwoWayTrace(iResult == IoHomeCommandExchangeResult::Completed
                           ? (iEntry.background && iEntry.command == IoHomeCommand::Private && iEntry.param == 3
                                  ? "status_poll_completed" : "exchange_completed")
-                          : "exchange_failed",
+                          : iResult == IoHomeCommandExchangeResult::Limited ? "exchange_limited" : "exchange_failed",
                       mExchangeRequestWireLength && mExchangeRequestSessionId == mTwoWaySessionId ? mExchangeRequestFrame : mTxFrame,
                       mExchangeRequestWireLength && mExchangeRequestSessionId == mTwoWaySessionId ? mExchangeRequestWireLength : mTxLen);
     if (!(mTxFrame.ctrlByte0 & IOHC_CTRL0_MODE_1W) && mTwoWayTraceCount)
@@ -10340,14 +10343,22 @@ void IoHomeController::processResponse()
                  sample.node, sample.state.priority);
     }
     const bool lExplicitFailure = disposition == IoHomeResponseDisposition::Rejected && !lPriorityFree;
+    const bool lLimited = lCompletedCmd.command == IoHomeCommand::Execute &&
+        disposition == IoHomeResponseDisposition::Accepted &&
+        (mRxFrame.commandId == IoHomeCommand::PrivateResponse ||
+         ioHomeStatusUpdateKind(mRxFrame) == IoHomeStatusUpdateKind::Position) &&
+        (mRxFrame.ctrlByte0 & IOHC_CTRL0_END) &&
+        !(mRxFrame.ctrlByte0 & (IOHC_CTRL0_START | IOHC_CTRL0_MODE_1W)) &&
+        mRxFrame.dataLen != 0 && (mRxFrame.data[0] & 0xF8U) == 0x48;
+    const auto lResult = lExplicitFailure ? IoHomeCommandExchangeResult::ExplicitlyRejected :
+        lLimited ? IoHomeCommandExchangeResult::Limited : IoHomeCommandExchangeResult::Completed;
     if(lCompletedCmd.automaticPosition&&lCompletedCmd.sourceChannelIndex<16&&
        sampleIdentityMatches(lCompletedCmd.sourceChannelIndex,lCompletedCmd.destNodeId,lCompletedCmd.managementKey,lCompletedCmd.productContextRevision)) {
         if(!mAutomationLocks)mAutomationLocks.reset(new(std::nothrow) AutomationEvidence[16]{});
         if(mAutomationLocks) {
         auto &e=mAutomationLocks[lCompletedCmd.sourceChannelIndex];
         const auto previous=automationLock(lCompletedCmd.sourceChannelIndex);
-        e.state=ioHomeAutomationAfterAnswer(previous,lExplicitFailure?IoHomeCommandExchangeResult::ExplicitlyRejected:
-            IoHomeCommandExchangeResult::Completed,mRxFrame.dataLen?mRxFrame.data[0]:0,mSawChallenge&&mAuthResponseSent);
+        e.state=ioHomeAutomationAfterAnswer(previous,lResult,mRxFrame.dataLen?mRxFrame.data[0]:0,mSawChallenge&&mAuthResponseSent);
         e.node=lCompletedCmd.destNodeId;e.revision=lCompletedCmd.productContextRevision;std::memcpy(e.key,lCompletedCmd.managementKey,16);
         // A later correlated answer supersedes earlier switch evidence; the physical cause stays unknown.
         if(e.state!=previous&&mOneWayModes)mOneWayModes[lCompletedCmd.sourceChannelIndex]={};
@@ -10388,15 +10399,12 @@ void IoHomeController::processResponse()
                              mRxFrame.commandId == IoHomeCommand::PrivateResponse;
     logInfoP("2W result cmd=0x%02X result=%s authenticated_exchange=%s challenge_response=%s final_response=yes status=%s device_accepted=%s actuation_started=unknown target_reached=unknown",
              static_cast<unsigned>(lCompletedCmd.command),
-             lExplicitFailure ? "explicit_rejection" : "transport_complete",
+             lExplicitFailure ? "explicit_rejection" : lLimited ? "limited" : "transport_complete",
              mSawChallenge && mAuthResponseSent ? "yes" : "no",
              mAuthResponseSent ? "yes" : "no",
              lStatusSeen ? "yes" : "no",
-             lExplicitFailure ? "no" : "unknown");
-    notifyCommandExchangeResult(lCompletedCmd,
-                                lExplicitFailure
-                                    ? IoHomeCommandExchangeResult::ExplicitlyRejected
-                                    : IoHomeCommandExchangeResult::Completed);
+             (lExplicitFailure || lLimited) ? "no" : "unknown");
+    notifyCommandExchangeResult(lCompletedCmd, lResult);
     mCurrentCmd.active = false;
     mWaitingFinalResponse = false;
     mSawChallenge = false;

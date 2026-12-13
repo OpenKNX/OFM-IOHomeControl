@@ -2144,6 +2144,10 @@ void IoHomecontrolChannel::onCommandExchangeResult(IoHomeCommand iCommand, uint8
     case IoHomeCommandExchangeResult::FailedBeforeAuthentication:
         restoreStopTravelSnapshot();
         break;
+    case IoHomeCommandExchangeResult::Limited:
+        mStopSettlePollPending = true;
+        scheduleStatusPoll(defaultTrackedStatusPollDelayMs());
+        break;
     case IoHomeCommandExchangeResult::AuthenticatedUnconfirmed:
         // The actuator authenticated the STOP, so replay/rollback is unsafe.
         // Keep the snapshot until a status update or a new movement resolves it.
