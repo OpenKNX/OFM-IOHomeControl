@@ -113,7 +113,18 @@ size_t sx1262DecodeIoHomeUart(const uint8_t *iRaw, size_t iRawLen, uint8_t iBitO
 
   while (lBitPos + SX1262_IOHOME_UART_BITS_PER_BYTE <= lTotalBits && lDecodedLen < iDecodedMaxLen)
   {
-    if (getBitMsb(iRaw, lBitPos) != 0 || getBitMsb(iRaw, lBitPos + 9U) != 1U)
+    // Synchronize on the next start bit after a bounded inter-cell pause.
+    // The caller already sweeps the offset of the first start bit.
+    if (lDecodedLen != 0)
+    {
+      for (uint8_t lIdle = 0; lIdle < SX1262_IOHOME_UART_MAX_IDLE_BITS &&
+           lBitPos + SX1262_IOHOME_UART_BITS_PER_BYTE <= lTotalBits &&
+           getBitMsb(iRaw, lBitPos) != 0; ++lIdle)
+        ++lBitPos;
+    }
+
+    if (lBitPos + SX1262_IOHOME_UART_BITS_PER_BYTE > lTotalBits ||
+        getBitMsb(iRaw, lBitPos) != 0 || getBitMsb(iRaw, lBitPos + 9U) != 1U)
       break;
 
     uint8_t lValue = 0;

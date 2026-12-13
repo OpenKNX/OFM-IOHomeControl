@@ -13,11 +13,17 @@ struct SX1262IoHomePhySyncConfig
 };
 
 inline constexpr uint8_t SX1262_IOHOME_UART_BITS_PER_BYTE = 10;
+inline constexpr uint8_t SX1262_IOHOME_UART_MAX_IDLE_BITS = 3;
 inline constexpr uint8_t SX1262_IOHOME_UART_PROBE_MAX_BIT_OFFSET = 10;
 inline constexpr uint8_t SX1262_IOHOME_EARLY_HEADER_RAW_LEN = 3;
 inline constexpr uint8_t SX1262_IOHOME_EARLY_READ_MARGIN = 2;
-inline constexpr uint8_t SX1262_IOHOME_RX_FIXED_LEN = 48;
-inline constexpr uint8_t SX1262_IOHOME_RX_READ_LEN = 64;
+// Capture a maximum-sized frame plus CRC, inter-cell pauses and probe offset.
+inline constexpr size_t SX1262_IOHOME_MAX_RX_CELLS = IOHC_FRAME_BUFFER_SIZE + IOHC_CRC_SIZE;
+inline constexpr uint8_t SX1262_IOHOME_RX_FIXED_LEN =
+    (SX1262_IOHOME_MAX_RX_CELLS * SX1262_IOHOME_UART_BITS_PER_BYTE +
+     (SX1262_IOHOME_MAX_RX_CELLS - 1U) * SX1262_IOHOME_UART_MAX_IDLE_BITS +
+     SX1262_IOHOME_UART_PROBE_MAX_BIT_OFFSET - 1U + 7U) / 8U;
+inline constexpr uint8_t SX1262_IOHOME_RX_READ_LEN = SX1262_IOHOME_RX_FIXED_LEN;
 inline constexpr size_t SX1262_IOHOME_MAX_ENCODED_FRAME_LEN =
     ((IOHC_FRAME_BUFFER_SIZE + IOHC_CRC_SIZE) * SX1262_IOHOME_UART_BITS_PER_BYTE + 7U) / 8U;
 

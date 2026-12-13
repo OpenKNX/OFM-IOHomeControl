@@ -1332,33 +1332,33 @@ bool RadioSX1262::tryCompleteSoftwarePhyFromLength()
     if (lSyncAtUs == 0)
         lSyncAtUs = micros();
 
-    const auto lWaitForRawBytes = [lSyncAtUs](size_t iRawBytes) {
+    size_t lReadLen = SX1262_IOHOME_RX_FIXED_LEN;
 #ifdef ESP32
-        const uint32_t lRawBytesWithMargin = static_cast<uint32_t>(iRawBytes + SX1262_IOHOME_EARLY_READ_MARGIN);
-        const uint32_t lNeededUs = static_cast<uint32_t>(
-            (lRawBytesWithMargin * 8UL * 1000000UL + kIoHomeLineRateBps - 1UL) / kIoHomeLineRateBps);
-        return static_cast<uint32_t>(micros() - lSyncAtUs) >= lNeededUs;
+    // Read only bytes that have had time to arrive, with the existing sync
+    // margin. Retry as more bytes arrive instead of waiting for maximum padding.
+    const uint32_t lElapsedUs = micros() - lSyncAtUs;
+    const size_t lArrived =
+        static_cast<uint64_t>(lElapsedUs) * kIoHomeLineRateBps / 8000000ULL;
+    if (lArrived <= SX1262_IOHOME_EARLY_READ_MARGIN)
+        return false;
+    const size_t lAvailable = lArrived - SX1262_IOHOME_EARLY_READ_MARGIN;
+    if (lAvailable < lReadLen)
+        lReadLen = lAvailable;
 #else
-        (void)lSyncAtUs;
-        (void)iRawBytes;
-        return true;
+    (void)lSyncAtUs;
 #endif
-    };
-
-    if(!lWaitForRawBytes(SX1262_IOHOME_EARLY_HEADER_RAW_LEN))return false;
+    if (lReadLen < SX1262_IOHOME_EARLY_HEADER_RAW_LEN)
+        return false;
     uint8_t lHeader[SX1262_IOHOME_EARLY_HEADER_RAW_LEN] = {0};
     if (!readBuffer(kSx1262RxBufferBase, lHeader, sizeof(lHeader), true))
         return false;
 
     const uint8_t lDeclaredFrameLen = sx1262PeekIoHomeFrameLength(lHeader, sizeof(lHeader));
     const size_t lFrameRawLen = sx1262IoHomeRawBytesForFrame(lDeclaredFrameLen);
-    if (lFrameRawLen == 0 ||
-        lFrameRawLen + SX1262_IOHOME_EARLY_READ_MARGIN > SX1262_IOHOME_RX_READ_LEN)
+    if (lFrameRawLen == 0 || lReadLen < lFrameRawLen)
         return false;
 
-    if(!lWaitForRawBytes(lFrameRawLen))return false;
     uint8_t lRawBuf[SX1262_IOHOME_RX_READ_LEN] = {0};
-    const size_t lReadLen = lFrameRawLen + SX1262_IOHOME_EARLY_READ_MARGIN;
     if (!readBuffer(kSx1262RxBufferBase, lRawBuf, static_cast<uint8_t>(lReadLen), true))
         return false;
 

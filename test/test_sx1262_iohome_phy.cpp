@@ -54,6 +54,104 @@ namespace
   }
 }
 
+namespace
+{
+  size_t insertUartPauses(const uint8_t *iFrame, size_t iFrameLen, const uint8_t *iPauses,
+                          size_t iOffset, uint8_t *oRaw, size_t iRawCapacity)
+  {
+    uint8_t lPacked[SX1262_IOHOME_MAX_ENCODED_FRAME_LEN] = {};
+    if (!sx1262EncodeIoHomeFrame(iFrame, iFrameLen, lPacked, sizeof(lPacked)))
+      return 0;
+    std::memset(oRaw, 0xFF, iRawCapacity);
+    size_t lPos = iOffset;
+    for (size_t lCell = 0; lCell < iFrameLen + IOHC_CRC_SIZE; ++lCell)
+    {
+      lPos += iPauses[lCell];
+      if (lPos + 10U > iRawCapacity * 8U)
+        return 0;
+      for (size_t lBit = 0; lBit < 10U; ++lBit, ++lPos)
+      {
+        const size_t lSource = lCell * 10U + lBit;
+        if ((lPacked[lSource / 8U] & (0x80U >> (lSource % 8U))) == 0)
+          oRaw[lPos / 8U] &= static_cast<uint8_t>(~(0x80U >> (lPos % 8U)));
+      }
+    }
+    return (lPos + 7U) / 8U;
+  }
+
+  // Decoded frames from laberning/home_io_control#307. The UART envelope
+  // is reconstructed with transport CRC and the reported pause positions.
+  constexpr uint8_t kChallenge[] = {
+      0x0E, 0x00, 0xC0, 0xFF, 0xEE, 0xB1, 0xC2, 0xD3, 0x3C, 0xAA, 0xEC, 0x2F, 0x34, 0x51, 0x77};
+  constexpr uint8_t kClosing[] = {
+      0x96, 0x00, 0xC0, 0xFF, 0xEE, 0xB1, 0xC2, 0xD3, 0x04, 0x05, 0x00, 0xFC,
+      0x05, 0xC8, 0x00, 0x00, 0x00, 0xC0, 0xFF, 0xEE, 0x01, 0x00, 0x00};
+}
+
+TEST(decodes_pilot_wire_capture_with_reported_uart_pauses)
+{
+  for (uint8_t lOffset = 0; lOffset < SX1262_IOHOME_UART_PROBE_MAX_BIT_OFFSET; ++lOffset)
+  {
+    for (bool lFinal : {false, true})
+    {
+      const auto *lFrame = lFinal ? kClosing : kChallenge;
+      const size_t lFrameLen = lFinal ? sizeof(kClosing) : sizeof(kChallenge);
+      uint8_t lPauses[sizeof(kClosing) + IOHC_CRC_SIZE] = {};
+      lPauses[5] = 1;
+      if (!lFinal)
+        lPauses[13] = 1;
+      uint8_t lRaw[SX1262_IOHOME_RX_FIXED_LEN] = {};
+      const size_t lRawLen = insertUartPauses(lFrame, lFrameLen, lPauses, lOffset, lRaw, sizeof(lRaw));
+      ASSERT_TRUE(lRawLen > 0);
+      ASSERT_TRUE(sx1262PeekIoHomeFrameLength(lRaw, SX1262_IOHOME_EARLY_HEADER_RAW_LEN) >= lFrameLen);
+      uint8_t lDecoded[IOHC_FRAME_BUFFER_SIZE] = {};
+      size_t lDecodedLen = 0;
+      ASSERT_TRUE(!sx1262FindIoHomeFrame(lRaw, lRawLen - 1U, lDecoded, sizeof(lDecoded), lDecodedLen));
+      ASSERT_TRUE(sx1262FindIoHomeFrame(lRaw, lRawLen, lDecoded, sizeof(lDecoded), lDecodedLen));
+      ASSERT_EQ(lDecodedLen, lFrameLen);
+      ASSERT_MEM_EQ(lDecoded, lFrame, lFrameLen);
+    }
+  }
+}
+
+TEST(bounds_uart_pause_before_each_cell_including_crc)
+{
+  for (size_t lCell = 1; lCell < sizeof(kChallenge) + IOHC_CRC_SIZE; ++lCell)
+  {
+    for (uint8_t lIdle = 0; lIdle <= 4; ++lIdle)
+    {
+      uint8_t lPauses[sizeof(kChallenge) + IOHC_CRC_SIZE] = {};
+      lPauses[lCell] = lIdle;
+      uint8_t lRaw[SX1262_IOHOME_RX_FIXED_LEN] = {};
+      const size_t lRawLen = insertUartPauses(kChallenge, sizeof(kChallenge), lPauses, 0, lRaw, sizeof(lRaw));
+      uint8_t lDecoded[IOHC_FRAME_BUFFER_SIZE] = {};
+      size_t lDecodedLen = 0;
+      ASSERT_TRUE(lRawLen > 0);
+      ASSERT_EQ(sx1262FindIoHomeFrame(lRaw, lRawLen, lDecoded, sizeof(lDecoded), lDecodedLen), lIdle <= 3);
+    }
+  }
+}
+
+TEST(rejects_invalid_uart_framing_with_pauses)
+{
+  uint8_t lPauses[sizeof(kChallenge) + IOHC_CRC_SIZE] = {};
+  lPauses[5] = 3;
+  uint8_t lRaw[SX1262_IOHOME_RX_FIXED_LEN] = {};
+  uint8_t lDecoded[IOHC_FRAME_BUFFER_SIZE] = {};
+  size_t lDecodedLen = 0;
+  auto lLen = insertUartPauses(kChallenge, sizeof(kChallenge), lPauses, 0, lRaw, sizeof(lRaw));
+  ASSERT_TRUE(lLen > 0);
+  lRaw[53U / 8U] |= 0x80U >> (53U % 8U); // Damaged start bit exceeds the three-bit pause.
+  ASSERT_TRUE(!sx1262FindIoHomeFrame(lRaw, lLen, lDecoded, sizeof(lDecoded), lDecodedLen));
+
+  lLen = insertUartPauses(kChallenge, sizeof(kChallenge), lPauses, 0, lRaw, sizeof(lRaw));
+  lRaw[62U / 8U] &= static_cast<uint8_t>(~(0x80U >> (62U % 8U))); // Damaged stop bit.
+  ASSERT_TRUE(!sx1262FindIoHomeFrame(lRaw, lLen, lDecoded, sizeof(lDecoded), lDecodedLen));
+
+  lLen = insertUartPauses(kChallenge, sizeof(kChallenge), lPauses, 1, lRaw, sizeof(lRaw));
+  ASSERT_EQ(sx1262DecodeIoHomeUart(lRaw, lLen, 0, lDecoded, sizeof(lDecoded)), 0u);
+}
+
 TEST(resolve_sync_remaps_iohome_pattern)
 {
   const uint8_t lSync[] = {0x55, 0xFF, 0x33};
@@ -255,6 +353,9 @@ int main()
   RUN(config_and_key_opcodes_pass_crc_length_filter_without_allowlist);
   RUN(rx_bandwidth_command_codes_match_sx1262_table);
   RUN(resolve_sync_remaps_iohome_pattern);
+  RUN(decodes_pilot_wire_capture_with_reported_uart_pauses);
+  RUN(bounds_uart_pause_before_each_cell_including_crc);
+  RUN(rejects_invalid_uart_framing_with_pauses);
   RUN(resolve_sync_keeps_non_iohome_pattern);
   RUN(encode_and_find_round_trip_frame);
   RUN(find_frame_with_bit_offset);
