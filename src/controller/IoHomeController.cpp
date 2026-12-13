@@ -10193,7 +10193,6 @@ void IoHomeController::processResponse()
         }
         if(mRxFrame.commandId!=IoHomeCommand::ChallengeRequest&&mRxFrame.commandId!=IoHomeCommand::ErrorResponse) {
             IoHomeAtlanticRead::Sample sample;
-            const uint16_t reg=uint16_t(mCurrentCmd.heatingData[2])<<8|mCurrentCmd.heatingData[3];
             if(!mSawChallenge||!mAuthResponseSent||
                !decodeAtlanticJobReply(mCurrentCmd,sample)) {mState=ControllerState::WaitResponse;return;}
         }
