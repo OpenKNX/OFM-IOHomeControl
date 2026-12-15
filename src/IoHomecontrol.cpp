@@ -4610,6 +4610,23 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
+    if (iCmd.rfind("iohc radiator-target ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Radiator target control requires local console"); return true; }
+        using IoHomeAtlanticRead::Model;
+        unsigned channel = 0, tenths = 0;
+        char model[8]{}, confirm[24]{}, extra = 0;
+        const int fields = sscanf(iCmd.c_str(), "iohc radiator-target %u %7s %u %23s %c",
+                                  &channel, model, &tenths, confirm, &extra);
+        const Model selection = !std::strcmp(model, "hekla") ? Model::Hekla :
+            !std::strcmp(model, "emotion") ? Model::Emotion : Model::Raw;
+        const bool persistent = !std::strcmp(confirm, "confirm-persistent");
+        const bool queued = fields == 4 && channel >= 1 && channel <= mNumChannels && tenths <= 280 &&
+            (persistent || !std::strcmp(confirm, "confirm-temporary")) &&
+            mController.startRadiatorTarget(mChannels[channel-1], selection, tenths, persistent);
+        logInfoP("Radiator target: %s", queued ? "queued for fresh model, programme and readback checks" :
+            "blocked; use iohc radiator-target CH hekla|emotion TENTHS confirm-temporary|confirm-persistent");
+        return true;
+    }
     if (iCmd.rfind("iohc allure ", 0) == 0) {
         if (iDebugKo) { logInfoP("Allure configuration requires local console"); return true; }
         unsigned channel = 0;

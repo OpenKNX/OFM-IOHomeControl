@@ -677,6 +677,8 @@ public:
   bool startAdelisObservationRead(IoHomecontrolChannel *channel);
   bool startDhwMode(IoHomecontrolChannel *channel,uint8_t mode);
   bool configureAllureClockSync(IoHomecontrolChannel *channel, bool enabled);
+  bool startRadiatorTarget(IoHomecontrolChannel *channel, IoHomeAtlanticRead::Model model,
+                           uint16_t tenths, bool persistent);
   bool requestAllureStatus(IoHomecontrolChannel *channel);
   bool startAllureForecast(IoHomecontrolChannel *channel, int icon, int minimum, int maximum);
   bool startAdelisMixedRun(IoHomecontrolChannel *channel, uint8_t preset, uint8_t minutes, bool start);

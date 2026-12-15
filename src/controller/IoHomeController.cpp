@@ -2601,6 +2601,20 @@ void IoHomeController::serviceAtlanticRegisterRead()
             e.heatingLength = sizeof(payload);
             std::memcpy(e.heatingData, payload, sizeof(payload));
         }
+        else if (job.action == A::RadiatorTarget) {
+            if (uint32_t(now - job.samples[1].receivedMs) >= 10000U ||
+                uint32_t(now - job.samples[6].receivedMs) >= 3000U ||
+                IoHomeAtlanticRead::radiatorTargetRegister(job.samples[6], job.samples[1],
+                                                          job.samples[3], job.samples[5]) != sample.reg) {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            const uint8_t payload[] = {0x0C, 0x61, 0x01, uint8_t(sample.reg), uint8_t(job.targetRaw),
+                                       uint8_t(job.targetRaw >> 8U)};
+            e.heatingLength = sizeof(payload);
+            std::memcpy(e.heatingData, payload, sizeof(payload));
+        }
         else if (job.action == A::AllureClock) {
             IoHomeMalicioClock::CivilTime device{};
             std::time_t epoch = 0;
@@ -2801,6 +2815,27 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
             break;
         }
         if (!verified) {
+            sample.result = R::Rejected;
+            job.active = false;
+            mRegisterReadPending = false;
+            return;
+        }
+    }
+    if (job.action == A::RadiatorTarget && !job.writingCurrentSample()) {
+        uint16_t read = 0;
+        bool valid = true;
+        if (sample.reg == 0x0119)
+            valid = IoHomeAtlanticRead::exactModelName(sample, 0x0119, IoHomeAtlanticRead::radiatorName(job.model));
+        else if (sample.reg == 0x0100)
+            valid = sample.result == R::Value && sample.length == 1 && sample.data[0] <= 2;
+        else {
+            valid = IoHomeAtlanticRead::radiatorTemperature(sample, sample.reg, read);
+            if (job.completed + 1 == job.count) {
+                valid = valid && read == job.targetRaw;
+                job.readbackVerified = valid;
+            }
+        }
+        if (!valid) {
             sample.result = R::Rejected;
             job.active = false;
             mRegisterReadPending = false;

@@ -33,6 +33,28 @@ bool IoHomeController::startAdelisAction(IoHomecontrolChannel *ch,uint16_t reg,u
     auto &s=*mRegisterRead;s.action=IoHomeAtlanticRead::Action::AdelisWrite;s.model=IoHomeAtlanticRead::Model::AdelisClassic;
     s.count=3;s.writeIndex=1;s.desired=value;s.samples[1].reg=s.samples[2].reg=reg;return true;
 }
+bool IoHomeController::startRadiatorTarget(IoHomecontrolChannel *channel, IoHomeAtlanticRead::Model model,
+                                           uint16_t tenths, bool persistent)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!channel || !radiatorName(model) || tenths < 70 || tenths > 280 ||
+        !IoHomeAdelis::identity(channel->getProtocolIdentity(), channel->getNodeId()) ||
+        !startAtlanticRegisterRead(channel, 1, 0x19, 1, Model::Raw)) return false;
+    auto &job = *mRegisterRead;
+    job.model = model;
+    job.action = Action::RadiatorTarget;
+    job.targetRaw = tenths;
+    const uint16_t target = persistent ? 0x0103 : 0x011D;
+    // The authenticated model register has a distinct length. Interleave it
+    // between numeric reads so an immediate previous-value echo fails shape.
+    const uint16_t registers[] = {0x0119, 0x011D, 0x0119, 0x012A, 0x0119, 0x0103,
+                                  0x0100, target, 0x0119, target};
+    job.count = sizeof(registers) / sizeof(registers[0]);
+    job.writeIndex = 7;
+    for (uint8_t step = 0; step < job.count; ++step) job.samples[step].reg = registers[step];
+    return true;
+}
+
 bool IoHomeController::requestAllureStatus(IoHomecontrolChannel *channel)
 {
     using namespace IoHomeAtlanticRead;

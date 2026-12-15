@@ -27563,3 +27563,60 @@ TEST(protocol_naia_dhw_preferences_and_controls_require_exact_marked_values)
         ASSERT_EQ(reading.value, 0);
     }
 }
+
+TEST(controller_radiator_target_requires_fresh_programme_evidence_and_matching_intent)
+{
+    using namespace IoHomeAtlanticRead;
+    for (unsigned variant = 0; variant < 7; ++variant) {
+        IoHomeController c;
+        IoHomecontrol module;
+        IoHomecontrolChannel channel;
+        initTypedAtlantic(c, module, channel, false);
+        const bool emotion = variant & 1;
+        const bool persistent = variant == 1 || variant == 2 || variant == 6;
+        ASSERT_TRUE(c.startRadiatorTarget(&channel, emotion ? Model::Emotion : Model::Hekla, 185, persistent));
+        IoHomeFrame tx;
+        const auto step = [&](const uint8_t *request, uint8_t requestLength, const uint8_t *reply, uint8_t replyLength) {
+            if (!transmitQueuedControllerFrame(c, tx) || tx.dataLen != requestLength ||
+                std::memcmp(tx.data, request, requestLength) || !completeAtlanticStep(c, reply, replyLength)) return false;
+            ioHomeTestAdvanceMillis(1001);
+            return true;
+        };
+        const uint8_t hekla[] = {0x0C,0x60,1,0x19,'H','E','K','L','A'};
+        const uint8_t emotionName[] = {0x0C,0x60,1,0x19,'E','M','O','T','I','O','N',' ','3',' ','H'};
+        const auto *name = emotion ? emotionName : hekla;
+        const auto nameLength = emotion ? sizeof(emotionName) : sizeof(hekla);
+        const uint8_t over[] = {0x0C,0x60,1,0x1D,0,0};
+        const uint8_t force[] = {0x0C,0x60,1,0x2A,uint8_t(variant == 1 || variant == 6 ? 230 : 200),0};
+        const uint8_t comfort[] = {0x0C,0x60,1,0x03,230,0};
+        const uint8_t mode[] = {0x0C,0x60,1,0x00,uint8_t(variant == 1 ? 0 : variant == 3 ? 4 : 2)};
+        ASSERT_TRUE(step(name, 4, name, nameLength));
+        if (variant == 4) {
+            uint8_t stale[sizeof(hekla)];
+            std::memcpy(stale, hekla, sizeof(stale));
+            stale[3] = 0x1D;
+            ASSERT_TRUE(step(over, 4, stale, sizeof(stale)));
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            continue;
+        }
+        ASSERT_TRUE(step(over, 4, over, sizeof(over)));
+        ASSERT_TRUE(step(name, 4, name, nameLength));
+        ASSERT_TRUE(step(force, 4, force, sizeof(force)));
+        ASSERT_TRUE(step(name, 4, name, nameLength));
+        ASSERT_TRUE(step(comfort, 4, comfort, sizeof(comfort)));
+        ASSERT_TRUE(step(mode, 4, mode, sizeof(mode)));
+        if (variant == 2 || variant == 3) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            continue;
+        }
+        const uint8_t reg = persistent ? 0x03 : 0x1D;
+        const uint8_t write[] = {0x0C,0x61,1,reg,185,0};
+        const uint8_t read[] = {0x0C,0x60,1,reg,uint8_t(variant == 5 ? 200 : 185),0};
+        ASSERT_TRUE(step(write, sizeof(write), write, sizeof(write)));
+        ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+        ASSERT_TRUE(step(name, 4, name, nameLength));
+        ASSERT_TRUE(step(read, 4, read, sizeof(read)));
+        ASSERT_EQ(c.atlanticRegisterRead().readbackVerified, variant != 5);
+    }
+}

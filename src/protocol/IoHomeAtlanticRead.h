@@ -7,10 +7,10 @@
 
 // The pure build() codec remains read-only. Typed action stages are admitted only by the bound controller job.
 namespace IoHomeAtlanticRead {
-enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio,Symphonik,Allure};
+enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio,Symphonik,Allure,Hekla,Emotion};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
-enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock,MalicioAbsence,MalicioCancelAbsence,MalicioAbsenceStatus,AdelisMixedRun,AdelisMixedStop,AllureForecast,AllureClock};
+enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock,MalicioAbsence,MalicioCancelAbsence,MalicioAbsenceStatus,AdelisMixedRun,AdelisMixedStop,AllureForecast,AllureClock,RadiatorTarget};
 struct State {bool crossRead=false;Action action=Action::Read;uint8_t writeIndex=0xFF,desired=0,modelSelection=0;uint16_t targetRaw=0;bool readbackVerified=false,targetReadbackDiffers=false;IoHomeDhwCodec::State dhw;bool active=false;uint8_t channel=0xFF,count=0,completed=0;Model model=Model::Raw;uint32_t token=0;Sample samples[16]{};
     uint16_t writeSteps=0;
     uint8_t forecast[3]{};
@@ -82,6 +82,35 @@ inline int16_t signedForecastTemperature(uint8_t raw)
 {
     return raw < 128 ? raw : int16_t(raw) - 256;
 }
+inline const char *radiatorName(Model model)
+{
+    if (model == Model::Hekla) return "HEKLA";
+    if (model == Model::Emotion) return "EMOTION 3 H";
+    return nullptr;
+}
+
+inline bool radiatorTemperature(const Sample &sample, uint16_t reg, uint16_t &out)
+{
+    if (sample.reg != reg || sample.result != Result::Value || sample.length != 2) return false;
+    const uint16_t raw = uint16_t(sample.data[1]) << 8U | sample.data[0];
+    if ((raw < 70 || raw > 280) && (reg != 0x011D || raw != 0)) return false;
+    out = raw;
+    return true;
+}
+
+inline uint16_t radiatorTargetRegister(const Sample &mode, const Sample &overrideSample, const Sample &inForce,
+                                       const Sample &comfort)
+{
+    if (mode.reg != 0x0100 || mode.result != Result::Value || mode.length != 1 || mode.data[0] > 2) return 0;
+    uint16_t temporary = 0, effective = 0, stored = 0;
+    if (!radiatorTemperature(overrideSample, 0x011D, temporary) ||
+        !radiatorTemperature(inForce, 0x012A, effective) ||
+        !radiatorTemperature(comfort, 0x0103, stored)) return 0;
+    if (mode.data[0] == 2 && (temporary ? effective == temporary : effective < stored)) return 0x011D;
+    if (!temporary && effective == stored) return 0x0103;
+    return 0;
+}
+
 struct ShowerCountRange { uint8_t minimum, maximum; };
 inline bool showerCountRange(Model model, const Sample &sample, ShowerCountRange &out) {
     if (model != Model::Guelma && model != Model::Malicio) return false;
