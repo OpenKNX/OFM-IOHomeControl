@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="http://knx.org/xml/project/20" xmlns:op="http://github.com/OpenKNX/OpenKNXproducer"><Dynamic>
+  <op:include href="IoHomeAllure.ui.xml" xpath="//Dynamic/*" prefix="ALR" IsInner="true"/>
+</Dynamic></KNX>

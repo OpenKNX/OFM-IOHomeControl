@@ -2975,6 +2975,35 @@ uint8_t IoHomecontrolChannel::batteryDiagnosticMode()const {
     if(!knx.configured())return ioHomeStandaloneChannel(_channelIndex)?2:0;
     return ParamBAT_cMode<=2?ParamBAT_cMode:0;
 }
+void IoHomecontrolChannel::processAllureForecastInput(uint8_t index, GroupObject &ko)
+{
+#ifdef ALR_KoBlockOffset
+    if (!knx.configured() || !ParamIOHC_cActive || ParamIOHC_cSuspend || mLocked ||
+        !mPaired || mIs1W || !ParamALR_cForecastEnabled ||
+        !IoHomeAdelis::identity(getProtocolIdentity(), getNodeId())) {
+        mAllureForecast = {};
+        return;
+    }
+    const auto revision = productContextRevision();
+    const auto now = millis();
+    if (index == ALR_KocApply) {
+        if (!bool(ko.value(Dpt(1, 1))) || !mAllureForecast.ready(now, revision)) return;
+        const auto *values = mAllureForecast.values;
+        if (mController.startAllureForecast(this, values[0], values[1], values[2]))
+            mAllureForecast = {};
+        return;
+    }
+    if (index == ALR_KocIcon)
+        mAllureForecast.stage(0, uint8_t(ko.value(Dpt(5, 10))), now, revision);
+    else if (index == ALR_KocMinimum)
+        mAllureForecast.stage(1, float(ko.value(Dpt(9, 1))), now, revision);
+    else if (index == ALR_KocMaximum)
+        mAllureForecast.stage(2, float(ko.value(Dpt(9, 1))), now, revision);
+#else
+    (void)index; (void)ko;
+#endif
+}
+
 void IoHomecontrolChannel::publishDiagnosticStatus(IoHomeDiagnosticStatus::Model model,
                                                   IoHomeDiagnosticStatus::Signal signal, int32_t value)
 {

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <cmath>
 #include "IoHomeAdelis.h"
 #include "IoHomeDhwCodec.h"
 #include "IoHomeMalicioClock.h"
@@ -78,6 +79,31 @@ inline bool allureForecast(int icon, int minimum, int maximum, uint8_t (&out)[3]
     out[2] = static_cast<uint8_t>(maximum);
     return true;
 }
+struct AllureForecastInputs {
+    uint32_t revision = 0, received[3]{};
+    int16_t values[3]{};
+    uint8_t present = 0;
+
+    void stage(uint8_t field, float value, uint32_t now, uint32_t binding)
+    {
+        if (field >= 3 || !binding) return;
+        if (revision != binding) { *this = {}; revision = binding; }
+        present &= ~(1U << field);
+        if (!std::isfinite(value) || value < (field ? -128 : 0) || value > (field ? 127 : 20)) return;
+        const int16_t rounded = std::lround(value);
+        if (!field && rounded != value) return;
+        values[field] = rounded;
+        received[field] = now;
+        present |= 1U << field;
+    }
+
+    bool ready(uint32_t now, uint32_t binding) const
+    {
+        return binding && revision == binding && present == 7 && values[1] <= values[2] &&
+            uint32_t(now - received[0]) <= 300000U && uint32_t(now - received[1]) <= 300000U &&
+            uint32_t(now - received[2]) <= 300000U;
+    }
+};
 inline int16_t signedForecastTemperature(uint8_t raw)
 {
     return raw < 128 ? raw : int16_t(raw) - 256;

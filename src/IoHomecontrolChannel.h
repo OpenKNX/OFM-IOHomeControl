@@ -1,5 +1,6 @@
 #include "protocol/IoHomeOneWayEstimate.h"
 #include "protocol/IoHomeAdelis.h"
+#include "protocol/IoHomeAtlanticRead.h"
 #include "protocol/IoHomeForeignActivity.h"
 #include "protocol/IoHomeProductRuntime.h"
 #include "protocol/IoHomePhysicalBounds.h"
@@ -90,6 +91,7 @@ public:
 #endif
   }
   bool privateHeatingEnabled() const;
+  void processAllureForecastInput(uint8_t index, GroupObject &ko);
   bool agiliaHomeAwayEnabled() const;
   void onHomeAwayCommandStatus();
   void processHomeAwayInputKo(uint8_t index,GroupObject &ko);
@@ -385,6 +387,7 @@ private:
   struct BatteryPrivate {bool valid=false;uint8_t command=0,length=0,data[IOHC_FRAME_MAX_DATA]{};uint32_t timestampMs=0;};
   BatteryPrivate mBatteryPrivate[2],mBatteryEvent;
   uint8_t mBatteryLevel = 0xFF; // 0xFF = unknown, 0-100 = percent
+  IoHomeAtlanticRead::AllureForecastInputs mAllureForecast;
   bool mLocked = false;         // P2: channel lock
   uint8_t mErrorStatus = 0;     // P2: error status enum (0=OK)
   uint8_t mLastRssi = 0;        // P1: scaled RSSI 0-100%

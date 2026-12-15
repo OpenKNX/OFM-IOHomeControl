@@ -27620,3 +27620,24 @@ TEST(controller_radiator_target_requires_fresh_programme_evidence_and_matching_i
         ASSERT_EQ(c.atlanticRegisterRead().readbackVerified, variant != 5);
     }
 }
+
+TEST(protocol_allure_forecast_inputs_require_a_fresh_coherent_channel_snapshot)
+{
+    IoHomeAtlanticRead::AllureForecastInputs inputs;
+    const uint32_t now = UINT32_MAX - 1000U;
+    inputs.stage(0, 19, now, 2);
+    inputs.stage(1, -2.2f, now, 2);
+    ASSERT_TRUE(!inputs.ready(now, 2));
+    inputs.stage(2, 15, now, 2);
+    ASSERT_TRUE(inputs.ready(now + 2000U, 2));
+    ASSERT_EQ(inputs.values[1], -2);
+    ASSERT_TRUE(!inputs.ready(now + 300001U, 2));
+    ASSERT_TRUE(!inputs.ready(now, 3));
+    inputs.stage(1, 16, now + 1U, 2);
+    ASSERT_TRUE(!inputs.ready(now + 1U, 2));
+    inputs.stage(1, 10, now + 1U, 2);
+    inputs.stage(0, 21, now + 1U, 2);
+    ASSERT_TRUE(!inputs.ready(now + 1U, 2));
+    inputs.stage(0, 15, now + 1U, 3);
+    ASSERT_TRUE(!inputs.ready(now + 1U, 3));
+}

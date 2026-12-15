@@ -2596,6 +2596,13 @@ void IoHomecontrol::processInputKo(GroupObject &iKo)
         return;
     }
 
+#ifdef ALR_KoBlockOffset
+    const int8_t allureChannel = ALR_KoCalcChannel(lAsap);
+    if (allureChannel >= 0 && allureChannel < mNumChannels && mChannels[allureChannel]) {
+        mChannels[allureChannel]->processAllureForecastInput((lAsap - ALR_KoBlockOffset) % ALR_KoBlockSize, iKo);
+        return;
+    }
+#endif
 #ifdef OWT_KoBlockOffset
     const int8_t tiltChannel = OWT_KoCalcChannel(lAsap);
     if (tiltChannel >= 0 && tiltChannel < mNumChannels && mChannels[tiltChannel])
