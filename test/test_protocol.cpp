@@ -27480,3 +27480,56 @@ TEST(controller_allure_forecast_is_name_gated_and_reads_each_value_back)
     sample.reg = 0x0149;
     ASSERT_TRUE(decode(Model::Allure, sample).candidate);
 }
+
+TEST(controller_allure_clock_stays_idle_until_opt_in_and_stops_after_three_corrections)
+{
+    MalicioTestTimezone timezone;
+    for (bool drift : {false, true}) {
+        IoHomeController c;
+        IoHomecontrol module;
+        IoHomecontrolChannel channel;
+        initTypedAtlantic(c, module, channel, false);
+        IoHomeFrame tx;
+        const IoHomeMalicioClock::CivilTime local{2026, 12, 2, 21, 6, 31};
+        c.testSetMalicioLocalTime(local);
+        ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(c.configureAllureClockSync(&channel, true));
+        const uint8_t name[] = {0x0C,0x60,1,0x19,'A','L','L','U','R','E',' ','3',' ','G'};
+        // Allure #285: 21:06:09 and Wednesday index 2. Simulate an hour of drift in the second case.
+        const uint8_t clock[] = {0x0C,0x60,1,0x0F,9,6,uint8_t(drift ? 20 : 21),2,2,12,0xEA,7};
+        for (unsigned attempt = 0; attempt < (drift ? 3U : 1U); ++attempt) {
+            ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+            ASSERT_MEM_EQ(tx.data, name, 4);
+            ASSERT_TRUE(completeAtlanticStep(c, name, sizeof(name)));
+            ioHomeTestAdvanceMillis(1001);
+            ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+            ASSERT_MEM_EQ(tx.data, clock, 4);
+            ASSERT_TRUE(completeAtlanticStep(c, clock, sizeof(clock)));
+            ioHomeTestAdvanceMillis(1001);
+            if (!drift) {
+                ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+                ASSERT_TRUE(c.atlanticRegisterRead().clockInSync);
+                break;
+            }
+            ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+            const uint8_t ack[] = {0x0C,0x61,1,0x0F};
+            ASSERT_EQ(tx.dataLen, 12U);
+            ASSERT_MEM_EQ(tx.data, ack, sizeof(ack));
+            ASSERT_TRUE(completeAtlanticStep(c, ack, sizeof(ack)));
+            ioHomeTestAdvanceMillis(1001);
+            ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+            ASSERT_MEM_EQ(tx.data, clock, 4);
+            ASSERT_TRUE(completeAtlanticStep(c, clock, sizeof(clock)));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            c.loop();
+            ioHomeTestAdvanceMillis(3597000);
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ioHomeTestAdvanceMillis(3001);
+        }
+        if (drift) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(c.configureAllureClockSync(&channel, false));
+            ASSERT_TRUE(!c.configureAllureClockSync(&channel, true));
+        }
+    }
+}

@@ -2601,6 +2601,34 @@ void IoHomeController::serviceAtlanticRegisterRead()
             e.heatingLength = sizeof(payload);
             std::memcpy(e.heatingData, payload, sizeof(payload));
         }
+        else if (job.action == A::AllureClock) {
+            IoHomeMalicioClock::CivilTime device{};
+            std::time_t epoch = 0;
+            const auto local = malicioLocalTime();
+            const auto &prior = job.samples[1];
+            if (uint32_t(now - prior.receivedMs) >= 5000U ||
+                !IoHomeMalicioClock::decode(prior.data, prior.length, device) ||
+                !IoHomeMalicioClock::localEpoch(local, epoch)) {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            // Advance the read value by time spent waiting for the next radio slot.
+            const auto difference = int64_t(IoHomeMalicioClock::civilSeconds(device)) +
+                uint32_t(now - prior.receivedMs) / 1000U - IoHomeMalicioClock::civilSeconds(local);
+            if (difference >= -60 && difference <= 60) {
+                job.clockInSync = true;
+                job.active = false;
+                return;
+            }
+            if (!IoHomeMalicioClock::encode(local, 0x0F, e.heatingData)) {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            e.heatingData[2] = 1;
+            e.heatingLength = sizeof(e.heatingData);
+        }
         else if (job.action == A::AllureForecast) {
             if (uint32_t(now - job.samples[0].receivedMs) >= 30000U) {
                 sample.result = R::Rejected;
@@ -2677,7 +2705,15 @@ void IoHomeController::serviceAtlanticRegisterRead()
     } else if(sample.reg==0xFFFF){e.command=IoHomeCommand::Private;e.param=3;e.heatingLength=3;e.heatingData[0]=3;e.heatingData[1]=e.heatingData[2]=0;}
     else IoHomeAtlanticRead::build(sample.reg>>8,sample.reg,e.heatingData);
     e.maxAttempts=1;e.active=true;e.background=true;
-    if(queuePush(e)){sample.result=R::Queued;mRegisterReadPending=true;}
+    if (queuePush(e)) {
+        sample.result = R::Queued;
+        mRegisterReadPending = true;
+        if (job.action == A::AllureClock && job.writingCurrentSample()) {
+            auto &sync = mAllureClockSync[job.channel];
+            ++sync.misses;
+            sync.dueMs = now + 3600000U;
+        }
+    }
 }
 void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHomeCommandExchangeResult result)
 {
@@ -2771,6 +2807,13 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
             return;
         }
     }
+    if (job.action == A::AllureClock && job.completed == 3) {
+        IoHomeMalicioClock::CivilTime reading{};
+        job.readbackVerified = IoHomeMalicioClock::decode(sample.data, sample.length, reading) &&
+            IoHomeMalicioClock::inSync(reading, malicioLocalTime());
+        if (!job.readbackVerified) sample.result = R::Rejected;
+        // A subsequent hourly observation resets the correction count if the time held.
+    }
     if (job.action == A::AllureForecast && job.completed && !job.writingCurrentSample()) {
         const bool verified = sample.length == 1 && sample.data[0] == job.forecast[(job.completed - 1) / 2];
         if (!verified) {
@@ -2851,6 +2894,9 @@ void IoHomeController::printAtlanticRegisterRead() const
     if (mRegisterRead->action == IoHomeAtlanticRead::Action::MalicioClock)
         logInfoP("Malicio clock acknowledgement=%u (0 none, 1 register only, 2 matching clock); no clock readback",
                  unsigned(mRegisterRead->clockAck));
+    if (mRegisterRead->action == IoHomeAtlanticRead::Action::AllureClock)
+        logInfoP("Allure clock running within tolerance=%u correction readback verified=%u",
+                 mRegisterRead->clockInSync, mRegisterRead->readbackVerified);
     if (mRegisterRead->action == IoHomeAtlanticRead::Action::AdelisMixedRun)
         logInfoP("Adelis 2 M run start acknowledgement=%u; duration readback verified=%u",
             mRegisterRead->samples[3].result == IoHomeAtlanticRead::Result::Value, mRegisterRead->readbackVerified);
@@ -8776,6 +8822,7 @@ void IoHomeController::loop()
     serviceSolarSensors();
     serviceAtlanticRegisterRead();
     serviceMalicioClocks();
+    serviceAllureClocks();
     serviceBatteryObjects();
     serviceDynamicActuators();
     if (!mRadio.isInitialized())

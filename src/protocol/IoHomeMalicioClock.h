@@ -98,6 +98,13 @@ inline bool localEpoch(const CivilTime &time, std::time_t &epoch)
     return found;
 }
 
+inline bool inSync(const CivilTime &device, const CivilTime &local)
+{
+    if (!valid(device) || !valid(local)) return false;
+    const auto difference = int64_t(civilSeconds(device)) - int64_t(civilSeconds(local));
+    return difference >= -60 && difference <= 60;
+}
+
 inline bool validWindow(const CivilTime &start, const CivilTime &end, const CivilTime &now)
 {
     std::time_t first = 0, last = 0, present = 0;
@@ -114,7 +121,7 @@ inline bool dateMatches(const uint8_t *data, size_t length, const CivilTime &exp
 enum class Ack : uint8_t { None, RegisterOnly, MatchingClock };
 inline Ack ack(const uint8_t *data, size_t length, const uint8_t (&request)[12])
 {
-    if (!data || length < 4 || data[0] != 0x0C || data[1] != 0x61 || data[2] || data[3] != 0x0F)
+    if (!data || length < 4 || data[0] != 0x0C || data[1] != 0x61 || data[2] != request[2] || data[3] != request[3] || request[3] != 0x0F)
         return Ack::None;
     if (length == 4) return Ack::RegisterOnly;
     CivilTime received, sent;

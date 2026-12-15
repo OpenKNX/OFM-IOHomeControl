@@ -4619,6 +4619,14 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         bool queued = false;
         if (channel >= 1 && channel <= mNumChannels && !std::strcmp(action, "read") && fields == 2) {
             queued = mController.requestAllureStatus(mChannels[channel-1]);
+        } else if (channel >= 1 && channel <= mNumChannels && !std::strcmp(action, "clock-sync")) {
+            char mode[4]{}, confirm[16]{};
+            const int syncFields = sscanf(iCmd.c_str(), "iohc allure %*u clock-sync %3s %15s %c", mode, confirm, &extra);
+            const bool off = syncFields == 1 && !std::strcmp(mode, "off");
+            const bool on = syncFields == 2 && !std::strcmp(mode, "on") && !std::strcmp(confirm, "confirm-allure");
+            logInfoP("Allure clock sync configured=%u (disabled on reboot)",
+                     (on || off) && mController.configureAllureClockSync(mChannels[channel-1], on));
+            return true;
         } else if (channel >= 1 && channel <= mNumChannels && !std::strcmp(action, "forecast")) {
             char confirm[16]{};
             if (sscanf(iCmd.c_str(), "iohc allure %*u forecast %d %d %d %15s %c",
