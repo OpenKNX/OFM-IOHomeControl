@@ -2595,6 +2595,15 @@ void IoHomecontrol::processInputKo(GroupObject &iKo)
         return;
     }
 
+#ifdef OWT_KoBlockOffset
+    const int8_t tiltChannel = OWT_KoCalcChannel(lAsap);
+    if (tiltChannel >= 0 && tiltChannel < mNumChannels && mChannels[tiltChannel])
+    {
+        if ((lAsap - OWT_KoBlockOffset) % OWT_KoBlockSize == OWT_KocSet)
+            mChannels[tiltChannel]->processOneWayTiltInput(iKo);
+        return;
+    }
+#endif
 #ifdef FAV_KoBlockOffset
     const int8_t favoriteChannel=FAV_KoCalcChannel(lAsap);
     if(favoriteChannel>=0&&favoriteChannel<mNumChannels&&mChannels[favoriteChannel]) {

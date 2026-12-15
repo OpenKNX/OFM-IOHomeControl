@@ -67,6 +67,9 @@ public:
   void updateFavoriteFeedback();
   uint32_t mFavoritePublishedTicket=0;
   uint8_t mFavoritePublishedStatus=255;
+  uint32_t mOneWayTiltRevision = 0;
+  uint8_t mOneWayTiltAngle = 0xFF, mOneWayTiltPublished = 0xFF;
+  bool mOneWayTiltFeedbackPublished = false;
   bool mAutomationPublished=false,mAutomationValid=false,mAutomationValue=false,mAutomationValidityPublished=false;
   bool mManualPublished=false,mManualValid=false,mManualValue=false,mManualValidityPublished=false;
   void processInputKo(uint8_t iIoIndex, GroupObject &iKo);
@@ -94,8 +97,11 @@ public:
   void onPositionFeedback(float iPositionPercent);
   void updateOneWayEstimate();
   bool oneWayEstimateEnabled();
-  void onOtherOneWayCommand(){mOneWayEstimate.otherCommand();}
-  void onLinkedOneWayPress(){mOneWayEstimate.invalidate();}
+  void onOtherOneWayCommand(){mOneWayEstimate.otherCommand();mOneWayTiltAngle=0xFF;}
+  void onLinkedOneWayPress(){mOneWayEstimate.invalidate();mOneWayTiltAngle=0xFF;}
+  void onOneWayTiltResult(uint8_t angle);
+  void processOneWayTiltInput(GroupObject &ko);
+  void updateOneWayTiltFeedback();
   IoHomeOneWayEstimate mOneWayEstimate{};
   uint32_t mEstimateOwner=0;
   uint8_t mEstimateOwnerKey[16]{};
@@ -267,6 +273,7 @@ public:
   void setConfigured1WBroadcastType(uint8_t iBroadcastType);
   uint8_t getConfigured1WBroadcastType() const;
   bool oneWayWhiteLedFastEnabled() const;
+  bool oneWayExteriorTiltEnabled() const;
   void setConfigured1WAcei(uint8_t iAcei);
   uint8_t getConfigured1WAcei() const;
   void setConfigured2WAcei(uint8_t iAcei);

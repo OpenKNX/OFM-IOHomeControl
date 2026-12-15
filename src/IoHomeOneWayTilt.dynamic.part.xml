@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="http://knx.org/xml/project/20" xmlns:op="http://github.com/OpenKNX/OpenKNXproducer"><Dynamic>
+  <choose ParamRefId="%AID%_UP-%TT%%PRODUCT_CC%145_R-%TT%%PRODUCT_CC%14501"><when test="1">
+    <op:include href="IoHomeOneWayTilt.ui.xml" xpath="//Dynamic/*" prefix="OWT" IsInner="true"/>
+  </when></choose>
+</Dynamic></KNX>

@@ -2212,7 +2212,7 @@ bool IoHomeController::sendCommandInternal(uint32_t iDestNodeId, const uint8_t *
 
 bool IoHomeController::sendChannelCommand(IoHomecontrolChannel *iChannel,
                                           IoHomeCommand iCmd, uint8_t iParam,
-                                          uint8_t iParam2, uint8_t iParam3)
+                                          uint8_t iParam2, uint8_t iParam3, uint8_t tiltAngle)
 {
     if (!iChannel || !iChannel->is1W())
         return false;
@@ -2264,7 +2264,17 @@ bool IoHomeController::sendChannelCommand(IoHomecontrolChannel *iChannel,
                                            ? effectiveOneWayDestinationMode(iChannel)
                                            : OneWayDestinationMode::ProfileTyped;
     lEntry.oneWayExactDestination = 0;
-    lEntry.oneWayWhiteLedFast = lEntry.oneWayStandardExecute && iParam <= 100 && iParam2 == 0xFF &&
+    if (tiltAngle != 0xFF)
+    {
+        if (tiltAngle > 100 || iParam2 != 0xFF || !lEntry.oneWayStandardExecute ||
+            (iParam > 100 && iParam != 0xD2) || !iChannel->oneWayExteriorTiltEnabled() ||
+            oneWayDestinationForEntry(lEntry) != oneWayBroadcastTarget(static_cast<uint8_t>(IoHomeDeviceType::ExternalVenetianBlind)))
+            return false;
+        lEntry.oneWayExteriorTilt = true;
+        lEntry.productContextRevision = iChannel->productContextRevision();
+        lEntry.oneWayTiltAngle = tiltAngle;
+    }
+    lEntry.oneWayWhiteLedFast = !lEntry.oneWayExteriorTilt && lEntry.oneWayStandardExecute && iParam <= 100 && iParam2 == 0xFF &&
         iChannel->oneWayWhiteLedFastEnabled() &&
         oneWayDestinationForEntry(lEntry) == oneWayBroadcastTarget(static_cast<uint8_t>(IoHomeDeviceType::Light));
     lEntry.sourceChannelIndex = channelIndexFor(iChannel);
@@ -5640,6 +5650,9 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
         lChannel->onUnanswered2WWake(mExchangeStartMs, iEntry.twoWayPreamblePlan.movingEvidenceGeneration);
     if (lChannel&&!iEntry.statusMpFpProbe&&!iEntry.registerReadToken)
         lChannel->onCommandExchangeResult(iEntry.command, iEntry.param, iResult,iEntry.observationGeneration);
+    if (lChannel && lChannel->oneWayExteriorTiltEnabled() && iEntry.command == IoHomeCommand::Execute)
+        lChannel->onOneWayTiltResult(iEntry.oneWayExteriorTilt && iResult == IoHomeCommandExchangeResult::Completed
+            ? iEntry.oneWayTiltAngle : 0xFF);
     if(lChannel&&lChannel->is1W()&&iEntry.command==IoHomeCommand::Execute&&iResult==IoHomeCommandExchangeResult::Completed&&mModule) {
         auto *owner=oneWayProfileForChannel(lChannel);
         for(uint8_t i=0;i<IOHC_ChannelCount;++i)if(auto *other=mModule->getChannel(i))
@@ -13279,6 +13292,12 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
                     mTxFrame.getDestNodeId() != oneWayBroadcastTarget(static_cast<uint8_t>(IoHomeDeviceType::Light))))
                     return false;
 
+                if (iEntry.oneWayExteriorTilt && (!lTargetCh->oneWayExteriorTiltEnabled() ||
+                    lTargetCh->productContextRevision() != iEntry.productContextRevision ||
+                    lTargetCh->getConfigured1WBroadcastType() != static_cast<uint8_t>(IoHomeDeviceType::ExternalVenetianBlind) ||
+                    mTxFrame.getDestNodeId() != oneWayBroadcastTarget(static_cast<uint8_t>(IoHomeDeviceType::ExternalVenetianBlind))))
+                    return false;
+
                 uint16_t lSeq = 0;
                 if (!nextSequence1W(lProfile, false, lSeq)) return false;
                 OneWayCommandProfile lProfileTemplate = oneWayCommandProfileForType(iEntry.oneWayBroadcastType);
@@ -13287,14 +13306,16 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
                                     iEntry.oneWayFp1, iEntry.oneWayFp2, lSeq))
                     return false;
 
-                if (iEntry.oneWayWhiteLedFast)
+                if (iEntry.oneWayWhiteLedFast || iEntry.oneWayExteriorTilt)
                 {
-                    // FPI1, FP1=C800, empty FPI2, then the original sequence.
+                    // The single FP value precedes the empty FPI2 and sequence.
+                    const uint16_t raw = iEntry.oneWayExteriorTilt ?
+                        rawClosedPercentToOneWayMain(100 - iEntry.oneWayTiltAngle) : IOHC_POSITION_MAX;
                     mTxFrame.data[8] = mTxFrame.data[6];
                     mTxFrame.data[9] = mTxFrame.data[7];
-                    mTxFrame.data[4] = 0x80;
-                    mTxFrame.data[5] = 0xC8;
-                    mTxFrame.data[6] = 0;
+                    mTxFrame.data[4] = iEntry.oneWayExteriorTilt ? 0x20 : 0x80;
+                    mTxFrame.data[5] = raw >> 8;
+                    mTxFrame.data[6] = raw & 0xFF;
                     mTxFrame.data[7] = 0;
                     mTxFrame.dataLen = 10;
                 }
@@ -13918,7 +13939,7 @@ void IoHomeController::dispatchRxFrame()
             for(uint8_t link=0;link<lRemote->linkCount;++link)
                 if(auto *ch=channelForNode(lRemote->linkedDevices[link]))
                     if(ch->is1W() && (!wheelStep || isDimmer(*ch)) &&
-                       (!exteriorBlindFrame || (blindAction == BlindAction::Stop && isExteriorBlind(*ch))))
+                       (!exteriorBlindFrame || isExteriorBlind(*ch) || ch->oneWayExteriorTiltEnabled()))
                         ch->onLinkedOneWayPress();
         }
     }

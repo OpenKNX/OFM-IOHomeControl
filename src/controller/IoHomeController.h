@@ -211,6 +211,8 @@ struct IoHomeQueueEntry
   uint8_t oneWayAcei;         // ACEI byte for reference/default 1W Execute/Activate templates
   uint16_t oneWayMain;        // low-level raw IOHC main[2], e.g. 0x0000=open, 0xC800=closed, 0xD200=stop
   bool oneWayWhiteLedFast;
+  uint8_t oneWayTiltAngle;
+  bool oneWayExteriorTilt;
   uint8_t oneWayFp1;
   uint8_t oneWayFp2;
   uint8_t oneWayBroadcastType;                 // target type: dst = ((type << 6) | 0x3F)
@@ -617,7 +619,8 @@ public:
   // virtual remote profile and still serializes to the typed/all 1W destination.
   bool sendChannelCommand(IoHomecontrolChannel *iChannel,
                           IoHomeCommand iCmd, uint8_t iParam,
-                          uint8_t iParam2 = 0xFF, uint8_t iParam3 = 0xFF);
+                          uint8_t iParam2 = 0xFF, uint8_t iParam3 = 0xFF,
+                          uint8_t tiltAngle = 0xFF);
 
   bool sendEstimatedStop(IoHomecontrolChannel *channel);
 

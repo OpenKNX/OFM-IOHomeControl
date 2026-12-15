@@ -138,6 +138,10 @@ public:
   void setConfigured1WBroadcastType(uint8_t iBroadcastType) { mConfigured1WBroadcastType = iBroadcastType & 0x3F; }
   uint8_t getConfigured1WBroadcastType() const { return mConfigured1WBroadcastType; }
   bool testWhiteLedFast = false;
+  bool testExteriorTilt = false;
+  bool oneWayExteriorTiltEnabled() const { return testExteriorTilt; }
+  uint8_t testSentTilt = 0xFF;
+  void onOneWayTiltResult(uint8_t angle) { testSentTilt = angle; }
   bool oneWayWhiteLedFastEnabled() const { return testWhiteLedFast; }
   void setConfigured1WAcei(uint8_t iAcei) { mConfigured1WAcei = iAcei; }
   uint8_t getConfigured1WAcei() const { return mConfigured1WAcei; }

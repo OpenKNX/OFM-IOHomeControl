@@ -11473,6 +11473,50 @@ static bool queueControllerResponse(IoHomeController &iController,
     return true;
 }
 
+TEST(controller_1w_exterior_tilt_keeps_fp3_separate_from_position_and_signs_both)
+{
+    const uint8_t key[16] = {1, 2, 3};
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    initOneWayPairingModeControllerForTest(c, m, ch, 0x123456, 0x654321, key);
+    ch.setConfigured1WPowerClass(OneWayPowerClass::AlwaysAlive);
+    ch.setConfigured1WBroadcastType(static_cast<uint8_t>(IoHomeDeviceType::ExternalVenetianBlind));
+    ch.setConfigured1WExecuteDestinationPolicy(OneWayExecuteDestinationPolicy::Typed);
+    ASSERT_TRUE(!c.sendChannelCommand(&ch, IoHomeCommand::Execute, 0xD2, 0xFF, 0xFF, 50));
+    ch.testExteriorTilt = true;
+    ASSERT_TRUE(!c.sendChannelCommand(&ch, IoHomeCommand::Execute, 0xD2, 0xFF, 0xFF, 101));
+    ch.setConfigured1WExecuteDestinationPolicy(OneWayExecuteDestinationPolicy::All);
+    ASSERT_TRUE(!c.sendChannelCommand(&ch, IoHomeCommand::Execute, 0xD2, 0xFF, 0xFF, 50));
+    ch.setConfigured1WExecuteDestinationPolicy(OneWayExecuteDestinationPolicy::Typed);
+    struct Case { uint8_t position, angle; uint16_t main, fp3; };
+    const Case cases[] = {{0xD2,25,0xD200,0x9600}, {60,100,0x7800,0}, {100,0,0xC800,0xC800},
+                          {0,0xFF,0,0}, {100,0xFF,0xC800,0}, {0xD2,0xFF,0xD200,0}};
+    for (const auto &v : cases)
+    {
+        ASSERT_TRUE(c.sendChannelCommand(&ch, IoHomeCommand::Execute, v.position, 0xFF, 0xFF, v.angle));
+        IoHomeFrame tx;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_EQ(tx.getDestNodeId(), 0x47FU);
+        IoHomeOneWayParameters decoded;
+        ASSERT_TRUE(IoHomeOneWayParameters::decode(tx, decoded));
+        ASSERT_EQ(decoded.main, v.main);
+        ASSERT_EQ(decoded.present, v.angle == 0xFF ? 0U : 0x20U);
+        ASSERT_EQ(decoded.values[2], v.fp3);
+        const uint8_t length = tx.dataLen - 2;
+        uint8_t transcript[9] = {0};
+        std::memcpy(transcript + 1, tx.data, length);
+        const uint16_t sequence = uint16_t(tx.data[length]) << 8 | tx.data[length + 1];
+        ASSERT_TRUE(IoHomeCrypto::verifyHmac1W(transcript, length + 1, sequence, tx.hmac, key));
+        for (unsigned step = 0; step < 60; ++step) { ioHomeTestAdvanceMillis(50); c.loop(); }
+        ASSERT_EQ(ch.testSentTilt, v.angle);
+    }
+    IoHomeFrame tx;
+    ASSERT_TRUE(c.sendChannelCommand(&ch, IoHomeCommand::Execute, 60, 0xFF, 0xFF, 50));
+    ch.invalidateProductContext();
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+}
+
 TEST(controller_1w_white_led_fp1_is_signed_and_scoped_to_the_typed_light_destination)
 {
     const uint8_t key[16] = {1, 2, 3};

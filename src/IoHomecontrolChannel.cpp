@@ -410,6 +410,7 @@ void IoHomecontrolChannel::loop()
     updateManualMode();
     updateAutomationLock();
     updateFavoriteFeedback();
+    updateOneWayTiltFeedback();
     updateBatteryKo();
     updateProfileParameterValidity();
     publishProductState();
@@ -523,7 +524,7 @@ void IoHomecontrolChannel::processInputKo(uint8_t iIoIndex, GroupObject &iKo)
             lSupported = lCaps.onOff || lCaps.light || lCaps.lock || lCaps.heating;
             break;
         case IOHC_KoCHSlat:
-            lSupported = lCaps.tilt;
+            lSupported = lCaps.tilt || oneWayExteriorTiltEnabled();
             break;
         case IOHC_KoCHFavorite:
             lSupported = !lBinaryOnly && lCaps.position;
@@ -1490,6 +1491,43 @@ void IoHomecontrolChannel::setConfigured1WTargetNodeId(uint32_t iNodeId) { mConf
 uint32_t IoHomecontrolChannel::getConfigured1WTargetNodeId() const { return mConfigured1WTargetNodeId; }
 void IoHomecontrolChannel::setConfigured1WBroadcastType(uint8_t iBroadcastType) { mConfigured1WBroadcastType = iBroadcastType & 0x3F; }
 uint8_t IoHomecontrolChannel::getConfigured1WBroadcastType() const { return mConfigured1WBroadcastType; }
+bool IoHomecontrolChannel::oneWayExteriorTiltEnabled() const
+{
+#ifdef ParamIOHC_cOneWayExteriorTilt
+    return mIs1W && ParamIOHC_cOneWayExteriorTilt && ParamIOHC_cActive && !ParamIOHC_cSuspend &&
+        !mLocked && isOperational() && allowsActuatorControls() &&
+        mConfigured1WBroadcastType == static_cast<uint8_t>(IoHomeDeviceType::ExternalVenetianBlind);
+#else
+    return false;
+#endif
+}
+
+void IoHomecontrolChannel::processOneWayTiltInput(GroupObject &ko)
+{
+    if (oneWayExteriorTiltEnabled()) sendSlatCommand(float(ko.value(DPT_Scaling)));
+}
+
+void IoHomecontrolChannel::onOneWayTiltResult(uint8_t angle)
+{
+    mOneWayTiltAngle = angle;
+    mOneWayTiltRevision = productContextRevision();
+}
+
+void IoHomecontrolChannel::updateOneWayTiltFeedback()
+{
+#ifdef OWT_KoBlockOffset
+    if (!oneWayExteriorTiltEnabled() || mOneWayTiltRevision != productContextRevision())
+        mOneWayTiltAngle = 0xFF;
+    if (!oneWayExteriorTiltEnabled() && !mOneWayTiltFeedbackPublished) return;
+    if (mOneWayTiltFeedbackPublished && mOneWayTiltAngle == mOneWayTiltPublished) return;
+    mOneWayTiltPublished = mOneWayTiltAngle;
+    mOneWayTiltFeedbackPublished = true;
+    const bool valid = mOneWayTiltAngle <= 100;
+    knx.getGroupObject(OWT_KoCalcNumber(OWT_KocValid)).value(valid, Dpt(1,2));
+    if (valid) knx.getGroupObject(OWT_KoCalcNumber(OWT_KocSent)).value(mOneWayTiltAngle, DPT_Scaling);
+#endif
+}
+
 bool IoHomecontrolChannel::oneWayWhiteLedFastEnabled() const
 {
 #ifdef ParamIOHC_cOneWayWhiteLedFast
@@ -1533,7 +1571,15 @@ void IoHomecontrolChannel::sendPositionCommand(float iPercent, uint8_t iSlatPerc
         logDebugP("Binary profile accepts only On/Off endpoints");
         return;
     }
-    if (iSlatPercent != 0xFF && mIs1W && lDescriptor)
+#if defined(ParamOWT_cWithPosition) && defined(ParamIOHC_cOneWayStateMode)
+    if (iSlatPercent == 0xFF && oneWayExteriorTiltEnabled() && ParamOWT_cWithPosition &&
+        mOneWayTiltRevision == productContextRevision() && mOneWayTiltAngle <= 100 && iPercent >= 0.5f && iPercent < 99.5f &&
+        ParamIOHC_cOneWayStateMode != static_cast<uint8_t>(IoHomeOneWayEstimate::Way::Timed))
+        iSlatPercent = mOneWayTiltAngle;
+#endif
+    const bool combinedTilt = iSlatPercent != 0xFF && oneWayExteriorTiltEnabled();
+    if (combinedTilt && iSlatPercent > 100) return;
+    if (iSlatPercent != 0xFF && mIs1W && lDescriptor && !combinedTilt)
     {
         logDebugP("Position+slat command has no validated FP mapping for %s",
                   lDescriptor ? lDescriptor->label : "unknown profile");
@@ -1543,7 +1589,9 @@ void IoHomecontrolChannel::sendPositionCommand(float iPercent, uint8_t iSlatPerc
         uint8_t parameter=0;const float target=clampPercent(iPercent);
         if(!mOneWayEstimate.plan(target,millis(),parameter))return;
         uint8_t wire=parameter;if(wire<=100&&lDescriptor&&lDescriptor->mpPolarity==ParameterPolarity::Reversed)wire=100-wire;
-        if(mController.sendChannelCommand(this,IoHomeCommand::Execute,wire)) {
+        if (combinedTilt && mOneWayEstimate.way == IoHomeOneWayEstimate::Way::Timed) return;
+        if(mController.sendChannelCommand(this,IoHomeCommand::Execute,wire,0xFF,0xFF,
+                                         combinedTilt ? iSlatPercent : 0xFF)) {
             mOneWayEstimate.queued(mController.lastEnqueuedGeneration(),parameter,target);
 #ifdef OWS_KocCommanded
             if(knx.configured())knx.getGroupObject(OWS_KoCalcNumber(OWS_KocCommanded)).value(uint8_t((ParamIOHC_cInvertDir?100-target:target)+0.5f),DPT_Scaling);
@@ -1558,7 +1606,8 @@ void IoHomecontrolChannel::sendPositionCommand(float iPercent, uint8_t iSlatPerc
                                    ? 100.0f - lTargetPosition : lTargetPosition;
     uint8_t lParam = static_cast<uint8_t>(lWirePercent + 0.5f);
     const bool lQueued = mIs1W
-                             ? mController.sendChannelCommand(this, IoHomeCommand::Execute, lParam, iSlatPercent)
+                             ? mController.sendChannelCommand(this, IoHomeCommand::Execute, lParam,
+                                 combinedTilt ? 0xFF : iSlatPercent, 0xFF, combinedTilt ? iSlatPercent : 0xFF)
                              : sendTwoWayMovement(lParam);
     if (!lQueued)
         return;
@@ -1644,6 +1693,13 @@ void IoHomecontrolChannel::sendSlatCommand(float iPercent)
 {
     if (!allowsActuatorControls())
         return;
+    if (oneWayExteriorTiltEnabled())
+    {
+        if (mController.sendChannelCommand(this, IoHomeCommand::Execute, 0xD2, 0xFF, 0xFF,
+                                           uint8_t(clampPercent(iPercent) + 0.5f)))
+            mOneWayEstimate.invalidate();
+        return;
+    }
     const IoHomeProfileDescriptor *lDescriptor = getEffectiveProfileDescriptor();
     if (mProtocolIdentity.valid && !lDescriptor)
         return;
@@ -2517,7 +2573,7 @@ void IoHomecontrolChannel::handleSceneRecall(uint8_t iScene)
     }
 
     uint8_t lSlat = mSceneSlats[lSceneIndex];
-    bool lUseSlat = lDeviceType == 1 && isTiltCapableDeviceType();
+    bool lUseSlat = lDeviceType == 1 && (isTiltCapableDeviceType() || oneWayExteriorTiltEnabled());
 
     if (lUseSlat)
         logDebugP("Scene %d recall -> %d%%, lamella %d%%", iScene, lPos, lSlat);
