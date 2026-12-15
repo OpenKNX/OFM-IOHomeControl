@@ -1914,6 +1914,13 @@ OneWayCopyShape IoHomeController::oneWayCopyShape(OneWayPowerClass iPowerClass,
     }
 }
 
+bool IoHomeController::somfyOneWayWakeWarning(OneWayPowerClass power, uint8_t manufacturer, uint16_t wakeMs)
+{
+    return manufacturer == static_cast<uint8_t>(IoHomeManufacturer::Somfy) && wakeMs >= 520 &&
+        (power == OneWayPowerClass::Automatic || power == OneWayPowerClass::LowPower ||
+         power == OneWayPowerClass::WakeBurst);
+}
+
 const char *IoHomeController::oneWayPowerClassName(OneWayPowerClass iPowerClass)
 {
     switch (iPowerClass)
@@ -6173,6 +6180,7 @@ bool IoHomeController::setOneWayWakeMs(uint16_t milliseconds)
     if (preamble > mRadio.maxPreambleLength())
         return false;
     mOneWayWakePreamble = static_cast<uint16_t>(preamble);
+    if (mOneWayWakeMs != milliseconds) mSomfyWakeWarningLogged = false;
     mOneWayWakeMs = milliseconds;
     return true;
 }
@@ -9468,6 +9476,13 @@ void IoHomeController::processTxPending()
                      static_cast<unsigned long>(l2WTxFreqHz),
                      static_cast<unsigned>(lPreamble),
                      static_cast<unsigned long>(mDirectedRequestTxStartUs));
+        }
+        if (lIs1WFrame && !mSomfyWakeWarningLogged &&
+            somfyOneWayWakeWarning(lOneWayPowerClass, lOneWayManufacturer, mOneWayWakeMs))
+        {
+            mSomfyWakeWarningLogged = true;
+            logInfoP("Somfy 1W wake is %u ms. The Izymo bench test lost reception at 520 ms.",
+                     unsigned(mOneWayWakeMs));
         }
         if(!lIs1WFrame&&mCurrentCmd.command==IoHomeCommand::Execute&&mCurrentCmd.retryReason==TwoWayRetryReason::NoClosingReply)
             mCurrentCmd.executeResent=true;

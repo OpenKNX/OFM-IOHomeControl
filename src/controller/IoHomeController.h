@@ -1319,6 +1319,7 @@ public:
   static OneWayCopyShape oneWayCopyShape(OneWayPowerClass iPowerClass,
                                          uint8_t iManufacturer,
                                          uint8_t iCopyIndex, uint16_t wakePreamble = 0);
+  static bool somfyOneWayWakeWarning(OneWayPowerClass power, uint8_t manufacturer, uint16_t wakeMs);
   static const char *oneWayPowerClassName(OneWayPowerClass iPowerClass);
   static OneWayEnrollmentFinalizer resolveOneWayEnrollmentFinalizer(
       OneWayEnrollmentFinalizer iConfigured, uint8_t iManufacturer);
@@ -1988,6 +1989,7 @@ private:
   uint8_t mDiagnostic2WFrameVersion = 0; // queued 2W bench override only; never persisted
   TwoWayPowerClass mDiagnostic2WPowerClass = TwoWayPowerClass::Automatic;
   uint16_t mOneWayWakeMs = 0;
+  bool mSomfyWakeWarningLogged = false;
   uint16_t mOneWayWakePreamble = 0;
   uint16_t mLowPower2WWakePreamble = IOHC_PREAMBLE_LONG;
   bool mQueuedTxDoneObserved = false;

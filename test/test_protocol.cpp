@@ -25846,6 +25846,23 @@ TEST(controller_kux_short_and_long_logs_correlate_with_owned_main_info_polls)
     replayKuxQueue(KuxQueueCapture::long_frames);
 }
 
+TEST(protocol_somfy_oneway_wake_warning_is_scoped_to_long_wake_profiles)
+{
+    using Power = OneWayPowerClass;
+    const auto somfy = static_cast<uint8_t>(IoHomeManufacturer::Somfy);
+    const auto velux = static_cast<uint8_t>(IoHomeManufacturer::Velux);
+    const auto unknown = static_cast<uint8_t>(IoHomeManufacturer::Unknown);
+    for (const auto power : {Power::Automatic, Power::LowPower, Power::WakeBurst})
+    {
+        ASSERT_TRUE(!IoHomeController::somfyOneWayWakeWarning(power, somfy, 519));
+        ASSERT_TRUE(IoHomeController::somfyOneWayWakeWarning(power, somfy, 520));
+        ASSERT_TRUE(!IoHomeController::somfyOneWayWakeWarning(power, velux, 600));
+        ASSERT_TRUE(!IoHomeController::somfyOneWayWakeWarning(power, unknown, 600));
+    }
+    ASSERT_TRUE(!IoHomeController::somfyOneWayWakeWarning(Power::ShortBurst, somfy, 600));
+    ASSERT_TRUE(!IoHomeController::somfyOneWayWakeWarning(Power::AlwaysAlive, somfy, 600));
+}
+
 TEST(controller_opt_in_oneway_wake_shape_respects_phy_and_manufacturer)
 {
     IoHomeController controller;
