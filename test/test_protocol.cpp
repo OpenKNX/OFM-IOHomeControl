@@ -26058,6 +26058,66 @@ TEST(controller_malicio_target_checks_fresh_mode_absence_and_own_shower_range)
     }
 }
 
+TEST(controller_adelis_mixed_shortens_only_the_qualified_active_run)
+{
+    using namespace IoHomeAtlanticRead;
+    for (unsigned variant = 0; variant < 7; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initTypedAtlantic(c, m, ch, false);
+        ASSERT_TRUE(!c.startAdelisMixedRun(&ch, 1, 20, true));
+        ch.setHeatingModelForTest(IoHomeAdelis::HeatingModel::AdelisMixed);
+        const bool start = variant != 1 && variant != 3;
+        const uint8_t preset = variant == 1 ? 2 : 1;
+        const uint8_t limitReg = preset == 1 ? 0x3B : 0x3D;
+        const uint8_t timerReg = limitReg - 1;
+        const uint8_t minutes = preset == 1 ? 20 : 45;
+        ASSERT_TRUE(c.startAdelisMixedRun(&ch, preset, minutes, start));
+        IoHomeFrame tx;
+        const uint8_t name[] = {0x0C,0x60,1,0x19,'A','D','E','L','I','S',' ','2',' ','M'};
+        const uint8_t limit[] = {0x0C,0x60,1,limitReg,10,uint8_t(variant == 2 ? 15 : preset == 1 ? 60 : 120)};
+        const uint8_t active[] = {0x0C,0x60,1,0x3E,uint8_t(variant == 3 ? 0 : start ? 0 : preset)};
+        const auto step = [&](const uint8_t *request, uint8_t requestLength, const uint8_t *reply, uint8_t replyLength) {
+            if (!transmitQueuedControllerFrame(c, tx) || tx.dataLen != requestLength ||
+                std::memcmp(tx.data, request, requestLength) || !completeAtlanticStep(c, reply, replyLength)) return false;
+            ioHomeTestAdvanceMillis(1001);
+            return true;
+        };
+        ASSERT_TRUE(step(name, 4, name, sizeof(name)));
+        ASSERT_TRUE(step(limit, 4, limit, sizeof(limit)));
+        if (variant == 2) { ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx)); continue; }
+        ASSERT_TRUE(step(active, 4, active, sizeof(active)));
+        if (variant == 3) { ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx)); continue; }
+        if (start) {
+            const uint8_t set[] = {0x0C,0x61,1,0x3E,preset};
+            const uint8_t verify[] = {0x0C,0x60,1,0x3E,uint8_t(variant == 4 ? 0 : preset)};
+            ASSERT_TRUE(step(set, sizeof(set), set, sizeof(set)));
+            ASSERT_TRUE(step(verify, 4, verify, sizeof(verify)));
+            if (variant == 4) { ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx)); continue; }
+        }
+        const uint8_t remaining[] = {0x0C,0x60,1,timerReg,uint8_t(variant == 5 ? 0 : 55)};
+        ASSERT_TRUE(step(remaining, 4, remaining, sizeof(remaining)));
+        if (variant == 5) { ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx)); continue; }
+        const uint8_t write[] = {0x0C,0x61,1,timerReg,minutes};
+        ASSERT_TRUE(step(write, sizeof(write), write, sizeof(write)));
+        ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+        const uint8_t read[] = {0x0C,0x60,1,timerReg,uint8_t(variant == 6 ? 55 : minutes - 1)};
+        ASSERT_TRUE(step(read, 4, read, sizeof(read)));
+        ASSERT_EQ(c.atlanticRegisterRead().readbackVerified, variant != 6);
+        ASSERT_TRUE(!c.atlanticRegisterRead().active);
+        if (variant == 0) {
+            ASSERT_TRUE(c.stopAdelisMixedRun(&ch));
+            ASSERT_TRUE(step(name, 4, name, sizeof(name)));
+            const uint8_t stop[] = {0x0C,0x61,1,0x3E,0}, stopped[] = {0x0C,0x60,1,0x3E,0};
+            ASSERT_TRUE(step(stop, sizeof(stop), stop, sizeof(stop)));
+            ASSERT_TRUE(step(stopped, 4, stopped, sizeof(stopped)));
+            ASSERT_TRUE(c.atlanticRegisterRead().readbackVerified);
+        }
+    }
+}
+
 TEST(protocol_adaptive_cca_rejects_frozen_rssi_and_expires_quiet_samples)
 {
     IoHomeAdaptiveCca cca;

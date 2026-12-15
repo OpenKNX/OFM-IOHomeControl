@@ -2451,10 +2451,15 @@ bool IoHomeController::cancelHomeAway(uint8_t c)
 }
 bool IoHomeController::startAtlanticRegisterRead(IoHomecontrolChannel *channel,uint8_t family,uint8_t first,uint8_t count,IoHomeAtlanticRead::Model model)
 {
+    return startAtlanticRegisterJob(channel, family, first, count, model, false);
+}
+bool IoHomeController::startAtlanticRegisterJob(IoHomecontrolChannel *channel, uint8_t family, uint8_t first, uint8_t count,
+                                               IoHomeAtlanticRead::Model model, bool urgentStop)
+{
     const uint8_t c=channelIndexFor(channel);const uint32_t now=millis();
     if(!channel||c>=16||!mModule||!mModule->managementRequestsAllowed()||!idleForManagedOperation()||
        !channel->isPaired()||channel->is1W()||!channel->productContextRevision()||!count||count>16||uint16_t(first)+count>256||
-       (!debugRfLimitsBypassed()&&mRegisterReadCooldown&&uint32_t(now-mRegisterReadLastStart)<180000)||mNextRegisterReadToken==UINT32_MAX)return false;
+       (!urgentStop&&!debugRfLimitsBypassed()&&mRegisterReadCooldown&&uint32_t(now-mRegisterReadLastStart)<180000)||mNextRegisterReadToken==UINT32_MAX)return false;
     const auto &id=channel->getProtocolIdentity();
     if(!id.valid||id.ioAddress!=channel->getNodeId()||id.manufacturerId!=0x0C||family>1)return false;
     if(family==0 ? (id.profile!=0x33||id.subProfile!=0) : !IoHomeHeating::actuator(id))return false;
@@ -2537,7 +2542,7 @@ void IoHomeController::serviceAtlanticRegisterRead()
     if(job.model==IoHomeAtlanticRead::Model::AdelisClassic&&job.completed&&
        !IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::Adelis,job.samples[0].data,job.samples[0].length)){sample.result=R::Rejected;job.active=false;return;}
     if(job.model==IoHomeAtlanticRead::Model::AdelisMixed&&job.completed&&
-       (job.action!=A::Read||!IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::AdelisMixed,job.samples[0].data,job.samples[0].length))) {
+       !IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::AdelisMixed,job.samples[0].data,job.samples[0].length)) {
         sample.result=R::Rejected;job.active=false;return;
     }
     if (job.model == IoHomeAtlanticRead::Model::Tahual && job.completed &&
@@ -2567,6 +2572,19 @@ void IoHomeController::serviceAtlanticRegisterRead()
             uint8_t payload[6]{};
             e.heatingLength = IoHomeDhwCodec::modeWrite(job.desired, payload);
             std::memcpy(e.heatingData, payload, e.heatingLength);
+        }
+        else if (job.action == A::AdelisMixedRun || job.action == A::AdelisMixedStop) {
+            if (job.action == A::AdelisMixedRun && (uint32_t(now - job.samples[0].receivedMs) >= 30000U ||
+                (job.completed == 6 && uint32_t(now - job.samples[5].receivedMs) >= 5000U))) {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            const uint8_t value = job.action == A::AdelisMixedStop ? 0 :
+                job.completed == 3 ? uint8_t(job.targetRaw) : job.desired;
+            const uint8_t payload[] = {0x0C, 0x61, 0x01, uint8_t(sample.reg), value};
+            e.heatingLength = sizeof(payload);
+            std::memcpy(e.heatingData, payload, sizeof(payload));
         }
         else if (job.action == A::MalicioTarget) {
             uint8_t count = 0;
@@ -2651,7 +2669,8 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
     if(result==IoHomeCommandExchangeResult::AuthenticatedUnconfirmed&&mSawChallenge&&mAuthResponseSent&&
        mRegisterRead->writingCurrentSample() &&
        mRegisterRead->action != IoHomeAtlanticRead::Action::MalicioAbsence &&
-       mRegisterRead->action != IoHomeAtlanticRead::Action::MalicioClock){
+       mRegisterRead->action != IoHomeAtlanticRead::Action::MalicioClock &&
+       mRegisterRead->action != IoHomeAtlanticRead::Action::AdelisMixedRun){
         // Observe actual state after an unconfirmed typed write; never replay the write.
         sample.result=R::Unconfirmed;++mRegisterRead->completed;mRegisterReadPending=false;mRegisterReadNext=millis()+1000;return;
     }
@@ -2705,6 +2724,38 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
     using A=IoHomeAtlanticRead::Action;auto &job=*mRegisterRead;
     if (job.model == IoHomeAtlanticRead::Model::Malicio && sample.reg == 0x0F && job.writingCurrentSample())
         job.clockAck = IoHomeMalicioClock::ack(mRxFrame.data, mRxFrame.dataLen, e.heatingData);
+    if (job.action == A::AdelisMixedRun) {
+        bool verified = true;
+        IoHomeAdelis::RunRegisters run{};
+        IoHomeAdelis::mixedRunRegisters(job.targetRaw, run);
+        switch (job.completed) {
+        case 1: verified = IoHomeAdelis::mixedRunLimit(sample.data, sample.length, job.desired, run.maximum); break;
+        case 2:
+            if (job.writeSteps & (1U << 3)) verified = sample.length == 1 && sample.data[0] == 0;
+            else {
+                verified = sample.length == 1 && sample.data[0] == job.targetRaw;
+                if (verified) job.completed = 4;  // Adjustment never writes the preset.
+            }
+            break;
+        case 4: verified = sample.length == 1 && sample.data[0] == job.targetRaw; break;
+        case 5: verified = sample.length == 1 && sample.data[0] > 0 && sample.data[0] <= job.samples[1].data[1]; break;
+        case 7:
+            verified = sample.length == 1 && sample.data[0] > 0 && sample.data[0] <= job.desired &&
+                sample.data[0] + 1U >= job.desired;
+            job.readbackVerified = verified;
+            break;
+        }
+        if (!verified) {
+            sample.result = R::Rejected;
+            job.active = false;
+            mRegisterReadPending = false;
+            return;
+        }
+    }
+    if (job.action == A::AdelisMixedStop && job.completed == 2) {
+        job.readbackVerified = sample.length == 1 && sample.data[0] == 0;
+        if (!job.readbackVerified) sample.result = R::Rejected;
+    }
     if (job.action == A::MalicioAbsence) {
         bool verified = true;
         switch (job.completed) {
@@ -2771,7 +2822,10 @@ void IoHomeController::printAtlanticRegisterRead() const
     if (mRegisterRead->action == IoHomeAtlanticRead::Action::MalicioClock)
         logInfoP("Malicio clock acknowledgement=%u (0 none, 1 register only, 2 matching clock); no clock readback",
                  unsigned(mRegisterRead->clockAck));
-    if(mRegisterRead->model==IoHomeAtlanticRead::Model::AdelisMixed&&
+    if (mRegisterRead->action == IoHomeAtlanticRead::Action::AdelisMixedRun)
+        logInfoP("Adelis 2 M run start acknowledgement=%u; duration readback verified=%u",
+            mRegisterRead->samples[3].result == IoHomeAtlanticRead::Result::Value, mRegisterRead->readbackVerified);
+    if(mRegisterRead->model==IoHomeAtlanticRead::Model::AdelisMixed&&mRegisterRead->action==IoHomeAtlanticRead::Action::Read&&
        (uint32_t(millis()-mRegisterReadStarted)>=120000U||mRegisterRead->completed!=2||
         !IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::AdelisMixed,mRegisterRead->samples[0].data,mRegisterRead->samples[0].length))) {
         logInfoP("Mixed Adelis central_heating_selected=unknown read_only=1");return;

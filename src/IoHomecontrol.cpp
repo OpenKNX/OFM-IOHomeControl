@@ -4609,6 +4609,27 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
+    if (iCmd.rfind("iohc adelis-run ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Adelis 2 M run control requires local console"); return true; }
+        unsigned channel = 0, minutes = 0;
+        char preset[8]{}, confirm[24]{}, extra = 0;
+        const bool start = sscanf(iCmd.c_str(), "iohc adelis-run %u %7s %u %23s %c",
+                                  &channel, preset, &minutes, confirm, &extra) == 4 &&
+            channel >= 1 && channel <= mNumChannels && minutes >= 1 && minutes <= 120;
+        bool queued = false;
+        if (start) {
+            const uint8_t mode = !std::strcmp(preset, "boost") ? 1 : !std::strcmp(preset, "drying") ? 2 : 0;
+            const bool startNew = !std::strcmp(confirm, "confirm-max-start");
+            if (mode && (startNew || !std::strcmp(confirm, "confirm-active")))
+                queued = mController.startAdelisMixedRun(mChannels[channel-1], mode, minutes, startNew);
+        } else if (sscanf(iCmd.c_str(), "iohc adelis-run %u stop %23s %c", &channel, confirm, &extra) == 2 &&
+                   channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-adelis")) {
+            queued = mController.stopAdelisMixedRun(mChannels[channel-1]);
+        }
+        logInfoP("Adelis 2 M run: %s", queued ? "queued for model and run checks" :
+            "blocked; use iohc adelis-run CH boost|drying MIN confirm-active|confirm-max-start, or CH stop confirm-adelis");
+        return true;
+    }
     if (iCmd.rfind("iohc malicio absence-status ", 0) == 0) {
         unsigned channel = 0;
         char extra = 0;

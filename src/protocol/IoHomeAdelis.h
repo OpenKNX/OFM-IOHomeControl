@@ -25,6 +25,21 @@ inline Value decode(uint16_t reg,const uint8_t *p,uint8_t len){
     if(reg==0x13A&&len==1&&p[0]<=60)return {true,true,p[0],"remaining_minutes_candidate"};
     return {};
 }
+struct RunRegisters { uint16_t remaining, limit; uint8_t maximum; };
+inline bool mixedRunRegisters(uint8_t state, RunRegisters &out)
+{
+    if (state == 1) out = {0x013A, 0x013B, 60};
+    else if (state == 2) out = {0x013C, 0x013D, 120};
+    else return false;
+    return true;
+}
+
+inline bool mixedRunLimit(const uint8_t *data, uint8_t length, uint8_t requested, uint8_t hardwareMaximum)
+{
+    return data && length == 2 && requested > 0 && data[0] <= data[1] &&
+        data[1] <= hardwareMaximum && requested <= data[1];
+}
+
 enum class ObservedPreset:uint8_t {Unknown,Comfort,Eco};
 inline ObservedPreset observedPreset(const IoHomeFrame &f,bool qualifiedModel,bool qualifiedSession) {
     if(!qualifiedModel||!qualifiedSession||f.commandId!=IoHomeCommand::PrivateResponse||

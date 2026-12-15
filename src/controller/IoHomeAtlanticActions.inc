@@ -33,6 +33,40 @@ bool IoHomeController::startAdelisAction(IoHomecontrolChannel *ch,uint16_t reg,u
     auto &s=*mRegisterRead;s.action=IoHomeAtlanticRead::Action::AdelisWrite;s.model=IoHomeAtlanticRead::Model::AdelisClassic;
     s.count=3;s.writeIndex=1;s.desired=value;s.samples[1].reg=s.samples[2].reg=reg;return true;
 }
+bool IoHomeController::startAdelisMixedRun(IoHomecontrolChannel *channel, uint8_t preset, uint8_t minutes, bool start)
+{
+    using namespace IoHomeAtlanticRead;
+    IoHomeAdelis::RunRegisters run{};
+    if (!channel || channel->selectedHeatingModel() != IoHomeAdelis::HeatingModel::AdelisMixed ||
+        !IoHomeAdelis::mixedRunRegisters(preset, run) || !minutes || minutes > run.maximum ||
+        !startAtlanticRegisterRead(channel, 1, 0x19, 1, Model::Raw)) return false;
+    auto &job = *mRegisterRead;
+    job.model = Model::AdelisMixed;
+    job.action = Action::AdelisMixedRun;
+    job.desired = minutes;
+    job.targetRaw = preset;
+    constexpr uint16_t temporary = 0x013E;
+    const uint16_t registers[] = {0x0119, run.limit, temporary, temporary, temporary, run.remaining, run.remaining, run.remaining};
+    job.count = sizeof(registers) / sizeof(registers[0]);
+    job.writeSteps = (1U << 6) | (start ? 1U << 3 : 0U);
+    for (uint8_t step = 0; step < job.count; ++step) job.samples[step].reg = registers[step];
+    return true;
+}
+
+bool IoHomeController::stopAdelisMixedRun(IoHomecontrolChannel *channel)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!channel || channel->selectedHeatingModel() != IoHomeAdelis::HeatingModel::AdelisMixed ||
+        !startAtlanticRegisterJob(channel, 1, 0x19, 1, Model::Raw, true)) return false;
+    auto &job = *mRegisterRead;
+    job.model = Model::AdelisMixed;
+    job.action = Action::AdelisMixedStop;
+    job.count = 3;
+    job.writeIndex = 1;
+    job.samples[1].reg = job.samples[2].reg = 0x013E;
+    return true;
+}
+
 bool IoHomeController::startDhwMode(IoHomecontrolChannel *ch,uint8_t mode) {
     if(!ch||mode>2||!IoHomeDhwCodec::identity(ch->getProtocolIdentity(),ch->getNodeId())||!startAtlanticRegisterRead(ch,0,6,1,IoHomeAtlanticRead::Model::Calypso))return false;
     auto &s=*mRegisterRead;s.action=IoHomeAtlanticRead::Action::DhwMode;s.count=4;s.writeIndex=1;s.desired=mode;
@@ -90,7 +124,7 @@ bool IoHomeController::startMalicioAbsence(IoHomecontrolChannel *channel, const 
 bool IoHomeController::cancelMalicioAbsence(IoHomecontrolChannel *channel)
 {
     using namespace IoHomeAtlanticRead;
-    if (!startAtlanticRegisterRead(channel, 0, 0x53, 1, Model::Malicio)) return false;
+    if (!startAtlanticRegisterJob(channel, 0, 0x53, 1, Model::Malicio, true)) return false;
     auto &job = *mRegisterRead;
     job.action = Action::MalicioCancelAbsence;
     job.writeIndex = 1;

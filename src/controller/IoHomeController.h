@@ -676,6 +676,8 @@ public:
   bool startAdelisAction(IoHomecontrolChannel *channel,uint16_t reg,uint8_t value);
   bool startAdelisObservationRead(IoHomecontrolChannel *channel);
   bool startDhwMode(IoHomecontrolChannel *channel,uint8_t mode);
+  bool startAdelisMixedRun(IoHomecontrolChannel *channel, uint8_t preset, uint8_t minutes, bool start);
+  bool stopAdelisMixedRun(IoHomecontrolChannel *channel);
   bool startDhwTarget(IoHomecontrolChannel *channel,float celsius);
   bool startMalicioAbsence(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &start,
                            const IoHomeMalicioClock::CivilTime &end, const IoHomeMalicioClock::CivilTime &now);
@@ -1652,6 +1654,8 @@ private:
   void finishAtlanticRegisterRead(const IoHomeQueueEntry &,IoHomeCommandExchangeResult);
   bool atlanticRegisterContextMatches(const IoHomeQueueEntry &) const;
   std::unique_ptr<IoHomeAtlanticRead::State> mRegisterRead;
+  bool startAtlanticRegisterJob(IoHomecontrolChannel *channel, uint8_t family, uint8_t first, uint8_t count,
+                                IoHomeAtlanticRead::Model model, bool urgentStop);
   bool registerReadActive() const {return mRegisterRead&&mRegisterRead->active;}
   uint32_t mRegisterReadPeer=0,mRegisterReadRevision=0,mRegisterReadGateway=0,mRegisterReadStarted=0,mRegisterReadNext=0,mRegisterReadLastStart=0,mNextRegisterReadToken=0;
   uint8_t mRegisterReadKey[16]{},mRegisterReadSystemKey[16]{};
