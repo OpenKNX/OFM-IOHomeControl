@@ -675,6 +675,7 @@ public:
   bool startAdelisObservationRead(IoHomecontrolChannel *channel);
   bool startDhwMode(IoHomecontrolChannel *channel,uint8_t mode);
   bool startDhwTarget(IoHomecontrolChannel *channel,float celsius);
+  bool startMalicioTarget(IoHomecontrolChannel *channel, uint8_t celsius);
   bool qualifiedHeatingName(IoHomecontrolChannel *channel,IoHomeAdelis::HeatingModel model)const;
 #ifdef TEST_NATIVE
   void testSeedAgiliaName(IoHomecontrolChannel *channel);

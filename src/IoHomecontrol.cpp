@@ -4609,6 +4609,16 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
+    if (iCmd.rfind("iohc malicio target ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Malicio target requires local console"); return true; }
+        unsigned channel = 0, target = 0;
+        char confirm[16]{}, extra = 0;
+        const bool valid = sscanf(iCmd.c_str(), "iohc malicio target %u %u %15s %c", &channel, &target, confirm, &extra) == 3 &&
+            channel >= 1 && channel <= mNumChannels && (target == 50 || target == 60) && !std::strcmp(confirm, "confirm-malicio");
+        logInfoP("Malicio target: %s", valid && mController.startMalicioTarget(mChannels[channel-1], target)
+            ? "queued for model, range, mode and absence checks" : "blocked; usage: iohc malicio target CHANNEL 50|60 confirm-malicio");
+        return true;
+    }
     if(iCmd.rfind("iohc adelis ",0)==0||iCmd.rfind("iohc dhw ",0)==0) {
         if(iDebugKo){logInfoP("Typed Atlantic commands require local console");return true;}
         const bool adelis=iCmd.rfind("iohc adelis ",0)==0;unsigned index=0,value=0;char action[16]{},extra=0;

@@ -2562,6 +2562,22 @@ void IoHomeController::serviceAtlanticRegisterRead()
                mModule->getChannel(job.channel)->selectedHeatingModel()!=IoHomeAdelis::HeatingModel::Adelis){sample.result=R::Rejected;job.active=false;return;}
             e.heatingLength=IoHomeAdelis::write(sample.reg,job.desired,e.heatingData);if(!e.heatingLength){job.active=false;return;}
         } else if(job.action==A::DhwMode)e.heatingLength=IoHomeDhwCodec::modeWrite(job.desired,e.heatingData);
+        else if (job.action == A::MalicioTarget) {
+            uint8_t count = 0;
+            if (uint32_t(now - job.samples[0].receivedMs) >= 30000U ||
+                uint32_t(now - job.samples[2].receivedMs) >= 5000U ||
+                uint32_t(now - job.samples[3].receivedMs) >= 5000U ||
+                !IoHomeAtlanticRead::malicioTargetCount(job.desired, job.samples[1], job.samples[2], job.samples[3], count))
+            {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            const uint8_t payload[] = {0x0C, 0x61, 0x00, 0x48, count};
+            job.targetRaw = count;
+            e.heatingLength = sizeof(payload);
+            std::memcpy(e.heatingData, payload, sizeof(payload));
+        }
         else if(job.action==A::DhwTarget){
             const auto &volume=job.samples[0],&mode=job.samples[1];
             if(volume.length!=2||volume.data[0]!=0||volume.data[1]!=200||mode.length!=1||mode.data[0]<1||mode.data[0]>2){sample.result=R::Rejected;job.active=false;return;}
@@ -2639,6 +2655,14 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
     if(job.action==A::DhwMode&&job.completed==2){job.readbackVerified=sample.length==1&&sample.data[0]==job.desired;
         if(!job.readbackVerified){sample.result=R::Rejected;job.active=false;return;}job.dhw.observeMode(sample.data[0]);}
     if(job.action==A::DhwTarget&&job.completed==3){if(sample.length!=1||sample.data[0]<1||sample.data[0]>2){sample.result=R::Rejected;job.active=false;return;}job.dhw.observeMode(sample.data[0]);}
+    if (job.action == A::MalicioTarget && job.completed == 6) {
+        const auto &count = job.samples[5];
+        const uint16_t target = uint16_t(sample.data[0]) << 8 | sample.data[1];
+        job.readbackVerified = count.result == R::Value && count.length == 1 && count.data[0] == job.targetRaw &&
+            sample.length == 2 && target == uint16_t(job.desired) * 10U;
+        job.targetReadbackDiffers = !job.readbackVerified;
+        if (!job.readbackVerified) sample.result = R::Rejected;
+    }
     if(sample.reg==0xFFFF&&job.completed!=job.writeIndex){IoHomeFrame frame=mRxFrame;uint16_t target=0;
         if(!IoHomeDhwCodec::statusTarget(frame,target)){sample.result=R::Failed;job.active=false;return;}
         job.dhw.targetRaw=target;job.dhw.targetValid=job.dhw.modeValid&&job.dhw.mode!=0;

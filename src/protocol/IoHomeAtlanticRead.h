@@ -9,7 +9,7 @@ namespace IoHomeAtlanticRead {
 enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
-enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget};
+enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget};
 struct State {bool crossRead=false;Action action=Action::Read;uint8_t writeIndex=0xFF,desired=0,modelSelection=0;uint16_t targetRaw=0;bool readbackVerified=false,targetReadbackDiffers=false;IoHomeDhwCodec::State dhw;bool active=false;uint8_t channel=0xFF,count=0,completed=0;Model model=Model::Raw;uint32_t token=0;Sample samples[16]{};};
 enum class CrossReadResult:uint8_t {Insufficient,StableDistinct,PossiblePreviousValueEcho,UnstableBaseline};
 inline CrossReadResult crossReadResult(const State &job) {
@@ -54,6 +54,18 @@ inline bool showerCountRange(Model model, const Sample &sample, ShowerCountRange
     if (sample.data[0] || sample.data[2] || sample.data[1] != minimum || sample.data[3] != minimum + 2)
         return false;
     out = {minimum, sample.data[3]};
+    return true;
+}
+// Only the two target steps confirmed on Malicio. The count comes from
+// the heater's own verified range, never the offset used by Guelma.
+inline bool malicioTargetCount(uint8_t celsius, const Sample &range, const Sample &mode,
+                               const Sample &absence, uint8_t &count) {
+    ShowerCountRange decoded{};
+    if ((celsius != 50 && celsius != 60) || !showerCountRange(Model::Malicio, range, decoded) ||
+        mode.reg != 0x0006 || mode.result != Result::Value || mode.length != 1 || mode.data[0] != 2 ||
+        absence.reg != 0x0053 || absence.result != Result::Value || absence.length != 1 || absence.data[0] != 0)
+        return false;
+    count = decoded.minimum + (celsius == 60 ? 1U : 0U);
     return true;
 }
 inline bool malicioReadable(uint16_t reg) {

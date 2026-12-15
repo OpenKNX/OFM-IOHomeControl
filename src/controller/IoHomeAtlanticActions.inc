@@ -44,6 +44,20 @@ bool IoHomeController::startDhwTarget(IoHomecontrolChannel *ch,float celsius) {
     auto &s=*mRegisterRead;s.action=IoHomeAtlanticRead::Action::DhwTarget;s.count=5;s.writeIndex=2;s.targetRaw=target;
     s.samples[1].reg=6;s.samples[2].reg=0xFFFF;s.samples[3].reg=6;s.samples[4].reg=0xFFFF;return true;
 }
+bool IoHomeController::startMalicioTarget(IoHomecontrolChannel *channel, uint8_t celsius)
+{
+    using namespace IoHomeAtlanticRead;
+    if ((celsius != 50 && celsius != 60) ||
+        !startAtlanticRegisterRead(channel, 0, 0x42, 1, Model::Malicio)) return false;
+    auto &job = *mRegisterRead;
+    job.action = Action::MalicioTarget;
+    job.desired = celsius;
+    job.writeIndex = 4;
+    constexpr uint16_t registers[] = {0x0040, 0x0042, 0x0006, 0x0053, 0x0048, 0x0048, 0x0049};
+    job.count = sizeof(registers) / sizeof(registers[0]);
+    for (uint8_t i = 0; i < job.count; ++i) job.samples[i].reg = registers[i];
+    return true;
+}
 bool IoHomeController::decodeAtlanticJobReply(const IoHomeQueueEntry &entry,IoHomeAtlanticRead::Sample &out)const {
     if(!mRegisterRead)return false;const auto &s=*mRegisterRead;const uint16_t reg=s.samples[s.completed].reg;
     if(entry.command==IoHomeCommand::Private||entry.command==IoHomeCommand::Execute){

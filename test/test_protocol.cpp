@@ -25802,6 +25802,61 @@ TEST(controller_malicio_shower_count_range_requires_its_fresh_model_name)
     }
 }
 
+TEST(controller_malicio_target_checks_fresh_mode_absence_and_own_shower_range)
+{
+    using namespace IoHomeAtlanticRead;
+    for (unsigned variant = 0; variant < 7; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initTypedAtlantic(c, m, ch, true);
+        ASSERT_TRUE(!c.startMalicioTarget(&ch, 70));
+        ASSERT_TRUE(!c.startMalicioTarget(&ch, 55));
+        const uint8_t target = variant == 1 ? 60 : 50;
+        ASSERT_TRUE(c.startMalicioTarget(&ch, target));
+        uint8_t name[] = {0x0C,0x60,0,0x40,'M','A','L','I','C','I','O',' '};
+        uint8_t range[] = {0x0C,0x60,0,0x42,0,1,0,3};
+        if (variant == 2) { range[5] = 2; range[7] = 4; }
+        uint8_t mode[] = {0x0C,0x60,0,6,uint8_t(variant == 3 ? 0 : 2)};
+        uint8_t absence[] = {0x0C,0x60,0,0x53,uint8_t(variant == 4 ? 1 : 0)};
+        IoHomeFrame tx;
+        const auto read = [&](const uint8_t *reply, uint8_t length) {
+            if (!transmitQueuedControllerFrame(c, tx) || tx.dataLen != 4 ||
+                std::memcmp(tx.data, reply, 4) != 0 || !completeAtlanticStep(c, reply, length)) return false;
+            ioHomeTestAdvanceMillis(1001);
+            return true;
+        };
+        ASSERT_TRUE(read(name, sizeof(name)));
+        ASSERT_TRUE(read(range, sizeof(range)));
+        ASSERT_TRUE(read(mode, sizeof(mode)));
+        ASSERT_TRUE(read(absence, sizeof(absence)));
+        if (variant == 5) ioHomeTestAdvanceMillis(5000);
+        if (variant >= 2 && variant <= 5)
+        {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_EQ(c.atlanticRegisterRead().samples[4].result, Result::Rejected);
+            continue;
+        }
+        const uint8_t count = target == 60 ? 2 : 1;
+        const uint8_t write[] = {0x0C,0x61,0,0x48,count};
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_EQ(tx.dataLen, sizeof(write));
+        ASSERT_MEM_EQ(tx.data, write, sizeof(write));
+        ASSERT_TRUE(completeAtlanticStep(c, write, sizeof(write)));
+        ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+        ioHomeTestAdvanceMillis(1001);
+        const uint8_t readCount[] = {0x0C,0x60,0,0x48,count};
+        ASSERT_TRUE(read(readCount, sizeof(readCount)));
+        const uint16_t tenths = variant == 6 ? 600 : uint16_t(target) * 10U;
+        const uint8_t readTarget[] = {0x0C,0x60,0,0x49,uint8_t(tenths>>8),uint8_t(tenths)};
+        ASSERT_TRUE(read(readTarget, sizeof(readTarget)));
+        ASSERT_TRUE(!c.atlanticRegisterRead().active);
+        ASSERT_EQ(c.atlanticRegisterRead().readbackVerified, variant != 6);
+        ASSERT_TRUE(!ch.testHasPositionFeedback());
+    }
+}
+
 TEST(protocol_adaptive_cca_rejects_frozen_rssi_and_expires_quiet_samples)
 {
     IoHomeAdaptiveCca cca;
