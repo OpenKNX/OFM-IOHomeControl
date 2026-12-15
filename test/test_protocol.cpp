@@ -20490,6 +20490,40 @@ TEST(controller_rain_status_records_identity_and_invalidates_context) {
     ASSERT_TRUE(c.limitationDecision(0).source==IoHomeLimitationSource::RainOriginator);
     ch.invalidateProductContext();ASSERT_TRUE(!c.rainState(0).evidence.hasRainEvidence);ASSERT_TRUE(!c.limitationDecision(0).valid);
 }
+TEST(controller_recurring_limit_refresh_schedules_status_when_override_expires_while_wet)
+{
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    initRainController(c, m, ch);
+    IoHomeFrame tx;
+    ASSERT_TRUE(c.sendCommand(ch.getNodeId(), ch.getEncryptionKey(), IoHomeCommand::Private, 3));
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    ASSERT_TRUE(replyRainStatus(c, 2, 0x6400));
+    const auto wetAt = c.rainState(0).evidence.lastRainEvidenceMs;
+    const float priorPosition = ch.testPositionFeedback();
+    ASSERT_TRUE(c.rainState(0).evidence.recent(wetAt));
+
+    // Replay the observed ranges, not inferred motor traffic. The first pair
+    // is the baseline with the override active; wet evidence never changes.
+    const uint16_t minimums[] = {0, 0xFFFF, 0xC800, 0xC800};
+    ioHomeTestAdvanceMillis(900000);
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        ASSERT_TRUE(c.refreshLimitationStatus(&ch, true));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_EQ(tx.data[0], 0x80U);
+        ASSERT_TRUE(replyLimitation(c, minimums[i]));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_EQ(tx.data[0], 0xC0U);
+        ASSERT_TRUE(replyLimitation(c, 0xC800));
+        ASSERT_EQ(ch.testScheduledStatusPollCount(), i >= 2 ? 1U : 0U);
+        ASSERT_EQ(c.rainState(0).evidence.lastRainEvidenceMs, wetAt);
+        ASSERT_TRUE(c.rainState(0).evidence.recent(ioHomeTestMillis()));
+        ASSERT_EQ(ch.testPositionFeedback(), priorPosition);
+    }
+}
+
 TEST(controller_status_mp_fp_probe_isolates_all_device_state) {
     IoHomeController c;IoHomecontrol m;IoHomecontrolChannel ch;initRainController(c,m,ch);
     ASSERT_TRUE(c.requestStatusMpFpProbe(&ch));IoHomeFrame tx;ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
