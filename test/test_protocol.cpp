@@ -25685,6 +25685,52 @@ TEST(controller_guelma_selected_reads_require_fresh_exact_model)
     }
 }
 
+TEST(controller_malicio_shower_count_range_requires_its_fresh_model_name)
+{
+    using namespace IoHomeAtlanticRead;
+    const char *capture = "thermor_malicio_exchange_register_read";
+    IoHomeFrame name, range, tx;
+    ASSERT_TRUE(originalCaptureDecode(capture, 2, name));
+    ASSERT_TRUE(originalCaptureDecode(capture, 3, range));
+    for (const bool matchingModel : {false, true})
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initTypedAtlantic(c, m, ch, true);
+        ASSERT_TRUE(!c.startAtlanticRegisterRead(&ch, 0, 0x42, 2, Model::Malicio));
+        ASSERT_TRUE(c.startAtlanticRegisterRead(&ch, 0, 0x42, 1, Model::Malicio));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_MEM_EQ(tx.data, "\x0C\x60\x00\x40", 4);
+        auto modelReply = name;
+        if (!matchingModel) modelReply.data[4] = 'X';
+        ASSERT_TRUE(completeAtlanticStep(c, modelReply.data, modelReply.dataLen));
+        ioHomeTestAdvanceMillis(1001);
+        c.loop();
+        if (!matchingModel)
+        {
+            ASSERT_TRUE(!c.atlanticRegisterRead().active);
+            ASSERT_EQ(c.atlanticRegisterRead().samples[1].result, Result::Rejected);
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            continue;
+        }
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_MEM_EQ(tx.data, "\x0C\x60\x00\x42", 4);
+        ASSERT_TRUE(completeAtlanticStep(c, range.data, range.dataLen));
+        ShowerCountRange decoded{};
+        const auto &job = c.atlanticRegisterRead();
+        ASSERT_TRUE(showerCountRange(Model::Malicio, job.samples[1], decoded));
+        ASSERT_EQ(decoded.minimum, 1U);
+        ASSERT_EQ(decoded.maximum, 3U);
+        ASSERT_TRUE(!showerCountRange(Model::Guelma, job.samples[1], decoded));
+        auto invalid = job.samples[1];
+        invalid.data[3] = 4;
+        ASSERT_TRUE(!showerCountRange(Model::Malicio, invalid, decoded));
+        ASSERT_EQ(job.action, Action::Read);
+        ASSERT_EQ(job.writeIndex, 0xFFU);
+    }
+}
+
 TEST(protocol_adaptive_cca_rejects_frozen_rssi_and_expires_quiet_samples)
 {
     IoHomeAdaptiveCca cca;

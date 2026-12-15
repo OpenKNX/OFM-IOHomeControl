@@ -6,7 +6,7 @@
 
 // The pure build() codec remains read-only. Typed action stages are admitted only by the bound controller job.
 namespace IoHomeAtlanticRead {
-enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit};
+enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
 enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget};
@@ -39,16 +39,35 @@ inline bool isAdelisClassicName(const Sample &s) {
 }
 inline bool exactModelName(const Sample &s, uint16_t reg, const char *expected) {
     const size_t length = std::strlen(expected);
-    if (s.reg != reg || s.result != Result::Value || s.length < length ||
+    if (s.reg != reg || s.result != Result::Value || s.length < length || s.length > sizeof(s.data) ||
         std::memcmp(s.data, expected, length) != 0)
         return false;
     for (size_t i = length; i < s.length; ++i)
         if (s.data[i] != 0 && s.data[i] != ' ') return false;
     return true;
 }
+struct ShowerCountRange { uint8_t minimum, maximum; };
+inline bool showerCountRange(Model model, const Sample &sample, ShowerCountRange &out) {
+    if (model != Model::Guelma && model != Model::Malicio) return false;
+    if (sample.reg != 0x0042 || sample.result != Result::Value || sample.length != 4) return false;
+    const uint8_t minimum = model == Model::Malicio ? 1 : 2;
+    if (sample.data[0] || sample.data[2] || sample.data[1] != minimum || sample.data[3] != minimum + 2)
+        return false;
+    out = {minimum, sample.data[3]};
+    return true;
+}
+inline bool malicioReadable(uint16_t reg) {
+    switch (reg) {
+    case 0x000F: case 0x0042: case 0x0048: case 0x0049: case 0x0053:
+    case 0x0060: case 0x0061: case 0x0062: case 0x0063:
+        return true;
+    default:
+        return false;
+    }
+}
 inline bool guelmaReadable(uint16_t reg) {
     switch (reg) {
-    case 0x0004: case 0x0006: case 0x0032: case 0x0046: case 0x0048:
+    case 0x0004: case 0x0006: case 0x0032: case 0x0042: case 0x0046: case 0x0048:
     case 0x0049: case 0x004A: case 0x0052: case 0x0053:
         return true;
     default:
@@ -98,6 +117,17 @@ inline Value decode(Model model,const Sample &s) {
             const uint16_t raw=uint16_t(s.data[1])<<8|s.data[0];
             if(raw<=10000)return {true,true,raw,"brightness_raw_candidate"};
         }
+    }
+    if (model == Model::Malicio) {
+        if (s.reg == 0x0048 && s.length == 1 && s.data[0] >= 1 && s.data[0] <= 3)
+            return {true, true, s.data[0], "manual_showers"};
+        if (s.reg == 0x0053 && s.length == 1 && s.data[0] <= 2)
+            return {true, true, s.data[0], "absence_flag_raw"};
+        if (s.reg == 0x0049 && s.length == 2) {
+            const uint16_t raw = uint16_t(s.data[0]) << 8 | s.data[1];
+            if (raw >= 70 && raw <= 700) return {true, true, raw, "tenths_C"};
+        }
+        return {};
     }
     if (model == Model::Guelma) {
         const uint16_t raw = uint16_t(s.data[0]) << 8 | s.data[1];

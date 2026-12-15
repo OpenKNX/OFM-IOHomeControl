@@ -2456,6 +2456,9 @@ bool IoHomeController::startAtlanticRegisterRead(IoHomecontrolChannel *channel,u
     if (model == IoHomeAtlanticRead::Model::Guelma &&
         (family != 0 || count != 1 || !IoHomeAtlanticRead::guelmaReadable(first)))
         return false;
+    if (model == IoHomeAtlanticRead::Model::Malicio &&
+        (family != 0 || count != 1 || !IoHomeAtlanticRead::malicioReadable(first)))
+        return false;
     if(model==IoHomeAtlanticRead::Model::Calypso&&family!=0)return false;
     if (model == IoHomeAtlanticRead::Model::CalypsoSplit &&
         (family != 0 || count != 1 || !IoHomeAtlanticRead::calypsoSplitReadable(first)))
@@ -2476,7 +2479,7 @@ bool IoHomeController::startAtlanticRegisterRead(IoHomecontrolChannel *channel,u
         mRegisterRead->count = 2;
         mRegisterRead->samples[0].reg = 0x0119;
         mRegisterRead->samples[1].reg = 0x0116;
-    } else if (model == IoHomeAtlanticRead::Model::Guelma) {
+    } else if (model == IoHomeAtlanticRead::Model::Guelma || model == IoHomeAtlanticRead::Model::Malicio) {
         mRegisterRead->count = 2;
         mRegisterRead->samples[0].reg = 0x0040;
         mRegisterRead->samples[1].reg = first;
@@ -2534,8 +2537,9 @@ void IoHomeController::serviceAtlanticRegisterRead()
         job.active = false;
         return;
     }
-    if (job.model == IoHomeAtlanticRead::Model::Guelma && job.completed &&
-        !IoHomeAtlanticRead::exactModelName(job.samples[0], 0x0040, "GUELMA"))
+    const char *dhwModelName = job.model == IoHomeAtlanticRead::Model::Malicio ? "MALICIO" :
+                               job.model == IoHomeAtlanticRead::Model::Guelma ? "GUELMA" : nullptr;
+    if (dhwModelName && job.completed && !IoHomeAtlanticRead::exactModelName(job.samples[0], 0x0040, dhwModelName))
     {
         sample.result = R::Rejected;
         job.active = false;
@@ -2652,6 +2656,11 @@ void IoHomeController::printAtlanticRegisterRead() const
     }
     for(uint8_t i=0;i<mRegisterRead->count;++i) {
         const auto &sample=mRegisterRead->samples[i];const auto value=IoHomeAtlanticRead::decode(mRegisterRead->model,sample);
+        IoHomeAtlanticRead::ShowerCountRange range{};
+        if (IoHomeAtlanticRead::showerCountRange(mRegisterRead->model, sample, range)) {
+            logInfoP("Atlantic shower count range min=%u max=%u read_only=1", unsigned(range.minimum), unsigned(range.maximum));
+            continue;
+        }
         if (mRegisterRead->model == IoHomeAtlanticRead::Model::CalypsoSplit &&
             sample.reg == 0x03 && sample.result == IoHomeAtlanticRead::Result::Value) {
             IoHomeDhwCodec::SplitOperatingHours hours{};
