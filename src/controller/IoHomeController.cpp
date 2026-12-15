@@ -2264,6 +2264,9 @@ bool IoHomeController::sendChannelCommand(IoHomecontrolChannel *iChannel,
                                            ? effectiveOneWayDestinationMode(iChannel)
                                            : OneWayDestinationMode::ProfileTyped;
     lEntry.oneWayExactDestination = 0;
+    lEntry.oneWayWhiteLedFast = lEntry.oneWayStandardExecute && iParam <= 100 && iParam2 == 0xFF &&
+        iChannel->oneWayWhiteLedFastEnabled() &&
+        oneWayDestinationForEntry(lEntry) == oneWayBroadcastTarget(static_cast<uint8_t>(IoHomeDeviceType::Light));
     lEntry.sourceChannelIndex = channelIndexFor(iChannel);
     lEntry.retries = 0;
     lEntry.active = true;
@@ -13263,6 +13266,10 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
                              static_cast<unsigned>(iEntry.oneWayMain));
                 }
 
+                if (iEntry.oneWayWhiteLedFast && (!lTargetCh->oneWayWhiteLedFastEnabled() ||
+                    mTxFrame.getDestNodeId() != oneWayBroadcastTarget(static_cast<uint8_t>(IoHomeDeviceType::Light))))
+                    return false;
+
                 uint16_t lSeq = 0;
                 if (!nextSequence1W(lProfile, false, lSeq)) return false;
                 OneWayCommandProfile lProfileTemplate = oneWayCommandProfileForType(iEntry.oneWayBroadcastType);
@@ -13271,10 +13278,22 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
                                     iEntry.oneWayFp1, iEntry.oneWayFp2, lSeq))
                     return false;
 
-                uint8_t lHmacIn[7];
+                if (iEntry.oneWayWhiteLedFast)
+                {
+                    // FPI1, FP1=C800, empty FPI2, then the original sequence.
+                    mTxFrame.data[8] = mTxFrame.data[6];
+                    mTxFrame.data[9] = mTxFrame.data[7];
+                    mTxFrame.data[4] = 0x80;
+                    mTxFrame.data[5] = 0xC8;
+                    mTxFrame.data[6] = 0;
+                    mTxFrame.data[7] = 0;
+                    mTxFrame.dataLen = 10;
+                }
+                const uint8_t parameterLength = mTxFrame.dataLen - 2;
+                uint8_t lHmacIn[9];
                 lHmacIn[0] = static_cast<uint8_t>(mTxFrame.commandId);
-                memcpy(lHmacIn + 1, mTxFrame.data, 6);
-                if (!createAndTraceHmac1W(lHmacIn, sizeof(lHmacIn), lSeq, lProfileKey, mTxFrame.hmac))
+                memcpy(lHmacIn + 1, mTxFrame.data, parameterLength);
+                if (!createAndTraceHmac1W(lHmacIn, 1 + parameterLength, lSeq, lProfileKey, mTxFrame.hmac))
                     return false;
                 mTxFrame.hasHmac = true;
             }

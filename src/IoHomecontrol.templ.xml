@@ -112,6 +112,7 @@
                 <Parameter Id="%AID%_UP-%TT%%CC%141" Name="c%C%OneWayBurstWake" ParameterType="%AID%_PT-IOHCCheckBox" Offset="61" BitOffset="2" Text="Neues Burstprofil: 515 ms Wake vor drei kurzen Kopien" Value="0"/>
                 <Parameter Id="%AID%_UP-%TT%%CC%142" Name="c%C%OneWayStateMode" ParameterType="%AID%_PT-IOHCOneWayStateMode" Offset="61" BitOffset="3" Text="1W Schätzung / Positionssteuerung" Value="0"/>
                 <Parameter Id="%AID%_UP-%TT%%CC%143" Name="c%C%OneWayProgGuard" ParameterType="%AID%_PT-IOHCCheckBox" Offset="61" BitOffset="5" Text="1W Anmeldung: frisches physisches PROG-Fenster bestätigen" Value="1"/>
+                <Parameter Id="%AID%_UP-%TT%%CC%144" Name="c%C%OneWayWhiteLedFast" ParameterType="%AID%_PT-IOHCCheckBox" Offset="61" BitOffset="6" Text="Somfy White LED Receiver io: ohne Ein- und Ausblenden schalten (FP1)" Value="0"/>
                 <Parameter Id="%AID%_UP-%TT%%CC%097" Name="c%C%TwoWayAcei" ParameterType="%AID%_PT-IOHCTwoWayCommandProfile" Offset="62" BitOffset="0" Text="2W Befehlsprofil" Value="103" />
                 <Parameter Id="%AID%_UP-%TT%%CC%098" Name="c%C%TwoWayDiscoverConfirmMode" ParameterType="%AID%_PT-IOHCTwoWayDiscoverConfirmMode" Offset="53" BitOffset="6" Text="2W Discovery-Bestätigung" Value="1" />
                 <Parameter Id="%AID%_UP-%TT%%CC%099" Name="c%C%TwoWayKeyInitDelay" ParameterType="%AID%_PT-IOHCTwoWayKeyInitDelay" Offset="63" BitOffset="0" Text="2W Pause vor Schlüsselaustausch (ms)" Value="300" />
@@ -186,6 +187,7 @@
               <ParameterRef Id="%AID%_UP-%TT%%CC%141_R-%TT%%CC%14101" RefId="%AID%_UP-%TT%%CC%141"/>
               <ParameterRef Id="%AID%_UP-%TT%%CC%142_R-%TT%%CC%14201" RefId="%AID%_UP-%TT%%CC%142"/>
               <ParameterRef Id="%AID%_UP-%TT%%CC%143_R-%TT%%CC%14301" RefId="%AID%_UP-%TT%%CC%143"/>
+              <ParameterRef Id="%AID%_UP-%TT%%CC%144_R-%TT%%CC%14401" RefId="%AID%_UP-%TT%%CC%144"/>
               <ParameterRef Id="%AID%_UP-%TT%%CC%097_R-%TT%%CC%09701" RefId="%AID%_UP-%TT%%CC%097" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%098_R-%TT%%CC%09801" RefId="%AID%_UP-%TT%%CC%098" />
               <ParameterRef Id="%AID%_UP-%TT%%CC%099_R-%TT%%CC%09901" RefId="%AID%_UP-%TT%%CC%099" />
@@ -450,6 +452,9 @@
                               <choose ParamRefId="%AID%_UP-%TT%%CC%093_R-%TT%%CC%09301"><when test="3"><ParameterRefRef RefId="%AID%_UP-%TT%%CC%141_R-%TT%%CC%14101" IndentLevel="1" HelpContext="IOHC-1W-Energieklasse"/></when></choose>
                             </when>
                           </choose>
+                          <choose ParamRefId="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201"><when test="6">
+                            <ParameterRefRef RefId="%AID%_UP-%TT%%CC%144_R-%TT%%CC%14401" IndentLevel="1" HelpContext="IOHC-Kanal"/>
+                          </when></choose>
                           <ParameterSeparator Id="%AID%_PS-nnn" Text="1W: Positions- und Bewegungswerte sind Schätzwerte, keine bestätigten Aktorrückmeldungen. Bei geteiltem Profil gelten Hersteller und Energieklasse des Profilkanals." UIHint="Information" />
                         </when>
                         <when test="0">

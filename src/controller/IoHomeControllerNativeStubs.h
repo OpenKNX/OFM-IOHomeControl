@@ -137,6 +137,8 @@ public:
   uint32_t getConfigured1WTargetNodeId() const { return mConfigured1WTargetNodeId; }
   void setConfigured1WBroadcastType(uint8_t iBroadcastType) { mConfigured1WBroadcastType = iBroadcastType & 0x3F; }
   uint8_t getConfigured1WBroadcastType() const { return mConfigured1WBroadcastType; }
+  bool testWhiteLedFast = false;
+  bool oneWayWhiteLedFastEnabled() const { return testWhiteLedFast; }
   void setConfigured1WAcei(uint8_t iAcei) { mConfigured1WAcei = iAcei; }
   uint8_t getConfigured1WAcei() const { return mConfigured1WAcei; }
   void setConfigured2WAcei(uint8_t iAcei) { mConfigured2WAcei = iAcei; }

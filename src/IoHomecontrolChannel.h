@@ -266,6 +266,7 @@ public:
   uint32_t getConfigured1WTargetNodeId() const;
   void setConfigured1WBroadcastType(uint8_t iBroadcastType);
   uint8_t getConfigured1WBroadcastType() const;
+  bool oneWayWhiteLedFastEnabled() const;
   void setConfigured1WAcei(uint8_t iAcei);
   uint8_t getConfigured1WAcei() const;
   void setConfigured2WAcei(uint8_t iAcei);

@@ -1490,6 +1490,15 @@ void IoHomecontrolChannel::setConfigured1WTargetNodeId(uint32_t iNodeId) { mConf
 uint32_t IoHomecontrolChannel::getConfigured1WTargetNodeId() const { return mConfigured1WTargetNodeId; }
 void IoHomecontrolChannel::setConfigured1WBroadcastType(uint8_t iBroadcastType) { mConfigured1WBroadcastType = iBroadcastType & 0x3F; }
 uint8_t IoHomecontrolChannel::getConfigured1WBroadcastType() const { return mConfigured1WBroadcastType; }
+bool IoHomecontrolChannel::oneWayWhiteLedFastEnabled() const
+{
+#ifdef ParamIOHC_cOneWayWhiteLedFast
+    return mIs1W && ParamIOHC_cDeviceType == 6 && ParamIOHC_cOneWayWhiteLedFast;
+#else
+    return false;
+#endif
+}
+
 void IoHomecontrolChannel::setConfigured1WAcei(uint8_t iAcei) { mConfigured1WAcei = iAcei; }
 uint8_t IoHomecontrolChannel::getConfigured1WAcei() const { return mConfigured1WAcei; }
 void IoHomecontrolChannel::setConfigured2WAcei(uint8_t iAcei) { mConfigured2WAcei = iAcei; }

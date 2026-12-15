@@ -11473,6 +11473,52 @@ static bool queueControllerResponse(IoHomeController &iController,
     return true;
 }
 
+TEST(controller_1w_white_led_fp1_is_signed_and_scoped_to_the_typed_light_destination)
+{
+    const uint8_t key[16] = {1, 2, 3};
+    const uint8_t positions[] = {0, 50, 100};
+    for (unsigned variant = 0; variant < 4; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initOneWayPairingModeControllerForTest(c, m, ch, 0x123456, 0x654321, key);
+        ch.setConfigured1WPowerClass(OneWayPowerClass::AlwaysAlive);
+        ch.setConfigured1WBroadcastType(static_cast<uint8_t>(variant == 3 ?
+            IoHomeDeviceType::RollerShutter : IoHomeDeviceType::Light));
+        ch.setConfigured1WExecuteDestinationPolicy(variant == 2 ?
+            OneWayExecuteDestinationPolicy::All : OneWayExecuteDestinationPolicy::Typed);
+        ch.testWhiteLedFast = variant != 1;
+        const uint8_t parameterLength = variant == 0 ? 8 : 6;
+        for (const uint8_t position : positions)
+        {
+            ASSERT_TRUE(c.sendChannelCommand(&ch, IoHomeCommand::Execute, position));
+            IoHomeFrame tx;
+            ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+            ASSERT_EQ(tx.getDestNodeId(), variant == 2 ? 0x3FU : variant == 3 ? 0xBFU : 0x1BFU);
+            ASSERT_EQ(tx.dataLen, parameterLength + 2U);
+            ASSERT_TRUE(tx.hasHmac);
+            const uint8_t parameters[] = {1, tx.data[1], uint8_t(position * 2U), 0,
+                uint8_t(variant == 0 ? 0x80 : 0), uint8_t(variant == 0 ? 0xC8 : 0), 0, 0};
+            ASSERT_TRUE(std::memcmp(tx.data, parameters, parameterLength) == 0);
+            const uint16_t sequence = uint16_t(tx.data[parameterLength] << 8U) | tx.data[parameterLength + 1U];
+            ASSERT_EQ(sequence, ch.getSequence1W());
+            uint8_t transcript[9] = {0};
+            std::memcpy(transcript + 1, parameters, parameterLength);
+            uint8_t mac[IOHC_HMAC_SIZE]{};
+            ASSERT_TRUE(IoHomeCrypto::createHmac1W(transcript, parameterLength + 1, sequence, key, mac));
+            ASSERT_TRUE(std::memcmp(mac, tx.hmac, sizeof(mac)) == 0);
+            for (unsigned step = 0; step < 60; ++step)
+            {
+                ioHomeTestAdvanceMillis(50);
+                c.loop();
+            }
+            ASSERT_EQ(ch.testLastCommandExchangeResult(), IoHomeCommandExchangeResult::Completed);
+            ASSERT_EQ(ch.testLastCommandExchangeParam(), position);
+        }
+    }
+}
+
 static void buildPairChallengeRequestFrame(IoHomeFrame &oFrame,
                                            uint32_t iRemoteNodeId,
                                            uint32_t iDeviceNodeId,
