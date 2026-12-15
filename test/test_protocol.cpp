@@ -24069,6 +24069,77 @@ TEST(controller_foreign_polling_read_reply_unknown_and_continuations_do_not_sche
     ASSERT_EQ(c.foreignPollCounters().readIgnored,1);
 }
 
+TEST(controller_automation_priority_polls_at_boot_and_hourly_while_locked)
+{
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    initRainController(c, m, ch);
+    IoHomeFrame tx, reply;
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ch.testPollAutomationPriority = true;
+    ch.onStatusUpdate(true);
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ch.onStatusUpdate(false);
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    ASSERT_EQ(tx.commandId, IoHomeCommand::PriorityLevelRequest);
+    ASSERT_EQ(tx.data[0], 7U);
+    const uint8_t locked[] = {5, 0, 1};
+    buildSimpleResponseFrame(reply, 0x123456, 0x654321, IoHomeCommand::PriorityLevelResponse, locked, 3);
+    ASSERT_TRUE(queueControllerResponse(c, reply));
+    ASSERT_EQ(c.prioritySample(0, 7)->state.lock, IoHomePriorityLock::Locked);
+    ASSERT_EQ(c.automationLock(0), IoHomeAutomationLock::Unknown);
+    ioHomeTestAdvanceMillis(3599000);
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ioHomeTestAdvanceMillis(1000);
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    const uint8_t free[] = {0x05};
+    buildSimpleResponseFrame(reply, 0x123456, 0x654321, IoHomeCommand::ErrorResponse, free, 1);
+    ASSERT_TRUE(queueControllerResponse(c, reply));
+    ASSERT_EQ(c.prioritySample(0, 7)->state.lock, IoHomePriorityLock::Free);
+    ioHomeTestAdvanceMillis(3600000);
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ch.invalidateProductContext();
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+}
+
+TEST(controller_automation_priority_stops_after_command_unknown_or_three_misses)
+{
+    for (const bool unsupported : {false, true})
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initRainController(c, m, ch);
+        ch.testPollAutomationPriority = true;
+        IoHomeFrame tx, reply;
+        const unsigned attempts = unsupported ? 1 : 3;
+        for (unsigned attempt = 0; attempt < attempts; ++attempt)
+        {
+            ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+            ASSERT_EQ(tx.data[0], 7U);
+            if (unsupported)
+            {
+                const uint8_t unknown[] = {0x08};
+                buildSimpleResponseFrame(reply, 0x123456, 0x654321, IoHomeCommand::ErrorResponse, unknown, 1);
+                ASSERT_TRUE(queueControllerResponse(c, reply));
+            }
+            else
+            {
+                for (unsigned step = 0; step < 20; ++step)
+                {
+                    ioHomeTestAdvanceMillis(1000);
+                    c.loop();
+                }
+            }
+            ioHomeTestAdvanceMillis(60000);
+        }
+        ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(c.requestPriority(&ch, 7));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    }
+}
+
 TEST(controller_priority_request_interprets_only_correlated_fe05_as_free)
 {
     const uint8_t key[16]={1};

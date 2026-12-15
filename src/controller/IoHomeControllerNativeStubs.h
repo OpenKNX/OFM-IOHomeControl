@@ -477,6 +477,8 @@ public:
   void setHeatingModelForTest(IoHomeAdelis::HeatingModel model){if(model!=mSelectedHeatingModel)invalidateProductContext();mSelectedHeatingModel=model;}
   IoHomeAdelis::HeatingModel mSelectedHeatingModel=IoHomeAdelis::HeatingModel::Unknown;
   bool isMoving()const{return mStatusMoving;}
+  bool testPollAutomationPriority = false;
+  bool automationPriorityPollingEnabled() const { return testPollAutomationPriority; }
   bool windowMainOnly() const {
     const auto *p=getEffectiveProfileDescriptor();
     return mWindowMainOnly&&mPaired&&!mIs1W&&mProtocolIdentity.valid&&mProtocolIdentity.ioAddress==mNodeId&&

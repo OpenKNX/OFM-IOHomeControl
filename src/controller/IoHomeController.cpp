@@ -1545,7 +1545,13 @@ void IoHomeController::init()
 
 void IoHomeController::setModule(IoHomecontrol *iModule)
 {
-    if(mModule!=iModule){clearInboundStatus("module_changed");mOneWayModes.reset();mAutomationLocks.reset();mFavorites.reset();}
+    if (mModule != iModule) {
+        clearInboundStatus("module_changed");
+        mOneWayModes.reset();
+        mAutomationLocks.reset();
+        mFavorites.reset();
+        for (auto &poll : mAutomationPriorityPolls) poll = {};
+    }
     mModule = iModule;
 }
 
@@ -1554,6 +1560,7 @@ void IoHomeController::setOwnNodeId(uint32_t iNodeId)
     if(iNodeId!=mOwnNodeId){clearInboundStatus("local_identity_changed");invalidateImmediateReply();}
     if(mOwnNodeId!=(iNodeId&0x00FFFFFF)) {
         mOneWayModes.reset();mAutomationLocks.reset();mFavorites.reset();
+        for (auto &poll : mAutomationPriorityPolls) poll = {};
         mRfAccessPolicy.off();
         if(mKeyExtractArmed)stopKeyExtraction();
         if(mModule)for(uint8_t i=0;i<IOHC_ChannelCount;++i)
@@ -1647,7 +1654,14 @@ void IoHomeController::printVerificationEvidence() const
 
 void IoHomeController::setSystemKey(const uint8_t *iKey)
 {
-    if(std::memcmp(mSystemKey,iKey,16)){mOneWayModes.reset();mAutomationLocks.reset();mFavorites.reset();mRfAccessPolicy.off();if(mKeyExtractArmed)stopKeyExtraction();}
+    if (std::memcmp(mSystemKey, iKey, 16)) {
+        mOneWayModes.reset();
+        mAutomationLocks.reset();
+        mFavorites.reset();
+        for (auto &poll : mAutomationPriorityPolls) poll = {};
+        mRfAccessPolicy.off();
+        if (mKeyExtractArmed) stopKeyExtraction();
+    }
     memcpy(mSystemKey, iKey, 16);
 }
 
@@ -3379,10 +3393,16 @@ void IoHomeController::serviceObjectRead()
 
 bool IoHomeController::requestPriority(IoHomecontrolChannel *channel,uint8_t priority)
 {
+    return enqueuePriority(channel, priority, false);
+}
+
+bool IoHomeController::enqueuePriority(IoHomecontrolChannel *channel, uint8_t priority, bool automationPoll)
+{
     if(!mModule||!mModule->managementRequestsAllowed()||!idleForManagedOperation()||!channel||!channel->productContextRevision()||!channel->isPaired()||channel->is1W()||priority>7)return false;
     IoHomeQueueEntry entry{};entry.destNodeId=channel->getNodeId();entry.encKey=channel->getEncryptionKey();
     entry.productContextRevision=channel->productContextRevision();entry.managementRead=true;std::memcpy(entry.managementKey,channel->getEncryptionKey(),16);
     entry.command=IoHomeCommand::PriorityLevelRequest;entry.param=priority;entry.sourceChannelIndex=channelIndexFor(channel);
+    entry.automationPriorityPoll = automationPoll;
     entry.maxAttempts=1;entry.background=true;entry.active=true;return queuePush(entry);
 }
 
@@ -3689,6 +3709,69 @@ const IoHomeController::SensorInformationSample *IoHomeController::sensorInforma
     if(channel>=16)return &empty;
     const auto &s=mSensorInformationSamples[channel];
     return s.valid&&sampleIdentityMatches(channel,s.node,s.key,s.contextRevision)?&s:&empty;
+}
+
+void IoHomeController::serviceAutomationPriorityPoll()
+{
+    if (!mModule || !idleForManagedOperation() || backgroundPollPauseRemaining()) return;
+    using Phase = AutomationPriorityPoll::Phase;
+    const uint32_t now = millis();
+    for (uint8_t index = 0; index < 16; ++index)
+    {
+        auto *channel = mModule->getChannel(index);
+        auto &poll = mAutomationPriorityPolls[index];
+        const auto *profile = channel ? channel->getEffectiveProfileDescriptor() : nullptr;
+        if (!channel || !channel->automationPriorityPollingEnabled() || !channel->isPaired() ||
+            channel->is1W() || !channel->allowsActuatorControls() || !profile ||
+            !ioHomeIsPositionSemantic(ioHomeParameterSemantic(profile, 0)))
+        {
+            poll = {};
+            continue;
+        }
+        if (!sampleIdentityMatches(index, poll.node, poll.key, poll.revision))
+        {
+            poll = {};
+            poll.node = channel->getNodeId();
+            poll.revision = channel->productContextRevision();
+            std::memcpy(poll.key, channel->getEncryptionKey(), sizeof(poll.key));
+        }
+        const uint32_t age = now - poll.sinceMs;
+        const bool due = poll.phase == Phase::Initial ||
+            (poll.phase == Phase::Retry && age >= 60000U) ||
+            (poll.phase == Phase::Locked && age >= 3600000U);
+        if (due && !channel->isMoving() && enqueuePriority(channel, 7, true))
+        {
+            poll.phase = Phase::Waiting;
+            return;
+        }
+    }
+}
+
+void IoHomeController::finishAutomationPriorityPoll(const IoHomeQueueEntry &entry, IoHomeCommandExchangeResult result)
+{
+    if (!entry.automationPriorityPoll || entry.sourceChannelIndex >= 16) return;
+    using Phase = AutomationPriorityPoll::Phase;
+    auto &poll = mAutomationPriorityPolls[entry.sourceChannelIndex];
+    if (poll.phase != Phase::Waiting || !managementIdentityMatches(entry)) return;
+    poll.sinceMs = millis();
+    if (result == IoHomeCommandExchangeResult::Completed)
+    {
+        const auto *sample = prioritySample(entry.sourceChannelIndex, 7);
+        poll.phase = sample->valid && sample->state.lock == IoHomePriorityLock::Locked ? Phase::Locked : Phase::Done;
+        poll.misses = 0;
+    }
+    else if (result == IoHomeCommandExchangeResult::ExplicitlyRejected && entry.hadPeerResponse &&
+             mRxFrame.commandId == IoHomeCommand::ErrorResponse && mRxFrame.dataLen == 1 && mRxFrame.data[0] == 0x08)
+        poll.phase = Phase::Done;
+    else
+    {
+        if (result == IoHomeCommandExchangeResult::Unknown ||
+            result == IoHomeCommandExchangeResult::AuthenticatedUnconfirmed ||
+            result == IoHomeCommandExchangeResult::SessionExhausted ||
+            result == IoHomeCommandExchangeResult::ExplicitlyRejected)
+            ++poll.misses;
+        poll.phase = poll.misses >= 3 ? Phase::Done : Phase::Retry;
+    }
 }
 
 void IoHomeController::servicePriorityRefresh()
@@ -5464,6 +5547,7 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
     finishHeating(iEntry,iResult);
     finishAtlanticRegisterRead(iEntry,iResult);
     finishLimitation(iEntry,iResult);
+    finishAutomationPriorityPoll(iEntry, iResult);
     finishFavorite(iEntry,iResult);
     if(iEntry.batteryDiagnostic) {
         const auto state=iResult==IoHomeCommandExchangeResult::Completed?IoHomeBatteryDiagnostic::State::Complete:
@@ -9214,6 +9298,7 @@ void IoHomeController::processIdle()
         return;
 
     servicePriorityRefresh();
+    serviceAutomationPriorityPoll();
     serviceSensorMonitors();
 
     if (!queueEmpty())
@@ -13546,6 +13631,10 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
             static_cast<IoHomeLimitationType>(iEntry.param),0,resolveLowPower2W(iEntry.destNodeId)))return false;
         break;
     case IoHomeCommand::PriorityLevelRequest:
+        if (iEntry.automationPriorityPoll) {
+            auto *channel = channelForQueueEntry(iEntry);
+            if (!channel || !channel->automationPriorityPollingEnabled() || channel->isMoving()) return false;
+        }
         if(iEntry.param>7)return false;
         mTxFrame.data[0]=iEntry.param;mTxFrame.dataLen=1;mTxFrame.hasHmac=false;break;
     case IoHomeCommand::SensorStatusRequest:
@@ -14306,7 +14395,7 @@ void IoHomeController::dispatchRxFrame()
                 if(!mCurrentCmd.active||mCurrentCmd.command!=IoHomeCommand::PriorityLevelRequest||mCurrentCmd.destNodeId!=lSrcNode||lDestNode!=mOwnNodeId)break;
                 const uint8_t c=channelIndexFor(lCh);IoHomePriorityState state;
                 if(c<16&&managementIdentityMatches(mCurrentCmd)&&ioHomeDecodePriority(mRxFrame.data,mRxFrame.dataLen,mCurrentCmd.param,state)) {
-                    auto &sample=mPrioritySamples[c][state.priority];sample={true,state.refreshEnabled,lSrcNode,static_cast<uint32_t>(millis()),state};
+                    auto &sample=mPrioritySamples[c][state.priority];sample={true,state.refreshEnabled&&!mCurrentCmd.automationPriorityPoll,lSrcNode,static_cast<uint32_t>(millis()),state};
                     sample.contextRevision=mCurrentCmd.productContextRevision;std::memcpy(sample.key,mCurrentCmd.managementKey,16);
                 }
                 break;

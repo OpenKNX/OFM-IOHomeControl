@@ -3240,6 +3240,16 @@ void IoHomecontrolChannel::processAutomaticPosition(GroupObject &ko) {
     (void)ko;
 #endif
 }
+bool IoHomecontrolChannel::automationPriorityPollingEnabled()
+{
+#ifdef ParamAUT_cPollPriority
+    return knx.configured() && ParamAUT_cEnabled && ParamAUT_cPollPriority &&
+        ParamIOHC_cActive && !ParamIOHC_cSuspend && isOperational();
+#else
+    return false;
+#endif
+}
+
 void IoHomecontrolChannel::updateAutomationLock() {
 #ifdef ParamAUT_cEnabled
     const auto state=mController.automationLock(_channelIndex);

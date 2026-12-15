@@ -186,6 +186,7 @@ struct IoHomeQueueEntry
   bool limitationEntryRead=false;
   uint32_t keyPrimitiveToken;
   uint32_t limitationToken;
+  bool automationPriorityPoll;
   uint32_t rcmToken;
   uint8_t objectReadData[9];
   uint8_t objectReadLength;
@@ -1643,6 +1644,16 @@ private:
   SensorInformationSample mSensorInformationSamples[16]{};
   SensorSample mSensorSamples[16]{};
   void servicePriorityRefresh();
+  bool enqueuePriority(IoHomecontrolChannel *channel, uint8_t priority, bool automationPoll);
+  void serviceAutomationPriorityPoll();
+  void finishAutomationPriorityPoll(const IoHomeQueueEntry &entry, IoHomeCommandExchangeResult result);
+  struct AutomationPriorityPoll {
+    enum class Phase : uint8_t { Initial, Waiting, Retry, Locked, Done };
+    uint32_t node = 0, revision = 0, sinceMs = 0;
+    uint8_t key[16]{}, misses = 0;
+    Phase phase = Phase::Initial;
+  };
+  AutomationPriorityPoll mAutomationPriorityPolls[16]{};
   void serviceSensorMonitors();
   SensorMonitor mSensorMonitors[16]{};
   uint8_t mNextSensorMonitor=0;

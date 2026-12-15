@@ -60,6 +60,7 @@ public:
   void updateLimitationStatus();
   void updateManualMode();
   void updateAutomationLock();
+  bool automationPriorityPollingEnabled();
   void processAutomaticPosition(GroupObject &ko);
   bool favoriteStoreQualified()const;
   void processFavoriteInput(uint8_t index,GroupObject &ko);
