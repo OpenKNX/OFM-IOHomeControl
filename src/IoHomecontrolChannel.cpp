@@ -3377,7 +3377,23 @@ void IoHomecontrolChannel::updateOneWayEstimate() {
 #endif
 }
 
+bool IoHomecontrolChannel::favoriteSuneaQualified() const
+{
+#ifdef ParamFAV_cSunea
+    const auto *profile = getEffectiveProfileDescriptor();
+    const auto &id = mProtocolIdentity;
+    return ParamFAV_cQualified && ParamFAV_cSunea && ParamIOHC_cActive && !ParamIOHC_cSuspend && !mLocked &&
+        mPaired && !mIs1W && allowsActuatorControls() && id.valid && id.ioAddress == mNodeId &&
+        id.nodeClass == IoHomeNodeClass::Actuator && id.manufacturerId == uint8_t(IoHomeManufacturer::Somfy) &&
+        id.profile == 3 && id.subProfile == 0 && id.powerSaveMode == IoHomePowerMode::AlwaysAlive && !effectiveLowPower2W() &&
+        profile && profile->profile == 3 && profile->subProfile == 0 && ioHomeIsPositionSemantic(profile->mp);
+#else
+    return false;
+#endif
+}
+
 bool IoHomecontrolChannel::favoriteStoreQualified()const {
+    if (favoriteSuneaQualified()) return true;
 #ifdef ParamFAV_cQualified
     const auto *profile=getEffectiveProfileDescriptor();
     return ParamFAV_cQualified&&mPaired&&!mIs1W&&allowsActuatorControls()&&mProtocolIdentity.valid&&

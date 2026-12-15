@@ -606,6 +606,8 @@ public:
   bool mProgGuard=false;
   bool guardedOneWayEnrollment()const{return mProgGuard;}
   bool mFavoriteQualified=false;
+  bool testFavoriteSunea=false;
+  bool favoriteSuneaQualified() const { return testFavoriteSunea && favoriteStoreQualified(); }
   bool favoriteStoreQualified()const{return mFavoriteQualified&&mPaired&&!mIs1W;}
   bool mLeftExecuteUnanswered=false;
   uint32_t mEstimatedStopTicket=0;

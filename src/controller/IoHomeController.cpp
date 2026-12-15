@@ -4100,7 +4100,8 @@ const IoHomeFavorite::State &IoHomeController::favoriteState(uint8_t c)const {
     static const IoHomeFavorite::State empty{};
     if(c>=16||!mFavorites||!mModule)return empty;
     const auto &s=mFavorites[c];const auto *ch=mModule->getChannel(c);
-    return ch&&ch->favoriteStoreQualified()&&sampleIdentityMatches(c,s.node,s.key,s.revision)?s:empty;
+    return ch&&ch->favoriteStoreQualified()&&(!s.allowEmpty||ch->favoriteSuneaQualified())&&
+        sampleIdentityMatches(c,s.node,s.key,s.revision)?s:empty;
 }
 bool IoHomeController::favoriteContext(const IoHomeQueueEntry &e)const {
     if(!IoHomeFavorite::command(e.command))return false;
@@ -4116,24 +4117,40 @@ bool IoHomeController::enqueueFavorite(uint8_t c,bool store,uint8_t percent) {
     if(!queuePush(e))return false;
     s.ticket=mNextObservationGeneration;s.status=store?IoHomeFavorite::Status::StoreQueued:IoHomeFavorite::Status::ReadQueued;return true;
 }
-bool IoHomeController::requestFavorite(IoHomecontrolChannel *ch,bool store,uint8_t percent) {
+bool IoHomeController::requestFavorite(IoHomecontrolChannel *ch,bool store,uint8_t percent,bool clear) {
     const uint8_t c=channelIndexFor(ch);
     if(!ch||c>=16||percent>100||!mModule||!mModule->managementRequestsAllowed()||!idleForManagedOperation()||!ch->favoriteStoreQualified())return false;
+    if (clear && (!store || !ch->favoriteSuneaQualified())) return false;
+    if (favoriteState(c).status == IoHomeFavorite::Status::ReadNeeded) return false;
     if(!mFavorites)mFavorites.reset(new(std::nothrow) IoHomeFavorite::State[16]{});
     if(!mFavorites)return false;
-    auto &s=mFavorites[c];s={};s.node=ch->getNodeId();s.revision=ch->productContextRevision();s.writing=store;s.requested=uint16_t(percent)*512;std::memcpy(s.key,ch->getEncryptionKey(),16);
+    auto &s=mFavorites[c];s={};s.node=ch->getNodeId();s.revision=ch->productContextRevision();s.writing=store;s.requested=clear?IoHomeFavorite::Empty:uint16_t(percent)*512;std::memcpy(s.key,ch->getEncryptionKey(),16);
+    s.allowEmpty = ch->favoriteSuneaQualified();
+    s.clearing = clear;
     if(enqueueFavorite(c,store,percent))return true;
     s.status=IoHomeFavorite::Status::Failed;return false;
 }
 void IoHomeController::finishFavorite(const IoHomeQueueEntry &e,IoHomeCommandExchangeResult result) {
     if(!favoriteContext(e))return;auto &s=mFavorites[e.sourceChannelIndex];s.valid=false;
     uint16_t raw=0;
-    if(result!=IoHomeCommandExchangeResult::Completed||!IoHomeFavorite::decode(mRxFrame,raw)) {
+    if(result!=IoHomeCommandExchangeResult::Completed||!IoHomeFavorite::decode(mRxFrame,raw,s.allowEmpty)) {
         s.status=result==IoHomeCommandExchangeResult::ExplicitlyRejected?IoHomeFavorite::Status::Rejected:IoHomeFavorite::Status::Failed;return;
     }
-    if(e.command==IoHomeCommand::SetStoredPosition){s.status=IoHomeFavorite::Status::ReadNeeded;return;}
-    s.observed=raw;const bool authenticated=mSawChallenge&&mAuthResponseSent;
-    s.valid=authenticated&&(!s.writing||uint16_t((raw+256)/512)==uint16_t(s.requested/512));
+    const bool authenticated = mSawChallenge && mAuthResponseSent;
+    if (e.command == IoHomeCommand::SetStoredPosition) {
+        if (s.clearing && (!authenticated || raw != IoHomeFavorite::Empty))
+            s.status = authenticated ? IoHomeFavorite::Status::Rejected : IoHomeFavorite::Status::ObservedUnauthenticated;
+        else
+            s.status = IoHomeFavorite::Status::ReadNeeded;
+        return;
+    }
+    s.observed = raw;
+    if (raw == IoHomeFavorite::Empty) {
+        s.status = !authenticated ? IoHomeFavorite::Status::ObservedUnauthenticated :
+            (!s.writing || s.clearing) ? IoHomeFavorite::Status::VerifiedEmpty : IoHomeFavorite::Status::Rejected;
+        return;
+    }
+    s.valid=authenticated&&!s.clearing&&(!s.writing||uint16_t((raw+256)/512)==uint16_t(s.requested/512));
     s.status=s.valid?IoHomeFavorite::Status::Verified:authenticated?IoHomeFavorite::Status::Rejected:IoHomeFavorite::Status::ObservedUnauthenticated;
 }
 void IoHomeController::serviceFavorites() {
@@ -10279,7 +10296,7 @@ void IoHomeController::processResponse()
         if(expired||mLastResponseFreqIdx!=mCurrentCmd.twoWayTxFreqIdx||(mRxFrame.ctrlByte0&IOHC_CTRL0_MODE_1W)||
            (mRxFrame.commandId==IoHomeCommand::ErrorResponse?mRxFrame.dataLen!=1:
             mRxFrame.commandId==IoHomeCommand::ChallengeRequest?mRxFrame.dataLen!=6:
-            !(mRxFrame.ctrlByte0&IOHC_CTRL0_END)||(mRxFrame.ctrlByte0&IOHC_CTRL0_START)||!IoHomeFavorite::decode(mRxFrame,raw))) {
+            !(mRxFrame.ctrlByte0&IOHC_CTRL0_END)||(mRxFrame.ctrlByte0&IOHC_CTRL0_START)||!IoHomeFavorite::decode(mRxFrame,raw,favoriteState(mCurrentCmd.sourceChannelIndex).allowEmpty))) {
             mState=ControllerState::WaitResponse;return;
         }
     }
@@ -13230,7 +13247,11 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
     mTxFrame.setLowPower(resolveLowPower2W(iEntry.destNodeId));
     if(IoHomeFavorite::command(iEntry.command)) {
         auto *ch=channelForQueueEntry(iEntry);
-        return ch&&ch->favoriteStoreQualified()&&IoHomeFavorite::build(mTxFrame,iEntry.command==IoHomeCommand::SetStoredPosition,iEntry.param,ch->getConfigured2WAcei()==0xE7?0xE7:0x63);
+        if (!ch || !favoriteContext(iEntry)) return false;
+        const bool store = iEntry.command == IoHomeCommand::SetStoredPosition;
+        const bool clear = store && favoriteState(iEntry.sourceChannelIndex).clearing;
+        const uint8_t acei = !clear && ch->getConfigured2WAcei() == 0xE7 ? 0xE7 : 0x63;
+        return IoHomeFavorite::build(mTxFrame, store, iEntry.param, acei, clear);
     }
 
     mTxFrame.commandId = iEntry.command;

@@ -4414,6 +4414,7 @@ void IoHomecontrol::showHelp()
 
     openknx.console.printHelpLine("iohc help", "Show io-homecontrol commands");
     openknx.console.printHelpLine("iohc probe CH status_mp_fp", "Raw read-only KLF MP/FP probe; reply is not interpreted");
+    openknx.console.printHelpLine("iohc favorite clear CH confirm-sunea", "Clear the favourite on an opted-in Somfy Sunea; verify with a separate read");
     openknx.console.printHelpLine("iohc limitation CH min|max|refresh|status|entry40|entry00|entry01", "Read-only MP limits; opt-in ETS; provisional response fields");
     openknx.console.printHelpLine("iohc priority read NODE LEVEL", "Read priority 0..7; bounded expiry refresh; no lock write");
     openknx.console.printHelpLine("iohc product context NODE MODE", "Read defaults min(6)/max(7)/current alias(9); no physical-unit inference");
@@ -4866,6 +4867,16 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         else if (!std::strcmp(probe, "explorer_v4")) selection = Interpretation::ExplorerV4;
         else if (!std::strcmp(probe, "calypso_split_200l")) selection = Interpretation::CalypsoSplit200L;
         logInfoP("status_mp_fp: %s",mController.requestStatusMpFpProbe(mChannels[channel-1],0,selection)?"queued":"busy/identity not permitted");return true;
+    }
+    if (iCmd.rfind("iohc favorite clear ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Favourite clear requires local console"); return true; }
+        unsigned channel = 0;
+        char confirm[16]{}, extra = 0;
+        const bool valid = sscanf(iCmd.c_str(), "iohc favorite clear %u %15s %c", &channel, confirm, &extra) == 2 &&
+            channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-sunea");
+        logInfoP("Sunea favourite clear: %s", valid && mController.requestFavorite(mChannels[channel-1], true, 0, true)
+            ? "queued; awaiting authenticated readback" : "blocked; usage: iohc favorite clear CHANNEL confirm-sunea");
+        return true;
     }
     if(iCmd.rfind("iohc limitation ",0)==0) {
         unsigned channel=0;char action[16]{};char extra=0;

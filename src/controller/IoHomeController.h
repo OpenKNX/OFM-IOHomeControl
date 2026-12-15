@@ -1285,7 +1285,7 @@ public:
   const IoHomeCollisionEvidence &collisionFirst() const {return mCollisionFirst;}
   bool twoWayIdentityCollision() const { return mIdentityCollisionNode == mOwnNodeId && mOwnNodeId != 0; }
 
-  bool requestFavorite(IoHomecontrolChannel *channel,bool store,uint8_t percent=0);
+  bool requestFavorite(IoHomecontrolChannel *channel,bool store,uint8_t percent=0,bool clear=false);
   const IoHomeFavorite::State &favoriteState(uint8_t channel)const;
   bool enqueueFavorite(uint8_t channel,bool store,uint8_t percent);
   bool favoriteContext(const IoHomeQueueEntry &entry)const;

@@ -26780,6 +26780,65 @@ TEST(controller_favorite_store_echo_is_not_readback_and_read_requires_authentica
         ch.invalidateProductContext();ASSERT_TRUE(!c.favoriteState(0).valid);
     }
 }
+TEST(controller_sunea_favorite_clear_requires_qualification_and_separate_authenticated_readback)
+{
+    using Status = IoHomeFavorite::Status;
+    for (unsigned variant = 0; variant < 5; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        const uint8_t key[16] = {1}, nonce[6] = {1,2,3,4,5,6};
+        initPaired2WControllerForTest(c, m, ch, 0xC0FFEE, 0x30E1F2, key);
+        ch.mFavoriteQualified = true;
+        ASSERT_TRUE(!c.requestFavorite(&ch, true, 0, true));
+        ch.testFavoriteSunea = true;
+        ASSERT_TRUE(c.requestFavorite(&ch, true, 0, true));
+        IoHomeFrame tx, reply, original;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(originalCaptureDecode("somfy_awning_exchange_clear_favorite_position_sx1262", 0, original));
+        ASSERT_EQ(tx.commandId, original.commandId);
+        ASSERT_MEM_EQ(tx.data, original.data, original.dataLen);
+        if (variant != 1)
+        {
+            buildPairChallengeRequestFrame(reply, 0xC0FFEE, 0x30E1F2, nonce);
+            ASSERT_TRUE(queueControllerResponse(c, reply));
+        }
+        ASSERT_TRUE(originalCaptureDecode("somfy_awning_exchange_clear_favorite_position_sx1262", 1, reply));
+        ASSERT_TRUE(queueControllerResponse(c, reply));
+        ASSERT_TRUE(!c.favoriteState(0).valid);
+        if (variant == 1)
+        {
+            ASSERT_EQ(c.favoriteState(0).status, Status::ObservedUnauthenticated);
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            continue;
+        }
+        ASSERT_EQ(c.favoriteState(0).status, Status::ReadNeeded);
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_EQ(tx.commandId, IoHomeCommand::Private2);
+        if (variant != 2)
+        {
+            buildPairChallengeRequestFrame(reply, 0xC0FFEE, 0x30E1F2, nonce);
+            ASSERT_TRUE(queueControllerResponse(c, reply));
+        }
+        ASSERT_TRUE(originalCaptureDecode("somfy_awning_probe_private2_short_favorite_after_clear_sx1262", 1, reply));
+        if (variant == 3) { reply.data[1] = 0x48; reply.data[2] = 0; }
+        if (variant == 4) ch.invalidateProductContext();
+        ASSERT_TRUE(queueControllerResponse(c, reply));
+        ASSERT_TRUE(!c.favoriteState(0).valid);
+        const Status expected[] = {Status::VerifiedEmpty, Status::ObservedUnauthenticated,
+                                   Status::ObservedUnauthenticated, Status::Rejected, Status::Unknown};
+        ASSERT_EQ(c.favoriteState(0).status, expected[variant]);
+        ASSERT_TRUE(!ch.testHasPositionFeedback());
+        if (variant != 0) continue;
+
+        ASSERT_TRUE(c.requestFavorite(&ch, true, 36));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(originalCaptureDecode("somfy_awning_exchange_restore_favorite_position_sx1262", 0, original));
+        ASSERT_MEM_EQ(tx.data, original.data, original.dataLen);
+    }
+}
+
 TEST(protocol_favorite_codec_bounds_and_result_state) {
     IoHomeFrame f;f.init();ASSERT_TRUE(!IoHomeFavorite::build(f,true,101,0x63));
     for(uint8_t p:{0,50,100}){ASSERT_TRUE(IoHomeFavorite::build(f,true,p,0x63));ASSERT_EQ((uint16_t(f.data[4])<<8)|f.data[5],uint16_t(p)*512);}

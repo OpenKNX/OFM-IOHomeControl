@@ -63,6 +63,7 @@ public:
   bool automationPriorityPollingEnabled();
   void processAutomaticPosition(GroupObject &ko);
   bool favoriteStoreQualified()const;
+  bool favoriteSuneaQualified() const;
   void processFavoriteInput(uint8_t index,GroupObject &ko);
   void updateFavoriteFeedback();
   uint32_t mFavoritePublishedTicket=0;
