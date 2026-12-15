@@ -7,7 +7,7 @@
 
 // The pure build() codec remains read-only. Typed action stages are admitted only by the bound controller job.
 namespace IoHomeAtlanticRead {
-enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio};
+enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio,Symphonik};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
 enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock,MalicioAbsence,MalicioCancelAbsence,MalicioAbsenceStatus,AdelisMixedRun,AdelisMixedStop};
@@ -111,6 +111,22 @@ inline bool guelmaReadable(uint16_t reg) {
 inline bool calypsoSplitReadable(uint16_t reg) {
     return reg == 0x02 || reg == 0x03 || reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
 }
+struct RoomSensors {
+    uint16_t lightRaw, humidityTenths;
+    int16_t temperatureTenths;
+};
+inline bool symphonikRoomSensors(const Sample &sample, RoomSensors &out)
+{
+    if (sample.reg != 0x0140 || sample.result != Result::Value || sample.length != 7) return false;
+    const auto *data = sample.data;
+    const uint16_t light = uint16_t(data[2]) << 8U | data[1];
+    const uint16_t humidity = uint16_t(data[4]) << 8U | data[3];
+    const int16_t temperature = int16_t(uint16_t(data[6]) << 8U | data[5]);
+    if ((light == 0 && humidity == 1000 && temperature == 0) || humidity > 1000 ||
+        temperature < -400 || temperature > 800) return false;
+    out = {light, humidity, temperature};
+    return true;
+}
 struct Value {bool known=false,candidate=false;int64_t scaled=0;const char *unit="raw";};
 inline bool publishable(const Value &reading,const State &job) {
     return reading.known&&!reading.candidate&&!job.crossRead&&job.action==Action::Read;
@@ -155,6 +171,8 @@ inline Value decode(Model model,const Sample &s) {
             if(raw<=10000)return {true,true,raw,"brightness_raw_candidate"};
         }
     }
+    if (model == Model::Symphonik && s.reg == 0x013F && s.length == 2 && s.data[0] <= 1 && s.data[1] == 0)
+        return {true, true, s.data[0], "occupancy_candidate"};
     if (model == Model::Malicio) {
         if (s.reg == 0x0048 && s.length == 1 && s.data[0] >= 1 && s.data[0] <= 3)
             return {true, true, s.data[0], "manual_showers"};

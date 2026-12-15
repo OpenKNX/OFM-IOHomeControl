@@ -2479,6 +2479,9 @@ bool IoHomeController::startAtlanticRegisterJob(IoHomecontrolChannel *channel, u
         (family != 0 || count != 1 || !IoHomeAtlanticRead::calypsoSplitReadable(first)))
         return false;
     if(model==IoHomeAtlanticRead::Model::HeaterWithLight&&family!=1)return false;
+    if (model == IoHomeAtlanticRead::Model::Symphonik &&
+        (family != 1 || count != 1 || (first != 0x3F && first != 0x40) ||
+         !IoHomeAdelis::identity(id, channel->getNodeId()))) return false;
     std::unique_ptr<IoHomeAtlanticRead::State> state(new(std::nothrow) IoHomeAtlanticRead::State());
     if(!state)return false;
     if(model==IoHomeAtlanticRead::Model::Calypso&&mRegisterRead&&mRegisterRead->model==model&&mRegisterReadPeer==channel->getNodeId()&&
@@ -2826,6 +2829,13 @@ void IoHomeController::printAtlanticRegisterRead() const
     }
     for(uint8_t i=0;i<mRegisterRead->count;++i) {
         const auto &sample=mRegisterRead->samples[i];const auto value=IoHomeAtlanticRead::decode(mRegisterRead->model,sample);
+        if (mRegisterRead->model == IoHomeAtlanticRead::Model::Symphonik) {
+            IoHomeAtlanticRead::RoomSensors sensors{};
+            if (IoHomeAtlanticRead::symphonikRoomSensors(sample, sensors)) {
+                logInfoP("Symphonik room sensors candidate light_raw=%u humidity_tenths=%u temperature_tenths=%d",
+                         sensors.lightRaw, sensors.humidityTenths, sensors.temperatureTenths);
+            }
+        }
         IoHomeAtlanticRead::ShowerCountRange range{};
         if (IoHomeAtlanticRead::showerCountRange(mRegisterRead->model, sample, range)) {
             logInfoP("Atlantic shower count range min=%u max=%u read_only=1", unsigned(range.minimum), unsigned(range.maximum));

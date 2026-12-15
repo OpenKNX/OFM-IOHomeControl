@@ -26106,6 +26106,32 @@ TEST(controller_malicio_target_checks_fresh_mode_absence_and_own_shower_range)
     }
 }
 
+TEST(protocol_symphonik_candidates_reject_absent_and_ambiguous_values)
+{
+    using namespace IoHomeAtlanticRead;
+    Sample sample;
+    const uint8_t room[] = {0x0C,0x60,1,0x40,0,0x0A,0,0x79,1,0xDD,0};
+    ASSERT_TRUE(reply(0x0140, room, sizeof(room), sample));
+    RoomSensors sensors{};
+    ASSERT_TRUE(symphonikRoomSensors(sample, sensors));
+    ASSERT_EQ(sensors.lightRaw, 10U);
+    ASSERT_EQ(sensors.humidityTenths, 377U);
+    ASSERT_EQ(sensors.temperatureTenths, 221);
+    --sample.length;
+    ASSERT_TRUE(!symphonikRoomSensors(sample, sensors));
+    const uint8_t absent[] = {0x0C,0x60,1,0x40,0,0,0,0xE8,3,0,0};
+    ASSERT_TRUE(reply(0x0140, absent, sizeof(absent), sample));
+    ASSERT_TRUE(!symphonikRoomSensors(sample, sensors));
+    const uint8_t occupancy[] = {0x0C,0x60,1,0x3F,1,0};
+    ASSERT_TRUE(reply(0x013F, occupancy, sizeof(occupancy), sample));
+    ASSERT_TRUE(decode(Model::Symphonik, sample).candidate);
+    ASSERT_TRUE(!publishable(decode(Model::Symphonik, sample), State{}));
+    ASSERT_TRUE(!decode(Model::Raw, sample).known);
+    sample.data[0] = 0;
+    sample.data[1] = 1;
+    ASSERT_TRUE(!decode(Model::Symphonik, sample).known);
+}
+
 TEST(controller_adelis_mixed_shortens_only_the_qualified_active_run)
 {
     using namespace IoHomeAtlanticRead;

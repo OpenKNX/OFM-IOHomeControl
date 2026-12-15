@@ -4850,7 +4850,7 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         const int fields=sscanf(args.c_str(),"read %u %15s %15s %u %15s %c",&channel,familyText,indexText,&count,modelText,&extra);
         const bool valid=(fields==4||fields==5)&&channel>=1&&channel<=mNumChannels&&count>=1&&count<=16&&
             parseHex24(familyText,family)&&family<=1&&parseHex24(indexText,index)&&index<=255&&
-            (fields==4||!std::strcmp(modelText,"calypso")||!std::strcmp(modelText,"calypso_split")||!std::strcmp(modelText,"heater_with_light")||!std::strcmp(modelText,"adelis_mixed")||!std::strcmp(modelText,"tahual")||!std::strcmp(modelText,"guelma")||!std::strcmp(modelText,"malicio"));
+            (fields==4||!std::strcmp(modelText,"calypso")||!std::strcmp(modelText,"calypso_split")||!std::strcmp(modelText,"heater_with_light")||!std::strcmp(modelText,"adelis_mixed")||!std::strcmp(modelText,"tahual")||!std::strcmp(modelText,"guelma")||!std::strcmp(modelText,"malicio")||!std::strcmp(modelText,"symphonik"));
         using Model = IoHomeAtlanticRead::Model;
         Model model = Model::Raw;
         if (fields == 5) {
@@ -4859,10 +4859,11 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
             else if (!std::strcmp(modelText, "tahual")) model = Model::Tahual;
             else if (!std::strcmp(modelText, "guelma")) model = Model::Guelma;
             else if (!std::strcmp(modelText, "malicio")) model = Model::Malicio;
+            else if (!std::strcmp(modelText, "symphonik")) model = Model::Symphonik;
             else if (!std::strcmp(modelText, "calypso")) model = Model::Calypso;
             else if (!std::strcmp(modelText, "calypso_split")) model = Model::CalypsoSplit;
         }
-        logInfoP("Atlantic register read=%s; CHANNEL HEX_FAMILY HEX_INDEX COUNT [calypso|calypso_split|heater_with_light|adelis_mixed|tahual|guelma|malicio]; candidate diagnostics only, no writes",
+        logInfoP("Atlantic register read=%s; CHANNEL HEX_FAMILY HEX_INDEX COUNT [calypso|calypso_split|heater_with_light|adelis_mixed|tahual|guelma|malicio|symphonik]; candidate diagnostics only, no writes",
             valid&&mController.startAtlanticRegisterRead(mChannels[channel-1],family,index,count,model)?"started":"blocked");return true;
     }
     if(iCmd.rfind("iohc heating ",0)==0){
