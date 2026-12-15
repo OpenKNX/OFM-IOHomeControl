@@ -58,6 +58,16 @@ bool IoHomeController::startMalicioTarget(IoHomecontrolChannel *channel, uint8_t
     for (uint8_t i = 0; i < job.count; ++i) job.samples[i].reg = registers[i];
     return true;
 }
+bool IoHomeController::startMalicioClock(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &time)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!IoHomeMalicioClock::valid(time) || !startAtlanticRegisterRead(channel, 0, 0x0F, 1, Model::Malicio)) return false;
+    auto &job = *mRegisterRead;
+    job.action = Action::MalicioClock;
+    job.clock = time;
+    job.writeIndex = 1;
+    return true;
+}
 bool IoHomeController::decodeAtlanticJobReply(const IoHomeQueueEntry &entry,IoHomeAtlanticRead::Sample &out)const {
     if(!mRegisterRead)return false;const auto &s=*mRegisterRead;const uint16_t reg=s.samples[s.completed].reg;
     if(entry.command==IoHomeCommand::Private||entry.command==IoHomeCommand::Execute){
@@ -65,6 +75,17 @@ bool IoHomeController::decodeAtlanticJobReply(const IoHomeQueueEntry &entry,IoHo
         out={};out.reg=reg;out.result=IoHomeAtlanticRead::Result::Value;out.length=mRxFrame.dataLen;std::memcpy(out.data,mRxFrame.data,out.length);return true;
     }
     if(s.completed==s.writeIndex){
+        if (s.action == IoHomeAtlanticRead::Action::MalicioClock) {
+            if (mRxFrame.commandId != IoHomeCommand::WritePrivateResponse ||
+                IoHomeMalicioClock::ack(mRxFrame.data, mRxFrame.dataLen, entry.heatingData) == IoHomeMalicioClock::Ack::None)
+                return false;
+            out = {};
+            out.reg = reg;
+            out.length = mRxFrame.dataLen - 4;
+            out.result = out.length ? IoHomeAtlanticRead::Result::Value : IoHomeAtlanticRead::Result::Empty;
+            std::memcpy(out.data, mRxFrame.data + 4, out.length);
+            return true;
+        }
         if(mRxFrame.commandId!=IoHomeCommand::WritePrivateResponse||mRxFrame.dataLen!=entry.heatingLength||std::memcmp(mRxFrame.data,entry.heatingData,entry.heatingLength))return false;
         out={};out.reg=reg;out.result=IoHomeAtlanticRead::Result::Value;out.length=mRxFrame.dataLen-4;std::memcpy(out.data,mRxFrame.data+4,out.length);return true;
     }

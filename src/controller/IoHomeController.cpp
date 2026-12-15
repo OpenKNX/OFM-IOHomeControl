@@ -2560,8 +2560,14 @@ void IoHomeController::serviceAtlanticRegisterRead()
             const auto &name=job.samples[0];
             if(!IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::Adelis,name.data,name.length)||
                mModule->getChannel(job.channel)->selectedHeatingModel()!=IoHomeAdelis::HeatingModel::Adelis){sample.result=R::Rejected;job.active=false;return;}
-            e.heatingLength=IoHomeAdelis::write(sample.reg,job.desired,e.heatingData);if(!e.heatingLength){job.active=false;return;}
-        } else if(job.action==A::DhwMode)e.heatingLength=IoHomeDhwCodec::modeWrite(job.desired,e.heatingData);
+            uint8_t payload[6]{};
+            e.heatingLength=IoHomeAdelis::write(sample.reg,job.desired,payload);if(!e.heatingLength){job.active=false;return;}
+            std::memcpy(e.heatingData, payload, e.heatingLength);
+        } else if (job.action == A::DhwMode) {
+            uint8_t payload[6]{};
+            e.heatingLength = IoHomeDhwCodec::modeWrite(job.desired, payload);
+            std::memcpy(e.heatingData, payload, e.heatingLength);
+        }
         else if (job.action == A::MalicioTarget) {
             uint8_t count = 0;
             if (uint32_t(now - job.samples[0].receivedMs) >= 30000U ||
@@ -2578,11 +2584,28 @@ void IoHomeController::serviceAtlanticRegisterRead()
             e.heatingLength = sizeof(payload);
             std::memcpy(e.heatingData, payload, sizeof(payload));
         }
+        else if (job.action == A::MalicioClock) {
+#ifndef TEST_NATIVE
+            if (openknx.time.isValid() && !openknx.time.isInaccurate()) {
+                const auto time = openknx.time.getLocalTime();
+                job.clock = {time.year, time.month, time.day, time.hour, time.minute, time.second};
+            } else job.clock = {};
+#endif
+            if (uint32_t(now - mRegisterReadStarted) > 10000U ||
+                !IoHomeMalicioClock::encode(job.clock, 0x0F, e.heatingData)) {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            e.heatingLength = sizeof(e.heatingData);
+        }
         else if(job.action==A::DhwTarget){
             const auto &volume=job.samples[0],&mode=job.samples[1];
             if(volume.length!=2||volume.data[0]!=0||volume.data[1]!=200||mode.length!=1||mode.data[0]<1||mode.data[0]>2){sample.result=R::Rejected;job.active=false;return;}
             e.command=IoHomeCommand::Execute;e.param=0xFF;e.heatingLength=6;
-            if(!IoHomeDhwCodec::executePayload(job.targetRaw,mModule->getChannel(job.channel)->getConfigured2WAcei(),e.heatingData)){job.active=false;return;}
+            uint8_t payload[6]{};
+            if(!IoHomeDhwCodec::executePayload(job.targetRaw,mModule->getChannel(job.channel)->getConfigured2WAcei(),payload)){job.active=false;return;}
+            std::memcpy(e.heatingData, payload, sizeof(payload));
         }
     } else if(sample.reg==0xFFFF){e.command=IoHomeCommand::Private;e.param=3;e.heatingLength=3;e.heatingData[0]=3;e.heatingData[1]=e.heatingData[2]=0;}
     else IoHomeAtlanticRead::build(sample.reg>>8,sample.reg,e.heatingData);
@@ -2648,6 +2671,8 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
 #endif
     if(sample.reg==0x119)recordHeatingModelName(channelForQueueEntry(e),sample.data,sample.length,sample.receivedMs);
     using A=IoHomeAtlanticRead::Action;auto &job=*mRegisterRead;
+    if (job.action == A::MalicioClock && job.completed == job.writeIndex)
+        job.clockAck = IoHomeMalicioClock::ack(mRxFrame.data, mRxFrame.dataLen, e.heatingData);
     if(job.model==IoHomeAtlanticRead::Model::Calypso&&sample.reg==6&&sample.length==1)job.dhw.observeMode(sample.data[0]);
     if(job.model==IoHomeAtlanticRead::Model::Calypso&&sample.reg==4){uint32_t wh=0;if(IoHomeDhwCodec::energyWh(sample.data,sample.length,wh))job.dhw.observeEnergy(wh);}
     if(job.action==A::AdelisWrite&&job.completed==2){job.readbackVerified=sample.length==1&&sample.data[0]==job.desired;
@@ -2683,6 +2708,9 @@ void IoHomeController::printAtlanticRegisterRead() const
     if(mRegisterRead->crossRead)logInfoP("Atlantic A/B/A diagnostic=%u (0 insufficient, 1 stable distinct, 2 possible previous-value echo, 3 unstable baseline); equality alone is not proof of unsupported registers; no capability or KNX publication",
         unsigned(IoHomeAtlanticRead::crossReadResult(*mRegisterRead)));
     logInfoP("Atlantic action=%u readback_verified=%u dhw_target_valid=%u requested_raw=%u reported_raw=%u reported_target_differs=%u physical_effect=unknown",unsigned(mRegisterRead->action),mRegisterRead->readbackVerified,mRegisterRead->dhw.visibleTarget(),mRegisterRead->targetRaw,mRegisterRead->dhw.targetRaw,mRegisterRead->targetReadbackDiffers);
+    if (mRegisterRead->action == IoHomeAtlanticRead::Action::MalicioClock)
+        logInfoP("Malicio clock acknowledgement=%u (0 none, 1 register only, 2 matching clock); no clock readback",
+                 unsigned(mRegisterRead->clockAck));
     if(mRegisterRead->model==IoHomeAtlanticRead::Model::AdelisMixed&&
        (uint32_t(millis()-mRegisterReadStarted)>=120000U||mRegisterRead->completed!=2||
         !IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::AdelisMixed,mRegisterRead->samples[0].data,mRegisterRead->samples[0].length))) {
@@ -13889,7 +13917,7 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
     case IoHomeCommand::WritePrivate:
     {
         if(iEntry.registerReadToken) {
-            if(!atlanticRegisterContextMatches(iEntry)||iEntry.heatingLength<4||iEntry.heatingLength>6)return false;
+            if(!atlanticRegisterContextMatches(iEntry)||iEntry.heatingLength<4||iEntry.heatingLength>sizeof(iEntry.heatingData))return false;
             const bool write=mRegisterRead->completed==mRegisterRead->writeIndex;
             if(iEntry.heatingData[0]!=0x0C||iEntry.heatingData[1]!=(write?0x61:0x60))return false;
             std::memcpy(mTxFrame.data,iEntry.heatingData,iEntry.heatingLength);mTxFrame.dataLen=iEntry.heatingLength;mTxFrame.hasHmac=false;mAuthResponseSent=false;break;

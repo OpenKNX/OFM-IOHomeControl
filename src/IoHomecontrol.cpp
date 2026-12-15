@@ -4609,6 +4609,22 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
+    if (iCmd.rfind("iohc malicio clock ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Malicio clock requires local console"); return true; }
+        unsigned channel = 0;
+        char confirm[16]{}, extra = 0;
+        bool queued = false;
+        if (sscanf(iCmd.c_str(), "iohc malicio clock %u %15s %c", &channel, confirm, &extra) == 2 &&
+            channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-malicio") &&
+            openknx.time.isValid() && !openknx.time.isInaccurate()) {
+            const auto time = openknx.time.getLocalTime();
+            queued = mController.startMalicioClock(mChannels[channel-1],
+                {time.year, time.month, time.day, time.hour, time.minute, time.second});
+        }
+        logInfoP("Malicio clock: %s", queued ? "queued for model confirmation" :
+            "blocked; requires valid KNX time and iohc malicio clock CHANNEL confirm-malicio");
+        return true;
+    }
     if (iCmd.rfind("iohc malicio target ", 0) == 0) {
         if (iDebugKo) { logInfoP("Malicio target requires local console"); return true; }
         unsigned channel = 0, target = 0;

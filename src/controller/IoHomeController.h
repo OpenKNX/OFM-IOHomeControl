@@ -172,7 +172,7 @@ struct IoHomeQueueEntry
   uint32_t registerReadToken=0;
   uint32_t sensorSubscriptionToken=0;
   uint32_t heatingToken=0;
-  uint8_t heatingData[6]{};
+  uint8_t heatingData[12]{};
   uint8_t heatingLength=0;
   uint32_t objectReadToken;
   bool ownedStatusPoll=false;
@@ -677,6 +677,7 @@ public:
   bool startAdelisObservationRead(IoHomecontrolChannel *channel);
   bool startDhwMode(IoHomecontrolChannel *channel,uint8_t mode);
   bool startDhwTarget(IoHomecontrolChannel *channel,float celsius);
+  bool startMalicioClock(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &time);
   bool startMalicioTarget(IoHomecontrolChannel *channel, uint8_t celsius);
   bool qualifiedHeatingName(IoHomecontrolChannel *channel,IoHomeAdelis::HeatingModel model)const;
 #ifdef TEST_NATIVE

@@ -25802,6 +25802,59 @@ TEST(controller_malicio_shower_count_range_requires_its_fresh_model_name)
     }
 }
 
+TEST(protocol_malicio_clock_layout_checks_calendar_and_narrow_ack_tolerance)
+{
+    using namespace IoHomeMalicioClock;
+    uint8_t request[12]{};
+    ASSERT_TRUE(encode({2026, 12, 13, 14, 40, 6}, 0x0F, request));
+    IoHomeFrame captured;
+    ASSERT_TRUE(originalCaptureDecode("thermor_malicio_exchange_dated_absence_answers", 9, captured));
+    ASSERT_EQ(captured.dataLen, sizeof(request));
+    ASSERT_MEM_EQ(captured.data, request, sizeof(request));
+    ASSERT_EQ(ack(captured.data, captured.dataLen, request), Ack::MatchingClock);
+    ASSERT_EQ(ack(captured.data, 4, request), Ack::RegisterOnly);
+    ASSERT_EQ(ack(captured.data, 5, request), Ack::None);
+    captured.data[4] += 11;
+    ASSERT_EQ(ack(captured.data, captured.dataLen, request), Ack::None);
+    ASSERT_TRUE(!encode({2026, 2, 29, 0, 0, 0}, 0x0F, request));
+    ASSERT_TRUE(encode({2028, 2, 29, 23, 59, 59}, 0x0F, request));
+    ASSERT_TRUE(!encode({2028, 2, 29, 24, 0, 0}, 0x0F, request));
+}
+
+TEST(controller_malicio_clock_is_name_bound_and_reports_transport_only_ack)
+{
+    using namespace IoHomeMalicioClock;
+    for (unsigned variant = 0; variant < 3; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initTypedAtlantic(c, m, ch, true);
+        ASSERT_TRUE(c.startMalicioClock(&ch, {2026, 12, 13, 14, 40, 6}));
+        IoHomeFrame tx, original;
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_MEM_EQ(tx.data, "\x0C\x60\0\x40", 4);
+        uint8_t name[] = {0x0C,0x60,0,0x40,'M','A','L','I','C','I','O',' '};
+        if (variant == 2) name[4] = 'X';
+        ASSERT_TRUE(completeAtlanticStep(c, name, sizeof(name)));
+        ioHomeTestAdvanceMillis(1001);
+        if (variant == 2) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_EQ(c.atlanticRegisterRead().clockAck, Ack::None);
+            continue;
+        }
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(originalCaptureDecode("thermor_malicio_exchange_dated_absence_answers", 9, original));
+        ASSERT_EQ(tx.dataLen, original.dataLen);
+        ASSERT_MEM_EQ(tx.data, original.data, original.dataLen);
+        ASSERT_TRUE(completeAtlanticStep(c, original.data, variant ? 4 : original.dataLen));
+        ASSERT_EQ(c.atlanticRegisterRead().clockAck, variant ? Ack::RegisterOnly : Ack::MatchingClock);
+        ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+        ASSERT_TRUE(!c.atlanticRegisterRead().active);
+        ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    }
+}
+
 TEST(controller_malicio_target_checks_fresh_mode_absence_and_own_shower_range)
 {
     using namespace IoHomeAtlanticRead;

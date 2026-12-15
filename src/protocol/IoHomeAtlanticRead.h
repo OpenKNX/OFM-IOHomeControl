@@ -2,6 +2,7 @@
 #include <cstdint>
 #include "IoHomeAdelis.h"
 #include "IoHomeDhwCodec.h"
+#include "IoHomeMalicioClock.h"
 #include <cstring>
 
 // The pure build() codec remains read-only. Typed action stages are admitted only by the bound controller job.
@@ -9,8 +10,11 @@ namespace IoHomeAtlanticRead {
 enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
-enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget};
-struct State {bool crossRead=false;Action action=Action::Read;uint8_t writeIndex=0xFF,desired=0,modelSelection=0;uint16_t targetRaw=0;bool readbackVerified=false,targetReadbackDiffers=false;IoHomeDhwCodec::State dhw;bool active=false;uint8_t channel=0xFF,count=0,completed=0;Model model=Model::Raw;uint32_t token=0;Sample samples[16]{};};
+enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock};
+struct State {bool crossRead=false;Action action=Action::Read;uint8_t writeIndex=0xFF,desired=0,modelSelection=0;uint16_t targetRaw=0;bool readbackVerified=false,targetReadbackDiffers=false;IoHomeDhwCodec::State dhw;bool active=false;uint8_t channel=0xFF,count=0,completed=0;Model model=Model::Raw;uint32_t token=0;Sample samples[16]{};
+    IoHomeMalicioClock::CivilTime clock{};
+    IoHomeMalicioClock::Ack clockAck=IoHomeMalicioClock::Ack::None;
+};
 enum class CrossReadResult:uint8_t {Insufficient,StableDistinct,PossiblePreviousValueEcho,UnstableBaseline};
 inline CrossReadResult crossReadResult(const State &job) {
     if(!job.crossRead||job.completed!=3||job.samples[0].reg!=job.samples[2].reg||job.samples[0].reg==job.samples[1].reg)return CrossReadResult::Insufficient;
