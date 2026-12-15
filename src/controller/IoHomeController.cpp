@@ -2604,10 +2604,7 @@ void IoHomeController::serviceAtlanticRegisterRead()
         }
         else if (job.model == IoHomeAtlanticRead::Model::Malicio && sample.reg == 0x0F) {
 #ifndef TEST_NATIVE
-            if (openknx.time.isValid() && !openknx.time.isInaccurate()) {
-                const auto time = openknx.time.getLocalTime();
-                job.clock = {time.year, time.month, time.day, time.hour, time.minute, time.second};
-            } else job.clock = {};
+            job.clock = malicioLocalTime();
 #endif
             if (uint32_t(now - mRegisterReadStarted) > 10000U ||
                 !IoHomeMalicioClock::encode(job.clock, 0x0F, e.heatingData)) {
@@ -2622,10 +2619,7 @@ void IoHomeController::serviceAtlanticRegisterRead()
                 const bool activate = job.action == A::MalicioAbsence;
                 if (activate) {
 #ifndef TEST_NATIVE
-                    if (openknx.time.isValid() && !openknx.time.isInaccurate()) {
-                        const auto time = openknx.time.getLocalTime();
-                        job.clock = {time.year, time.month, time.day, time.hour, time.minute, time.second};
-                    } else job.clock = {};
+                    job.clock = malicioLocalTime();
 #endif
                     if (!IoHomeMalicioClock::validWindow(job.absenceStart, job.absenceEnd, job.clock) ||
                         uint32_t(now - job.samples[0].receivedMs) >= 30000U) {
@@ -8730,6 +8724,7 @@ void IoHomeController::loop()
     serviceAtlanticPolls();
     serviceSolarSensors();
     serviceAtlanticRegisterRead();
+    serviceMalicioClocks();
     serviceBatteryObjects();
     serviceDynamicActuators();
     if (!mRadio.isInitialized())

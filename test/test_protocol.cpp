@@ -26003,6 +26003,54 @@ TEST(controller_malicio_cancel_absence_requires_name_and_flag_readback)
     ASSERT_TRUE(c.atlanticRegisterRead().readbackVerified);
 }
 
+TEST(protocol_malicio_clock_throttles_after_three_misses_and_recovers_on_ack)
+{
+    using namespace IoHomeMalicioClock;
+    uint8_t misses = 0;
+    ASSERT_EQ(nextSyncDelay(Ack::None, misses), 300000U);
+    ASSERT_EQ(nextSyncDelay(Ack::None, misses), 300000U);
+    ASSERT_EQ(nextSyncDelay(Ack::None, misses), 3600000U);
+    ASSERT_EQ(nextSyncDelay(Ack::None, misses), 3600000U);
+    ASSERT_EQ(nextSyncDelay(Ack::RegisterOnly, misses), 3600000U);
+    ASSERT_EQ(misses, 0U);
+    ASSERT_EQ(nextSyncDelay(Ack::None, misses), 300000U);
+}
+
+TEST(controller_malicio_clock_sync_has_no_default_rf_and_disarms_on_identity_change)
+{
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    initTypedAtlantic(c, m, ch, true);
+    IoHomeFrame tx;
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ASSERT_TRUE(c.configureMalicioClockSync(&ch, true));
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    c.testSetMalicioLocalTime({2026, 12, 13, 14, 40, 6});
+    ioHomeTestAdvanceMillis(5001);
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    const uint8_t name[] = {0x0C,0x60,0,0x40,'M','A','L','I','C','I','O',' '};
+    ASSERT_MEM_EQ(tx.data, name, 4);
+    ASSERT_TRUE(completeAtlanticStep(c, name, sizeof(name)));
+    ioHomeTestAdvanceMillis(1001);
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    ASSERT_EQ(tx.dataLen, 12);
+    const uint8_t ack[] = {0x0C,0x61,0,0x0F};
+    ASSERT_TRUE(completeAtlanticStep(c, ack, sizeof(ack)));
+    ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+    c.loop();
+    ioHomeTestAdvanceMillis(3599000);
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ch.invalidateProductContext();
+    ioHomeTestAdvanceMillis(1001);
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    ASSERT_TRUE(c.configureMalicioClockSync(&ch, true));
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    ASSERT_TRUE(c.configureMalicioClockSync(&ch, false));
+    ioHomeTestAdvanceMillis(3600000);
+    ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+}
+
 TEST(controller_malicio_target_checks_fresh_mode_absence_and_own_shower_range)
 {
     using namespace IoHomeAtlanticRead;

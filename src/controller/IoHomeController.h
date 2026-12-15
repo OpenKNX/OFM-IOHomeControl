@@ -683,6 +683,10 @@ public:
                            const IoHomeMalicioClock::CivilTime &end, const IoHomeMalicioClock::CivilTime &now);
   bool cancelMalicioAbsence(IoHomecontrolChannel *channel);
   bool requestMalicioAbsenceStatus(IoHomecontrolChannel *channel);
+  bool configureMalicioClockSync(IoHomecontrolChannel *channel, bool enabled);
+#ifdef TEST_NATIVE
+  void testSetMalicioLocalTime(const IoHomeMalicioClock::CivilTime &time) { mTestMalicioLocalTime = time; }
+#endif
   bool startMalicioClock(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &time);
   bool startMalicioTarget(IoHomecontrolChannel *channel, uint8_t celsius);
   bool qualifiedHeatingName(IoHomecontrolChannel *channel,IoHomeAdelis::HeatingModel model)const;
@@ -1435,6 +1439,17 @@ private:
   std::unique_ptr<HeatingNameProof> mHeatingNames;
   struct AtlanticPoll {uint32_t node=0,gateway=0,revision=0,dueMs=0,token=0;uint8_t key[16]{},systemKey[16]{},channel=0xFF,model=0;uint16_t seconds=0;std::unique_ptr<AtlanticPoll> next;};
   std::unique_ptr<AtlanticPoll> mAtlanticPolls;
+  struct MalicioClockSync {
+    uint32_t node=0, revision=0, gateway=0, dueMs=0, token=0;
+    uint8_t key[16]{}, systemKey[16]{}, misses=0;
+    bool enabled=false;
+  };
+  std::unique_ptr<MalicioClockSync[]> mMalicioClockSync;
+#ifdef TEST_NATIVE
+  IoHomeMalicioClock::CivilTime mTestMalicioLocalTime{};
+#endif
+  IoHomeMalicioClock::CivilTime malicioLocalTime() const;
+  void serviceMalicioClocks();
   void serviceAtlanticPolls();
   bool requestHeatingNameQualification(IoHomecontrolChannel *);
   void recordHeatingModelName(IoHomecontrolChannel *,const uint8_t *,uint8_t,uint32_t);

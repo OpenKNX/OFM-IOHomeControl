@@ -122,4 +122,13 @@ inline Ack ack(const uint8_t *data, size_t length, const uint8_t (&request)[12])
     const auto difference = int64_t(civilSeconds(received)) - int64_t(civilSeconds(sent));
     return difference >= -10 && difference <= 10 ? Ack::MatchingClock : Ack::None;
 }
+
+inline uint32_t nextSyncDelay(Ack proof, uint8_t &misses)
+{
+    constexpr uint32_t hour = 3600000, nextPoll = 300000;
+    if (proof != Ack::None) { misses = 0; return hour; }
+    if (misses < 3) ++misses;
+    return misses >= 3 ? hour : nextPoll;
+}
+
 }

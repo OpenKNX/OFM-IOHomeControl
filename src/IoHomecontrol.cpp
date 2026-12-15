@@ -4668,6 +4668,19 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
             ? "queued for model confirmation and readback" : "blocked; use iohc malicio cancel-absence CHANNEL confirm-malicio");
         return true;
     }
+    if (iCmd.rfind("iohc malicio clock-sync ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Malicio clock sync requires local console"); return true; }
+        unsigned channel = 0;
+        char mode[16]{}, confirm[16]{}, extra = 0;
+        const int fields = sscanf(iCmd.c_str(), "iohc malicio clock-sync %u %15s %15s %c", &channel, mode, confirm, &extra);
+        const bool enable = fields == 3 && !std::strcmp(mode, "on") && !std::strcmp(confirm, "confirm-malicio");
+        const bool disable = fields == 2 && !std::strcmp(mode, "off");
+        const bool success = (enable || disable) && channel >= 1 && channel <= mNumChannels &&
+            mController.configureMalicioClockSync(mChannels[channel-1], enable);
+        logInfoP("Malicio clock sync: %s", success ? (enable ? "enabled until reboot" : "disabled") :
+            "blocked; use iohc malicio clock-sync CHANNEL on confirm-malicio, or CHANNEL off");
+        return true;
+    }
     if (iCmd.rfind("iohc malicio clock ", 0) == 0) {
         if (iDebugKo) { logInfoP("Malicio clock requires local console"); return true; }
         unsigned channel = 0;

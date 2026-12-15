@@ -143,6 +143,76 @@ bool IoHomeController::requestMalicioAbsenceStatus(IoHomecontrolChannel *channel
     job.samples[3].reg = 0x63;
     return true;
 }
+IoHomeMalicioClock::CivilTime IoHomeController::malicioLocalTime() const
+{
+#ifdef TEST_NATIVE
+    return mTestMalicioLocalTime;
+#else
+    if (!openknx.time.isValid() || openknx.time.isInaccurate()) return {};
+    const auto time = openknx.time.getLocalTime();
+    return {time.year, time.month, time.day, time.hour, time.minute, time.second};
+#endif
+}
+
+bool IoHomeController::configureMalicioClockSync(IoHomecontrolChannel *channel, bool enabled)
+{
+    const uint8_t index = channelIndexFor(channel);
+    if (!channel || index >= 16) return false;
+    if (!enabled) {
+        if (mMalicioClockSync) {
+            auto &sync = mMalicioClockSync[index];
+            if (sync.token) cancelAtlanticRegisterRead(sync.token);
+            sync = {};
+        }
+        return true;
+    }
+    if (!channel->isPaired() || channel->is1W() || !channel->productContextRevision() ||
+        !IoHomeDhwCodec::identity(channel->getProtocolIdentity(), channel->getNodeId())) return false;
+    if (!mMalicioClockSync) mMalicioClockSync.reset(new(std::nothrow) MalicioClockSync[16]{});
+    if (!mMalicioClockSync) return false;
+    auto &sync = mMalicioClockSync[index];
+    if (sync.enabled) return sampleIdentityMatches(index, sync.node, sync.key, sync.revision) &&
+        sync.gateway == mOwnNodeId && !std::memcmp(mSystemKey, sync.systemKey, sizeof(sync.systemKey));
+    sync = {};
+    sync.enabled = true;
+    sync.node = channel->getNodeId();
+    sync.revision = channel->productContextRevision();
+    sync.gateway = mOwnNodeId;
+    sync.dueMs = millis();
+    std::memcpy(sync.key, channel->getEncryptionKey(), sizeof(sync.key));
+    std::memcpy(sync.systemKey, mSystemKey, sizeof(sync.systemKey));
+    return true;
+}
+
+void IoHomeController::serviceMalicioClocks()
+{
+    if (!mMalicioClockSync || !mModule) return;
+    const uint32_t now = millis();
+    for (uint8_t index = 0; index < 16; ++index)
+    {
+        auto &sync = mMalicioClockSync[index];
+        if (!sync.enabled) continue;
+        if (sync.gateway != mOwnNodeId || std::memcmp(mSystemKey, sync.systemKey, sizeof(sync.systemKey)) ||
+            !sampleIdentityMatches(index, sync.node, sync.key, sync.revision)) { sync = {}; continue; }
+        if (sync.token) {
+            const auto &job = atlanticRegisterRead();
+            if (job.token == sync.token && job.active) continue;
+            if (job.token == sync.token && job.samples[0].result == IoHomeAtlanticRead::Result::Value &&
+                !IoHomeAtlanticRead::exactModelName(job.samples[0], 0x0040, "MALICIO")) { sync = {}; continue; }
+            const auto proof = job.token == sync.token ? job.clockAck : IoHomeMalicioClock::Ack::None;
+            sync.dueMs = now + IoHomeMalicioClock::nextSyncDelay(proof, sync.misses);
+            sync.token = 0;
+        }
+        if (int32_t(now - sync.dueMs) < 0 || !idleForManagedOperation() || backgroundPollPauseRemaining()) continue;
+        const auto time = malicioLocalTime();
+        if (IoHomeMalicioClock::valid(time) && startMalicioClock(mModule->getChannel(index), time)) {
+            sync.token = atlanticRegisterRead().token;
+            return;
+        }
+        sync.dueMs = now + 5000;
+    }
+}
+
 bool IoHomeController::decodeAtlanticJobReply(const IoHomeQueueEntry &entry,IoHomeAtlanticRead::Sample &out)const {
     if(!mRegisterRead)return false;const auto &s=*mRegisterRead;const uint16_t reg=s.samples[s.completed].reg;
     if(entry.command==IoHomeCommand::Private||entry.command==IoHomeCommand::Execute){
