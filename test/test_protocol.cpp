@@ -26177,6 +26177,29 @@ TEST(controller_alfea_bad_replies_cancel_and_timeout_cannot_create_a_reading)
     }
 }
 
+TEST(protocol_calypso_fault_tuple_is_only_a_diagnostic_candidate)
+{
+    using namespace IoHomeAtlanticRead;
+    const uint8_t bytes[] = {0x0C, 0x60, 0, 2, 0, 0xFF, 'W', 0xFF};
+    Sample sample;
+    ASSERT_TRUE(reply(0x0002, bytes, sizeof(bytes), sample));
+    ASSERT_TRUE(calypsoSplitReadable(2));
+    for (const auto model : {Model::Calypso, Model::CalypsoSplit})
+    {
+        const auto value = decode(model, sample);
+        ASSERT_TRUE(value.known && value.candidate);
+        ASSERT_EQ(value.scaled, 0x00FF57FF);
+        ASSERT_TRUE(!publishable(value, State{}));
+        auto different = sample;
+        different.data[1] = 4;
+        ASSERT_TRUE(!decode(model, different).known);
+        --different.length;
+        ASSERT_TRUE(!decode(model, different).known);
+    }
+    ASSERT_TRUE(!decode(Model::Raw, sample).known);
+    ASSERT_TRUE(!decode(Model::Malicio, sample).known);
+}
+
 TEST(protocol_guelma_pr254_codecs_are_exactly_model_and_length_scoped)
 {
     using namespace IoHomeAtlanticRead;

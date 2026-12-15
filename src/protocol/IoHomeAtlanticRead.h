@@ -75,7 +75,7 @@ inline bool guelmaReadable(uint16_t reg) {
     }
 }
 inline bool calypsoSplitReadable(uint16_t reg) {
-    return reg == 0x03 || reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
+    return reg == 0x02 || reg == 0x03 || reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
 }
 struct Value {bool known=false,candidate=false;int64_t scaled=0;const char *unit="raw";};
 inline bool publishable(const Value &reading,const State &job) {
@@ -83,6 +83,9 @@ inline bool publishable(const Value &reading,const State &job) {
 }
 inline Value decode(Model model,const Sample &s) {
     if(s.result!=Result::Value)return {};
+    if ((model == Model::Calypso || model == Model::CalypsoSplit) && s.reg == 0x0002 && s.length == 4 &&
+        s.data[0] == 0 && s.data[1] == 0xFF && s.data[2] == 'W' && s.data[3] == 0xFF)
+        return {true, true, 0x00FF57FF, "no_fault_tuple_W_candidate"};
     if (model == Model::CalypsoSplit) {
         if (s.reg == 0x17 || s.reg == 0x18 || s.reg == 0x1A) {
             int16_t value = 0;
