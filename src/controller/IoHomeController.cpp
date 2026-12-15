@@ -2482,6 +2482,8 @@ bool IoHomeController::startAtlanticRegisterJob(IoHomecontrolChannel *channel, u
     if (model == IoHomeAtlanticRead::Model::Symphonik &&
         (family != 1 || count != 1 || (first != 0x3F && first != 0x40) ||
          !IoHomeAdelis::identity(id, channel->getNodeId()))) return false;
+    if (model == IoHomeAtlanticRead::Model::Allure &&
+        (family != 1 || first != 0x49 || count != 1 || !IoHomeAdelis::identity(id, channel->getNodeId()))) return false;
     std::unique_ptr<IoHomeAtlanticRead::State> state(new(std::nothrow) IoHomeAtlanticRead::State());
     if(!state)return false;
     if(model==IoHomeAtlanticRead::Model::Calypso&&mRegisterRead&&mRegisterRead->model==model&&mRegisterReadPeer==channel->getNodeId()&&
@@ -2493,6 +2495,10 @@ bool IoHomeController::startAtlanticRegisterJob(IoHomecontrolChannel *channel, u
     for(uint8_t i=0;i<count;++i)mRegisterRead->samples[i].reg=uint16_t(family)<<8|(first+i);
     if(model==IoHomeAtlanticRead::Model::AdelisMixed) {
         mRegisterRead->count=2;mRegisterRead->samples[0].reg=0x119;mRegisterRead->samples[1].reg=0x153;
+    } else if (model == IoHomeAtlanticRead::Model::Allure) {
+        mRegisterRead->count = 2;
+        mRegisterRead->samples[0].reg = 0x0119;
+        mRegisterRead->samples[1].reg = 0x0149;
     } else if (model == IoHomeAtlanticRead::Model::Tahual) {
         mRegisterRead->count = 2;
         mRegisterRead->samples[0].reg = 0x0119;
@@ -2548,6 +2554,12 @@ void IoHomeController::serviceAtlanticRegisterRead()
        !IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::AdelisMixed,job.samples[0].data,job.samples[0].length)) {
         sample.result=R::Rejected;job.active=false;return;
     }
+    if (job.model == IoHomeAtlanticRead::Model::Allure && job.completed &&
+        !IoHomeAtlanticRead::exactModelName(job.samples[0], 0x0119, "ALLURE 3 G")) {
+        sample.result = R::Rejected;
+        job.active = false;
+        return;
+    }
     if (job.model == IoHomeAtlanticRead::Model::Tahual && job.completed &&
         !IoHomeAtlanticRead::exactModelName(job.samples[0], 0x0119, "TAHUAL"))
     {
@@ -2586,6 +2598,16 @@ void IoHomeController::serviceAtlanticRegisterRead()
             const uint8_t value = job.action == A::AdelisMixedStop ? 0 :
                 job.completed == 3 ? uint8_t(job.targetRaw) : job.desired;
             const uint8_t payload[] = {0x0C, 0x61, 0x01, uint8_t(sample.reg), value};
+            e.heatingLength = sizeof(payload);
+            std::memcpy(e.heatingData, payload, sizeof(payload));
+        }
+        else if (job.action == A::AllureForecast) {
+            if (uint32_t(now - job.samples[0].receivedMs) >= 30000U) {
+                sample.result = R::Rejected;
+                job.active = false;
+                return;
+            }
+            const uint8_t payload[] = {0x0C, 0x61, 0x01, uint8_t(sample.reg), job.forecast[(job.completed - 1) / 2]};
             e.heatingLength = sizeof(payload);
             std::memcpy(e.heatingData, payload, sizeof(payload));
         }
@@ -2749,6 +2771,16 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
             return;
         }
     }
+    if (job.action == A::AllureForecast && job.completed && !job.writingCurrentSample()) {
+        const bool verified = sample.length == 1 && sample.data[0] == job.forecast[(job.completed - 1) / 2];
+        if (!verified) {
+            sample.result = R::Rejected;
+            job.active = false;
+            mRegisterReadPending = false;
+            return;
+        }
+        job.readbackVerified = job.completed + 1 == job.count;
+    }
     if (job.action == A::AdelisMixedStop && job.completed == 2) {
         job.readbackVerified = sample.length == 1 && sample.data[0] == 0;
         if (!job.readbackVerified) sample.result = R::Rejected;
@@ -2834,6 +2866,15 @@ void IoHomeController::printAtlanticRegisterRead() const
             if (IoHomeAtlanticRead::symphonikRoomSensors(sample, sensors)) {
                 logInfoP("Symphonik room sensors candidate light_raw=%u humidity_tenths=%u temperature_tenths=%d",
                          sensors.lightRaw, sensors.humidityTenths, sensors.temperatureTenths);
+            }
+        }
+        if (mRegisterRead->model == IoHomeAtlanticRead::Model::Allure && sample.reg == 0x010F &&
+            sample.result == IoHomeAtlanticRead::Result::Value) {
+            IoHomeMalicioClock::CivilTime time{};
+            if (IoHomeMalicioClock::decode(sample.data, sample.length, time)) {
+                logInfoP("Allure clock %04u-%02u-%02u %02u:%02u:%02u",
+                         time.year, time.month, time.day, time.hour, time.minute, time.second);
+                continue;
             }
         }
         IoHomeAtlanticRead::ShowerCountRange range{};

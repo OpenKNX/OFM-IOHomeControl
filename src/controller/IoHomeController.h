@@ -676,6 +676,8 @@ public:
   bool startAdelisAction(IoHomecontrolChannel *channel,uint16_t reg,uint8_t value);
   bool startAdelisObservationRead(IoHomecontrolChannel *channel);
   bool startDhwMode(IoHomecontrolChannel *channel,uint8_t mode);
+  bool requestAllureStatus(IoHomecontrolChannel *channel);
+  bool startAllureForecast(IoHomecontrolChannel *channel, int icon, int minimum, int maximum);
   bool startAdelisMixedRun(IoHomecontrolChannel *channel, uint8_t preset, uint8_t minutes, bool start);
   bool stopAdelisMixedRun(IoHomecontrolChannel *channel);
   bool startDhwTarget(IoHomecontrolChannel *channel,float celsius);

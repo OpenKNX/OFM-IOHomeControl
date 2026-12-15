@@ -33,6 +33,33 @@ bool IoHomeController::startAdelisAction(IoHomecontrolChannel *ch,uint16_t reg,u
     auto &s=*mRegisterRead;s.action=IoHomeAtlanticRead::Action::AdelisWrite;s.model=IoHomeAtlanticRead::Model::AdelisClassic;
     s.count=3;s.writeIndex=1;s.desired=value;s.samples[1].reg=s.samples[2].reg=reg;return true;
 }
+bool IoHomeController::requestAllureStatus(IoHomecontrolChannel *channel)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!startAtlanticRegisterRead(channel, 1, 0x49, 1, Model::Allure)) return false;
+    auto &job = *mRegisterRead;
+    constexpr uint16_t registers[] = {0x0119, 0x0149, 0x0150, 0x0151, 0x010F};
+    job.count = sizeof(registers) / sizeof(registers[0]);
+    for (uint8_t step = 0; step < job.count; ++step) job.samples[step].reg = registers[step];
+    return true;
+}
+
+bool IoHomeController::startAllureForecast(IoHomecontrolChannel *channel, int icon, int minimum, int maximum)
+{
+    using namespace IoHomeAtlanticRead;
+    uint8_t forecast[3]{};
+    if (!allureForecast(icon, minimum, maximum, forecast) ||
+        !startAtlanticRegisterRead(channel, 1, 0x49, 1, Model::Allure)) return false;
+    auto &job = *mRegisterRead;
+    job.action = Action::AllureForecast;
+    std::memcpy(job.forecast, forecast, sizeof(forecast));
+    constexpr uint16_t registers[] = {0x0119, 0x0149, 0x0149, 0x0150, 0x0150, 0x0151, 0x0151};
+    job.count = sizeof(registers) / sizeof(registers[0]);
+    job.writeSteps = (1U << 1) | (1U << 3) | (1U << 5);
+    for (uint8_t step = 0; step < job.count; ++step) job.samples[step].reg = registers[step];
+    return true;
+}
+
 bool IoHomeController::startAdelisMixedRun(IoHomecontrolChannel *channel, uint8_t preset, uint8_t minutes, bool start)
 {
     using namespace IoHomeAtlanticRead;

@@ -7,12 +7,13 @@
 
 // The pure build() codec remains read-only. Typed action stages are admitted only by the bound controller job.
 namespace IoHomeAtlanticRead {
-enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio,Symphonik};
+enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio,Symphonik,Allure};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
-enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock,MalicioAbsence,MalicioCancelAbsence,MalicioAbsenceStatus,AdelisMixedRun,AdelisMixedStop};
+enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock,MalicioAbsence,MalicioCancelAbsence,MalicioAbsenceStatus,AdelisMixedRun,AdelisMixedStop,AllureForecast};
 struct State {bool crossRead=false;Action action=Action::Read;uint8_t writeIndex=0xFF,desired=0,modelSelection=0;uint16_t targetRaw=0;bool readbackVerified=false,targetReadbackDiffers=false;IoHomeDhwCodec::State dhw;bool active=false;uint8_t channel=0xFF,count=0,completed=0;Model model=Model::Raw;uint32_t token=0;Sample samples[16]{};
     uint16_t writeSteps=0;
+    uint8_t forecast[3]{};
     bool writingCurrentSample() const { return completed < 16 && (completed == writeIndex || (writeSteps & (1U << completed))); }
     IoHomeMalicioClock::CivilTime clock{}, absenceStart{}, absenceEnd{};
     IoHomeMalicioClock::Ack clockAck=IoHomeMalicioClock::Ack::None;
@@ -67,6 +68,18 @@ inline bool exactModelName(const Sample &s, uint16_t reg, const char *expected) 
     for (size_t i = length; i < s.length; ++i)
         if (s.data[i] != 0 && s.data[i] != ' ') return false;
     return true;
+}
+inline bool allureForecast(int icon, int minimum, int maximum, uint8_t (&out)[3])
+{
+    if (icon < 0 || icon > 20 || minimum < -128 || maximum > 127 || minimum > maximum) return false;
+    out[0] = icon;
+    out[1] = static_cast<uint8_t>(minimum);
+    out[2] = static_cast<uint8_t>(maximum);
+    return true;
+}
+inline int16_t signedForecastTemperature(uint8_t raw)
+{
+    return raw < 128 ? raw : int16_t(raw) - 256;
 }
 struct ShowerCountRange { uint8_t minimum, maximum; };
 inline bool showerCountRange(Model model, const Sample &sample, ShowerCountRange &out) {
@@ -170,6 +183,10 @@ inline Value decode(Model model,const Sample &s) {
             const uint16_t raw=uint16_t(s.data[1])<<8|s.data[0];
             if(raw<=10000)return {true,true,raw,"brightness_raw_candidate"};
         }
+    }
+    if (model == Model::Allure && s.length == 1) {
+        if (s.reg == 0x0149) return {true, s.data[0] > 20, s.data[0], s.data[0] > 20 ? "unknown_icon" : "weather_icon"};
+        if (s.reg == 0x0150 || s.reg == 0x0151) return {true, false, signedForecastTemperature(s.data[0]), "C"};
     }
     if (model == Model::Symphonik && s.reg == 0x013F && s.length == 2 && s.data[0] <= 1 && s.data[1] == 0)
         return {true, true, s.data[0], "occupancy_candidate"};

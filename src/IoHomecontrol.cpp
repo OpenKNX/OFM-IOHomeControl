@@ -4610,6 +4610,25 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
+    if (iCmd.rfind("iohc allure ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Allure configuration requires local console"); return true; }
+        unsigned channel = 0;
+        int icon = 0, minimum = 0, maximum = 0;
+        char action[12]{}, extra = 0;
+        const int fields = sscanf(iCmd.c_str(), "iohc allure %u %11s %c", &channel, action, &extra);
+        bool queued = false;
+        if (channel >= 1 && channel <= mNumChannels && !std::strcmp(action, "read") && fields == 2) {
+            queued = mController.requestAllureStatus(mChannels[channel-1]);
+        } else if (channel >= 1 && channel <= mNumChannels && !std::strcmp(action, "forecast")) {
+            char confirm[16]{};
+            if (sscanf(iCmd.c_str(), "iohc allure %*u forecast %d %d %d %15s %c",
+                       &icon, &minimum, &maximum, confirm, &extra) == 4 && !std::strcmp(confirm, "confirm-allure"))
+                queued = mController.startAllureForecast(mChannels[channel-1], icon, minimum, maximum);
+        }
+        logInfoP("Allure 3 G: %s", queued ? "queued for authenticated model and register checks" :
+            "blocked; use iohc allure CH read or CH forecast ICON MIN MAX confirm-allure");
+        return true;
+    }
     if (iCmd.rfind("iohc adelis-duration ", 0) == 0 || iCmd.rfind("iohc adelis-run ", 0) == 0) {
         if (iDebugKo) { logInfoP("Adelis 2 M run control requires local console"); return true; }
         const bool configure = iCmd.rfind("iohc adelis-duration ", 0) == 0;

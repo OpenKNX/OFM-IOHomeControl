@@ -27433,3 +27433,50 @@ TEST(protocol_diagnostic_array_prefers_external_falls_back_and_owns_constructed_
         ASSERT_EQ(diagnosticDestroyed,diagnosticConstructed);
     }
 }
+
+TEST(controller_allure_forecast_is_name_gated_and_reads_each_value_back)
+{
+    using namespace IoHomeAtlanticRead;
+    for (unsigned variant = 0; variant < 3; ++variant) {
+        IoHomeController c;
+        IoHomecontrol module;
+        IoHomecontrolChannel channel;
+        initTypedAtlantic(c, module, channel, false);
+        ASSERT_TRUE(!c.startAllureForecast(&channel, 21, -2, 15));
+        ASSERT_TRUE(!c.startAllureForecast(&channel, 19, 16, 15));
+        ASSERT_TRUE(c.startAllureForecast(&channel, 19, -2, 15));
+        IoHomeFrame tx;
+        const auto step = [&](const uint8_t *request, uint8_t requestLength, const uint8_t *reply, uint8_t replyLength) {
+            if (!transmitQueuedControllerFrame(c, tx) || tx.dataLen != requestLength ||
+                std::memcmp(tx.data, request, requestLength) || !completeAtlanticStep(c, reply, replyLength)) return false;
+            ioHomeTestAdvanceMillis(1001);
+            return true;
+        };
+        uint8_t name[] = {0x0C,0x60,1,0x19,'A','L','L','U','R','E',' ','3',' ','G'};
+        if (variant == 1) name[11] = '2';
+        ASSERT_TRUE(step(name, 4, name, sizeof(name)));
+        if (variant == 1) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            continue;
+        }
+        const uint8_t registers[] = {0x49, 0x50, 0x51};
+        const uint8_t values[] = {19, 0xFE, 0x0F};
+        for (unsigned i = 0; i < 3; ++i) {
+            const uint8_t write[] = {0x0C,0x61,1,registers[i],values[i]};
+            const uint8_t read[] = {0x0C,0x60,1,registers[i],uint8_t(variant == 2 && i == 1 ? 0xFD : values[i])};
+            ASSERT_TRUE(step(write, sizeof(write), write, sizeof(write)));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            ASSERT_TRUE(step(read, 4, read, sizeof(read)));
+            if (variant == 2 && i == 1) break;
+        }
+        ASSERT_EQ(c.atlanticRegisterRead().readbackVerified, variant == 0);
+        ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+    }
+    const uint8_t reply[] = {0x0C,0x60,1,0x50,0xFE};
+    Sample sample;
+    ASSERT_TRUE(IoHomeAtlanticRead::reply(0x0150, reply, sizeof(reply), sample));
+    ASSERT_EQ(decode(Model::Allure, sample).scaled, -2);
+    sample.reg = 0x0149;
+    ASSERT_TRUE(decode(Model::Allure, sample).candidate);
+}
