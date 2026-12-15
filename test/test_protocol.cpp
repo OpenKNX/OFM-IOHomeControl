@@ -24391,6 +24391,33 @@ TEST(controller_foreign_polling_velux_private_open_requires_link_and_fresh_mac)
     }
 }
 
+TEST(controller_linked_oneway_proof_checked_independently_for_each_distinct_mac)
+{
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    const uint8_t key[16] = {1}, remoteKey[16] = {2};
+    initPaired2WControllerForTest(c, m, ch, 0xE4E61D, 0x155D81, key);
+    IoHomeFrame frame;
+    ASSERT_TRUE(originalCaptureDecode("velux_3ur_b01_oneway_up_write_private_sx1262", 0, frame));
+    const auto sender = frame.getSrcNodeId();
+    ASSERT_TRUE(m.remoteMap().addRemote(sender, "VELUX"));
+    m.remoteMap().setRemoteKey(sender, remoteKey);
+    ASSERT_TRUE(m.remoteMap().linkDevice(sender, ch.getNodeId()));
+    const uint16_t sequence = uint16_t(frame.data[3]) << 8 | frame.data[4];
+    const uint8_t transcript[] = {0x20, frame.data[0], frame.data[1], frame.data[2]};
+    ASSERT_TRUE(IoHomeCrypto::createHmac1W(transcript, sizeof(transcript), sequence, remoteKey, frame.hmac));
+    auto failedProof = frame;
+    failedProof.hmac[0] ^= 1U;
+    ASSERT_TRUE(queueControllerPassiveFrame(c, failedProof));
+    ASSERT_EQ(ch.testScheduledStatusPollCount(), 0U);
+    ASSERT_TRUE(queueControllerPassiveFrame(c, frame));
+    ASSERT_EQ(ch.testScheduledStatusPollCount(), 1U);
+    ASSERT_TRUE(queueControllerPassiveFrame(c, frame));
+    ASSERT_EQ(ch.testScheduledStatusPollCount(), 1U);
+    ASSERT_TRUE(!ch.testHasPositionFeedback());
+}
+
 TEST(controller_foreign_polling_execute_coalesces_and_preserves_backoff)
 {
     ioHomeTestSetMillis(1000);

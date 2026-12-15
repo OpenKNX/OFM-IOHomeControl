@@ -2,6 +2,7 @@
 #include "IoHomeForeignActivity.h"
 #include "IoHomeOneWayMode.h"
 #include "IoHomeOneWayParameters.h"
+#include <cstring>
 
 // Physical copies, distinct wire commands and actionable Execute sequences
 // are observations. A button gesture or motor outcome cannot be reconstructed
@@ -12,6 +13,7 @@ struct IoHomeOneWayInbox {
         uint32_t source=0, receivedMs=0, signature=0;
         uint16_t sequence=0;
         bool actionable=false, valid=false;
+        uint8_t authenticator[IOHC_HMAC_SIZE]{};
     };
     Entry entries[4]{};
     Seen seen[8]{};
@@ -70,6 +72,7 @@ struct IoHomeOneWayInbox {
         if (!validBody(frame))
             return false;
         const bool actionable = accepts(frame);
+        const bool needsProof = requiresLinkedProof(frame);
         const auto command = frame.commandId;
         if (!actionable && command != IoHomeCommand::WritePrivate &&
             command != IoHomeCommand::RemoveController && command != IoHomeCommand::SendKey1W)
@@ -87,16 +90,22 @@ struct IoHomeOneWayInbox {
             if (!previous.valid || previous.source != source || previous.sequence != sequence ||
                 uint32_t(at - previous.receivedMs) >= 2000U)
                 continue;
-            if (previous.signature == signature) {
+            // For proof-gated frames the inbox cannot tell which copy has the
+            // valid MAC. Give different authenticators independent candidates
+            // and let the linked remote's verified sequence decide at delivery.
+            if (previous.signature == signature &&
+                (!needsProof || !std::memcmp(previous.authenticator, frame.hmac, IOHC_HMAC_SIZE))) {
                 ++duplicates;
                 return false;
             }
             alreadyActionable |= previous.actionable;
         }
-        seen[nextSeen] = {source, at, signature, sequence, actionable, true};
+        auto &slot = seen[nextSeen];
+        slot = {source, at, signature, sequence, actionable, true};
+        if (needsProof) std::memcpy(slot.authenticator, frame.hmac, IOHC_HMAC_SIZE);
         nextSeen = (nextSeen + 1) % 8;
         ++commands;
-        if (!actionable || alreadyActionable)
+        if (!actionable || (alreadyActionable && !needsProof))
             return false;
         ++logical;
         return true;
