@@ -22,6 +22,7 @@
 #endif
 
 #ifdef ESP32
+#include <Preferences.h>
 #include <esp_mac.h>
 #endif
 
@@ -4609,25 +4610,65 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
-    if (iCmd.rfind("iohc adelis-run ", 0) == 0) {
+    if (iCmd.rfind("iohc adelis-duration ", 0) == 0 || iCmd.rfind("iohc adelis-run ", 0) == 0) {
         if (iDebugKo) { logInfoP("Adelis 2 M run control requires local console"); return true; }
-        unsigned channel = 0, minutes = 0;
-        char preset[8]{}, confirm[24]{}, extra = 0;
-        const bool start = sscanf(iCmd.c_str(), "iohc adelis-run %u %7s %u %23s %c",
-                                  &channel, preset, &minutes, confirm, &extra) == 4 &&
-            channel >= 1 && channel <= mNumChannels && minutes >= 1 && minutes <= 120;
-        bool queued = false;
-        if (start) {
-            const uint8_t mode = !std::strcmp(preset, "boost") ? 1 : !std::strcmp(preset, "drying") ? 2 : 0;
+        const bool configure = iCmd.rfind("iohc adelis-duration ", 0) == 0;
+        unsigned channel = 0;
+        char preset[8]{}, duration[8]{}, confirm[24]{}, extra = 0;
+        const char *args = iCmd.c_str() + (configure ? sizeof("iohc adelis-duration ") - 1 : sizeof("iohc adelis-run ") - 1);
+        const int fields = sscanf(args, "%u %7s %7s %23s %c", &channel, preset, duration, confirm, &extra);
+        auto *device = channel >= 1 && channel <= mNumChannels ? mChannels[channel-1] : nullptr;
+        bool handled = false;
+        IoHomeAdelis::RunRegisters registers{};
+        const uint8_t mode = !std::strcmp(preset, "boost") ? 1 : !std::strcmp(preset, "drying") ? 2 : 0;
+        if (device && fields == 4 && IoHomeAdelis::mixedRunRegisters(mode, registers)) {
+            const bool saved = !std::strcmp(duration, "saved");
+            char *end = nullptr;
+            const auto parsed = std::strtoul(duration, &end, 10);
+            const bool numeric = duration[0] >= '0' && duration[0] <= '9' && *end == '\0' && parsed <= registers.maximum;
+            uint8_t minutes = numeric ? parsed : 0;
             const bool startNew = !std::strcmp(confirm, "confirm-max-start");
-            if (mode && (startNew || !std::strcmp(confirm, "confirm-active")))
-                queued = mController.startAdelisMixedRun(mChannels[channel-1], mode, minutes, startNew);
-        } else if (sscanf(iCmd.c_str(), "iohc adelis-run %u stop %23s %c", &channel, confirm, &extra) == 2 &&
-                   channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-adelis")) {
-            queued = mController.stopAdelisMixedRun(mChannels[channel-1]);
+            const bool run = !configure && (startNew || !std::strcmp(confirm, "confirm-active"));
+            const bool store = configure && numeric && !std::strcmp(confirm, "confirm-adelis");
+            if ((run && saved) || store) {
+#ifdef ESP32
+                const auto peer = device->getNodeId();
+                const auto gateway = mController.getOwnNodeId();
+                if (device->isPaired() && !device->is1W() && peer && gateway &&
+                    device->selectedHeatingModel() == IoHomeAdelis::HeatingModel::AdelisMixed &&
+                    IoHomeAdelis::identity(device->getProtocolIdentity(), peer)) {
+                    Preferences prefs;
+                    if (prefs.begin("iohcdryer", !store)) {
+                        char key[12];
+                        snprintf(key, sizeof(key), "c%02u", channel);
+                        const uint64_t binding = (uint64_t(gateway) << 40) | (uint64_t(peer) << 16);
+                        const uint64_t old = prefs.getULong64(key, 0);
+                        uint64_t value = (old & ~uint64_t(0xFFFF)) == binding ? old : binding;
+                        const unsigned shift = (mode - 1) * 8;
+                        if (store) {
+                            value = (value & ~(uint64_t(0xFF) << shift)) | (uint64_t(minutes) << shift);
+                            handled = value == old || prefs.putULong64(key, value) == sizeof(value);
+                        } else {
+                            minutes = (value >> shift) & 0xFF;
+                        }
+                        prefs.end();
+                    }
+                }
+#endif
+            }
+            if (run && minutes)
+                handled = mController.startAdelisMixedRun(device, mode, minutes, startNew);
+        } else if (device && !configure &&
+                   sscanf(args, "%u stop %23s %c", &channel, confirm, &extra) == 2 &&
+                   !std::strcmp(preset, "stop") && !std::strcmp(confirm, "confirm-adelis")) {
+            handled = mController.stopAdelisMixedRun(device);
         }
-        logInfoP("Adelis 2 M run: %s", queued ? "queued for model and run checks" :
-            "blocked; use iohc adelis-run CH boost|drying MIN confirm-active|confirm-max-start, or CH stop confirm-adelis");
+        if (configure)
+            logInfoP("Adelis 2 M duration: %s", handled ? "saved locally (0 clears); no RF sent" :
+                "blocked; use iohc adelis-duration CH boost|drying MIN confirm-adelis on a selected paired device");
+        else
+            logInfoP("Adelis 2 M run: %s", handled ? "queued for model and run checks" :
+                "blocked; use iohc adelis-run CH boost|drying MIN|saved confirm-active|confirm-max-start, or CH stop confirm-adelis");
         return true;
     }
     if (iCmd.rfind("iohc malicio absence-status ", 0) == 0) {
