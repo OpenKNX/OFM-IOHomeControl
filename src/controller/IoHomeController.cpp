@@ -3510,7 +3510,8 @@ bool IoHomeController::requestLimitationStatus(IoHomecontrolChannel *channel,IoH
     if(enqueueLimitation(channel,type))return true;
     s.active=false;mLimitationOwner=0xFF;return false;
 }
-bool IoHomeController::refreshLimitationStatus(IoHomecontrolChannel *channel) {
+bool IoHomeController::refreshLimitationStatus(IoHomecontrolChannel *channel, bool recurring) {
+    if (recurring && rainState(channelIndexFor(channel)).limitationPollingUnsupported) return false;
     if(!requestLimitationStatus(channel,IoHomeLimitationType::Minimum))return false;
     mLimitations[channelIndexFor(channel)].pair=true;return true;
 }
@@ -3523,6 +3524,13 @@ void IoHomeController::finishLimitation(const IoHomeQueueEntry &entry,IoHomeComm
         s.nextMaximum=true;return;
     }
     if(result!=IoHomeCommandExchangeResult::Completed)s.snapshot.coherent=false;
+    if (result == IoHomeCommandExchangeResult::ExplicitlyRejected && entry.hadPeerResponse &&
+        mRxFrame.commandId == IoHomeCommand::ErrorResponse && mRxFrame.dataLen == 1 &&
+        mRxFrame.data[0] == 0x08 && managementIdentityMatches(entry))
+    {
+        if (auto *channel = channelForQueueEntry(entry))
+            bindRainState(channel).limitationPollingUnsupported = true;
+    }
     if (s.pair && s.snapshot.fresh(millis(), entry.destNodeId, entry.productContextRevision) &&
         managementIdentityMatches(entry))
     {
@@ -3533,6 +3541,7 @@ void IoHomeController::finishLimitation(const IoHomeQueueEntry &entry,IoHomeComm
             const uint16_t maximum = s.snapshot.maximum.valueRaw;
             const bool changed = state.lastRangeValid &&
                 (state.lastMinimum != minimum || state.lastMaximum != maximum);
+            state.limitationPollingUnsupported = false;
             state.lastRangeValid = true;
             state.lastMinimum = minimum;
             state.lastMaximum = maximum;
@@ -10069,6 +10078,14 @@ void IoHomeController::processResponse()
            mCurrentCmd.limitationToken!=mLimitations[c].snapshot.refreshToken) {
             notifyCommandExchangeResult(mCurrentCmd,IoHomeCommandExchangeResult::FailedBeforeAuthentication);
             mCurrentCmd.active=false;mState=ControllerState::Idle;return;
+        }
+        if (mRxFrame.commandId != IoHomeCommand::ChallengeRequest &&
+            (!(mRxFrame.ctrlByte0 & IOHC_CTRL0_END) ||
+             (mRxFrame.ctrlByte0 & (IOHC_CTRL0_START | IOHC_CTRL0_MODE_1W)) ||
+             (mRxFrame.commandId == IoHomeCommand::ErrorResponse && mRxFrame.dataLen != 1)))
+        {
+            mState = ControllerState::WaitResponse;
+            return;
         }
         // No authentication requirement inferred from an unrelated service.
         if(mRxFrame.commandId!=IoHomeCommand::ErrorResponse) {

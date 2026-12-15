@@ -2861,7 +2861,7 @@ void IoHomecontrolChannel::updateLimitationStatus() {
     }
     const uint32_t now=millis(),interval=uint32_t(ParamLIM_cInterval)*1000;
     if(!mLimitationPolled||(interval&&uint32_t(now-mLimitationPollMs)>=interval)) {
-        if(mController.refreshLimitationStatus(this)){mLimitationPolled=true;mLimitationPollMs=now;}
+        if(mController.refreshLimitationStatus(this, true)){mLimitationPolled=true;mLimitationPollMs=now;}
     }
 }
 void IoHomecontrolChannel::printLimitationStatus() {

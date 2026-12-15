@@ -20342,6 +20342,46 @@ TEST(controller_limitation_rejects_wrong_peer_parameter_opcode_and_length) {
     ASSERT_TRUE(queueControllerResponse(c,wrong));ASSERT_TRUE(!c.limitationState(0).snapshot.minimumValid);
     ASSERT_TRUE(replyLimitation(c,0));ASSERT_TRUE(c.limitationState(0).snapshot.minimumValid);
 }
+TEST(controller_limitation_recurring_read_suppresses_only_exact_command_unknown)
+{
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    initLimitationController(c, m, ch);
+    IoHomeFrame tx, reply;
+    const uint8_t commandUnknown[] = {0x08};
+    const uint8_t refused[] = {0x38};
+
+    ASSERT_TRUE(c.refreshLimitationStatus(&ch, true));
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    buildSimpleResponseFrame(reply, 0x123456, 0x555555, IoHomeCommand::ErrorResponse, commandUnknown, 1);
+    ASSERT_TRUE(queueControllerResponse(c, reply));
+    ASSERT_TRUE(!c.rainState(0).limitationPollingUnsupported);
+    buildSimpleResponseFrame(reply, 0x123456, 0x654321, IoHomeCommand::ErrorResponse, refused, 1);
+    ASSERT_TRUE(queueControllerResponse(c, reply));
+    ASSERT_TRUE(!c.rainState(0).limitationPollingUnsupported);
+
+    ASSERT_TRUE(c.refreshLimitationStatus(&ch, true));
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    buildSimpleResponseFrame(reply, 0x123456, 0x654321, IoHomeCommand::ErrorResponse, commandUnknown, 1);
+    reply.ctrlByte0 |= IOHC_CTRL0_START;
+    ASSERT_TRUE(queueControllerResponse(c, reply));
+    ASSERT_TRUE(!c.rainState(0).limitationPollingUnsupported);
+    reply.ctrlByte0 &= ~IOHC_CTRL0_START;
+    ASSERT_TRUE(queueControllerResponse(c, reply));
+    ASSERT_TRUE(c.rainState(0).limitationPollingUnsupported);
+    ASSERT_TRUE(!c.limitationValid(0));
+    ASSERT_TRUE(!c.refreshLimitationStatus(&ch, true));
+
+    ASSERT_TRUE(c.refreshLimitationStatus(&ch));
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    ASSERT_TRUE(replyLimitation(c, 0));
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    ASSERT_TRUE(replyLimitation(c, 0xC800));
+    ASSERT_TRUE(!c.rainState(0).limitationPollingUnsupported);
+    ASSERT_TRUE(c.refreshLimitationStatus(&ch, true));
+}
+
 TEST(controller_limitation_single_reads_never_publish_a_pair) {
     IoHomeController c;IoHomecontrol m;IoHomecontrolChannel ch;initLimitationController(c,m,ch);IoHomeFrame tx;
     ASSERT_TRUE(c.requestLimitationStatus(&ch,IoHomeLimitationType::Minimum));ASSERT_TRUE(transmitQueuedControllerFrame(c,tx));
