@@ -4609,6 +4609,44 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         if(sscanf(iCmd.c_str(),"iohc atlantic-poll %u %u %c",&index,&seconds,&extra)!=2||index<1||index>mNumChannels||seconds>65535){logInfoP("Usage: iohc atlantic-poll CHANNEL SECONDS (0=off; Adelis >=60, Calypso >=300)");return true;}
         logInfoP("Atlantic diagnostic polling configured=%u volatile read-only opt-in",mController.configureAtlanticPoll(mChannels[index-1],seconds));return true;
     }
+    if (iCmd.rfind("iohc malicio absence-status ", 0) == 0) {
+        unsigned channel = 0;
+        char extra = 0;
+        const bool valid = sscanf(iCmd.c_str(), "iohc malicio absence-status %u %c", &channel, &extra) == 1 &&
+            channel >= 1 && channel <= mNumChannels;
+        logInfoP("Malicio absence status: %s", valid && mController.requestMalicioAbsenceStatus(mChannels[channel-1])
+            ? "queued; see iohc registers status after readback" : "blocked; use iohc malicio absence-status CHANNEL");
+        return true;
+    }
+    if (iCmd.rfind("iohc malicio absence ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Malicio absence requires local console"); return true; }
+        unsigned channel = 0;
+        char startText[17]{}, endText[17]{}, confirm[16]{}, extra = 0;
+        IoHomeMalicioClock::CivilTime start, end;
+        bool queued = false;
+        if (sscanf(iCmd.c_str(), "iohc malicio absence %u %16s %16s %15s %c",
+                   &channel, startText, endText, confirm, &extra) == 4 &&
+            channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-malicio") &&
+            IoHomeMalicioClock::parseHour(startText, start) && IoHomeMalicioClock::parseHour(endText, end) &&
+            openknx.time.isValid() && !openknx.time.isInaccurate()) {
+            const auto time = openknx.time.getLocalTime();
+            queued = mController.startMalicioAbsence(mChannels[channel-1], start, end,
+                {time.year, time.month, time.day, time.hour, time.minute, time.second});
+        }
+        logInfoP("Malicio dated absence: %s", queued ? "queued for clock and date verification" :
+            "blocked; use iohc malicio absence CHANNEL YYYY-MM-DDTHH:00 YYYY-MM-DDTHH:00 confirm-malicio");
+        return true;
+    }
+    if (iCmd.rfind("iohc malicio cancel-absence ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Malicio absence cancellation requires local console"); return true; }
+        unsigned channel = 0;
+        char confirm[16]{}, extra = 0;
+        const bool valid = sscanf(iCmd.c_str(), "iohc malicio cancel-absence %u %15s %c", &channel, confirm, &extra) == 2 &&
+            channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-malicio");
+        logInfoP("Malicio absence cancellation: %s", valid && mController.cancelMalicioAbsence(mChannels[channel-1])
+            ? "queued for model confirmation and readback" : "blocked; use iohc malicio cancel-absence CHANNEL confirm-malicio");
+        return true;
+    }
     if (iCmd.rfind("iohc malicio clock ", 0) == 0) {
         if (iDebugKo) { logInfoP("Malicio clock requires local console"); return true; }
         unsigned channel = 0;

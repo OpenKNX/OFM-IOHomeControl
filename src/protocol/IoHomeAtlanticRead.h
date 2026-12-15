@@ -10,11 +10,29 @@ namespace IoHomeAtlanticRead {
 enum class Model:uint8_t {Raw,Calypso,AdelisClassic,HeaterWithLight,AdelisMixed,Tahual,Guelma,CalypsoSplit,Malicio};
 enum class Result:uint8_t {Idle,Queued,Value,Empty,Unconfirmed,NoReply,Rejected,Cancelled,IdentityChanged,Failed};
 struct Sample {uint16_t reg=0;Result result=Result::Idle;uint8_t length=0,data[19]{};uint32_t receivedMs=0;};
-enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock};
+enum class Action:uint8_t {Read,AdelisWrite,DhwMode,DhwTarget,MalicioTarget,MalicioClock,MalicioAbsence,MalicioCancelAbsence,MalicioAbsenceStatus};
 struct State {bool crossRead=false;Action action=Action::Read;uint8_t writeIndex=0xFF,desired=0,modelSelection=0;uint16_t targetRaw=0;bool readbackVerified=false,targetReadbackDiffers=false;IoHomeDhwCodec::State dhw;bool active=false;uint8_t channel=0xFF,count=0,completed=0;Model model=Model::Raw;uint32_t token=0;Sample samples[16]{};
-    IoHomeMalicioClock::CivilTime clock{};
+    uint16_t writeSteps=0;
+    bool writingCurrentSample() const { return completed < 16 && (completed == writeIndex || (writeSteps & (1U << completed))); }
+    IoHomeMalicioClock::CivilTime clock{}, absenceStart{}, absenceEnd{};
     IoHomeMalicioClock::Ack clockAck=IoHomeMalicioClock::Ack::None;
 };
+enum class AbsencePhase : uint8_t { Unknown, Inactive, Pending, ActiveUnclassified };
+inline AbsencePhase malicioAbsencePhase(const State &job)
+{
+    if (job.action != Action::MalicioAbsenceStatus || job.completed < 2) return AbsencePhase::Unknown;
+    const auto &flag = job.samples[1];
+    if (flag.result != Result::Value || flag.length != 1) return AbsencePhase::Unknown;
+    if (flag.data[0] == 0) return AbsencePhase::Inactive;
+    if (flag.data[0] == 1) return AbsencePhase::ActiveUnclassified;
+    const auto &start = job.samples[2];
+    const auto &end = job.samples[3];
+    IoHomeMalicioClock::CivilTime first, last;
+    if (flag.data[0] == 2 && job.completed == 4 && start.result == Result::Value && end.result == Result::Value &&
+        IoHomeMalicioClock::decode(start.data, start.length, first) && IoHomeMalicioClock::decode(end.data, end.length, last) &&
+        IoHomeMalicioClock::civilSeconds(first) < IoHomeMalicioClock::civilSeconds(last)) return AbsencePhase::Pending;
+    return AbsencePhase::Unknown;
+}
 enum class CrossReadResult:uint8_t {Insufficient,StableDistinct,PossiblePreviousValueEcho,UnstableBaseline};
 inline CrossReadResult crossReadResult(const State &job) {
     if(!job.crossRead||job.completed!=3||job.samples[0].reg!=job.samples[2].reg||job.samples[0].reg==job.samples[1].reg)return CrossReadResult::Insufficient;

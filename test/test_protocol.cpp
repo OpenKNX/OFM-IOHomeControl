@@ -25855,6 +25855,154 @@ TEST(controller_malicio_clock_is_name_bound_and_reports_transport_only_ack)
     }
 }
 
+namespace {
+struct MalicioTestTimezone
+{
+    const bool hadValue = std::getenv("TZ") != nullptr;
+    const std::string previous = hadValue ? std::getenv("TZ") : "";
+    MalicioTestTimezone() { setenv("TZ", "CET-1CEST,M3.5.0/2,M10.5.0/3", 1); tzset(); }
+    ~MalicioTestTimezone() {
+        if (hadValue) setenv("TZ", previous.c_str(), 1);
+        else unsetenv("TZ");
+        tzset();
+    }
+};
+}
+
+TEST(protocol_malicio_absence_dates_reject_invalid_hours_and_dst_ambiguity)
+{
+    using namespace IoHomeMalicioClock;
+    const MalicioTestTimezone tz;
+    CivilTime start, end;
+    ASSERT_TRUE(parseHour("2026-03-29T01:00", start));
+    ASSERT_TRUE(parseHour("2026-03-29T03:00", end));
+    ASSERT_TRUE(validWindow(start, end, {2026,3,28,12,0,0}));
+    ASSERT_TRUE(!validWindow(end, start, {2026,3,28,12,0,0}));
+    ASSERT_TRUE(!validWindow(start, end, {2026,3,29,1,1,0}));
+    ASSERT_TRUE(!parseHour("2026-12-13T14:25", start));
+    ASSERT_TRUE(!parseHour("2026-02-29T14:00", start));
+    ASSERT_TRUE(!parseHour("2026-12-13T2:00", start));
+    ASSERT_TRUE(parseHour("2026-03-29T02:00", start));
+    std::time_t ignored = 0;
+    ASSERT_TRUE(!localEpoch(start, ignored));
+    ASSERT_TRUE(parseHour("2026-10-25T02:00", start));
+    ASSERT_TRUE(!localEpoch(start, ignored));
+}
+
+TEST(controller_malicio_dated_absence_verifies_both_dates_before_activating)
+{
+    using namespace IoHomeAtlanticRead;
+    const MalicioTestTimezone tz;
+    const IoHomeMalicioClock::CivilTime now{2026,12,13,14,40,6}, start{2026,12,13,15,0,0}, end{2026,12,13,17,0,0};
+    for (unsigned variant = 0; variant < 5; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        initTypedAtlantic(c, m, ch, true);
+        ASSERT_TRUE(c.startMalicioAbsence(&ch, start, end, now));
+        IoHomeFrame tx;
+        const auto step = [&](const uint8_t *request, uint8_t requestLength, const uint8_t *reply, uint8_t replyLength) {
+            if (!transmitQueuedControllerFrame(c, tx) || tx.dataLen != requestLength ||
+                std::memcmp(tx.data, request, requestLength) || !completeAtlanticStep(c, reply, replyLength)) return false;
+            ioHomeTestAdvanceMillis(1001);
+            return true;
+        };
+        const uint8_t name[] = {0x0C,0x60,0,0x40,'M','A','L','I','C','I','O',' '};
+        const uint8_t flag[] = {0x0C,0x60,0,0x53,uint8_t(variant == 1 ? 1 : 0)};
+        ASSERT_TRUE(step(name, 4, name, sizeof(name)));
+        ASSERT_TRUE(step(flag, 4, flag, sizeof(flag)));
+        if (variant == 1) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            continue;
+        }
+        uint8_t clock[12]{}, first[12]{}, last[12]{};
+        ASSERT_TRUE(IoHomeMalicioClock::encode(now, 0x0F, clock));
+        ASSERT_TRUE(IoHomeMalicioClock::encode(start, 0x62, first));
+        ASSERT_TRUE(IoHomeMalicioClock::encode(end, 0x63, last));
+        ASSERT_TRUE(step(clock, sizeof(clock), clock, variant == 2 ? 4 : sizeof(clock)));
+        if (variant == 2) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            continue;
+        }
+        ASSERT_TRUE(step(first, sizeof(first), first, sizeof(first)));
+        first[1] = 0x60;
+        if (variant == 3) first[6] = 14;  // Heater readback differs from the accepted date.
+        ASSERT_TRUE(step(first, 4, first, sizeof(first)));
+        if (variant == 3) {
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_EQ(c.atlanticRegisterRead().samples[4].result, Result::Rejected);
+            continue;
+        }
+        ASSERT_TRUE(step(last, sizeof(last), last, sizeof(last)));
+        last[1] = 0x60;
+        ASSERT_TRUE(step(last, 4, last, sizeof(last)));
+        if (variant == 4) {
+            ASSERT_TRUE(c.cancelAtlanticRegisterRead(c.atlanticRegisterRead().token));
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+            continue;
+        }
+        const uint8_t activate[] = {0x0C,0x61,0,0x53,2}, pending[] = {0x0C,0x60,0,0x53,2};
+        ASSERT_TRUE(step(activate, sizeof(activate), activate, sizeof(activate)));
+        ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+        ASSERT_TRUE(step(pending, 4, pending, sizeof(pending)));
+        ASSERT_TRUE(c.atlanticRegisterRead().readbackVerified);
+        ASSERT_TRUE(!c.atlanticRegisterRead().active);
+    }
+}
+
+TEST(protocol_malicio_absence_status_does_not_infer_indefinite_or_same_hour_schedule)
+{
+    using namespace IoHomeAtlanticRead;
+    State read;
+    read.action = Action::MalicioAbsenceStatus;
+    read.completed = 4;
+    read.samples[1].result = Result::Value;
+    read.samples[1].length = 1;
+    ASSERT_EQ(malicioAbsencePhase(read), AbsencePhase::Inactive);
+    read.samples[1].data[0] = 1;
+    ASSERT_EQ(malicioAbsencePhase(read), AbsencePhase::ActiveUnclassified);
+    read.samples[1].data[0] = 2;
+    ASSERT_EQ(malicioAbsencePhase(read), AbsencePhase::Unknown);
+    uint8_t first[12]{}, last[12]{};
+    ASSERT_TRUE(IoHomeMalicioClock::encode({2026,12,13,14,0,0}, 0x62, first));
+    ASSERT_TRUE(IoHomeMalicioClock::encode({2026,12,13,14,0,0}, 0x63, last));
+    first[1] = last[1] = 0x60;
+    ASSERT_TRUE(reply(0x62, first, sizeof(first), read.samples[2]));
+    ASSERT_TRUE(reply(0x63, last, sizeof(last), read.samples[3]));
+    ASSERT_EQ(malicioAbsencePhase(read), AbsencePhase::Unknown);
+    read.samples[3].data[2] = 15;
+    ASSERT_EQ(malicioAbsencePhase(read), AbsencePhase::Pending);
+}
+
+TEST(controller_malicio_cancel_absence_requires_name_and_flag_readback)
+{
+    IoHomeController c;
+    IoHomecontrol m;
+    IoHomecontrolChannel ch;
+    initTypedAtlantic(c, m, ch, true);
+    ASSERT_TRUE(c.cancelMalicioAbsence(&ch));
+    IoHomeFrame tx;
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    const uint8_t name[] = {0x0C,0x60,0,0x40,'M','A','L','I','C','I','O',' '};
+    ASSERT_TRUE(completeAtlanticStep(c, name, sizeof(name)));
+    ioHomeTestAdvanceMillis(1001);
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    const uint8_t cancel[] = {0x0C,0x61,0,0x53,0};
+    ASSERT_MEM_EQ(tx.data, cancel, sizeof(cancel));
+    ASSERT_TRUE(completeAtlanticStep(c, cancel, sizeof(cancel)));
+    ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
+    ioHomeTestAdvanceMillis(1001);
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+    const uint8_t read[] = {0x0C,0x60,0,0x53,0};
+    ASSERT_MEM_EQ(tx.data, read, 4);
+    ASSERT_TRUE(completeAtlanticStep(c, read, sizeof(read)));
+    ASSERT_TRUE(c.atlanticRegisterRead().readbackVerified);
+}
+
 TEST(controller_malicio_target_checks_fresh_mode_absence_and_own_shower_range)
 {
     using namespace IoHomeAtlanticRead;

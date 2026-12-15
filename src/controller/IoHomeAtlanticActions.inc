@@ -68,14 +68,55 @@ bool IoHomeController::startMalicioClock(IoHomecontrolChannel *channel, const Io
     job.writeIndex = 1;
     return true;
 }
+bool IoHomeController::startMalicioAbsence(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &start,
+                                           const IoHomeMalicioClock::CivilTime &end,
+                                           const IoHomeMalicioClock::CivilTime &now)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!IoHomeMalicioClock::validWindow(start, end, now) ||
+        !startAtlanticRegisterRead(channel, 0, 0x53, 1, Model::Malicio)) return false;
+    auto &job = *mRegisterRead;
+    job.action = Action::MalicioAbsence;
+    job.absenceStart = start;
+    job.absenceEnd = end;
+    job.clock = now;
+    constexpr uint16_t registers[] = {0x40, 0x53, 0x0F, 0x62, 0x62, 0x63, 0x63, 0x53, 0x53};
+    job.count = sizeof(registers) / sizeof(registers[0]);
+    job.writeSteps = (1U << 2) | (1U << 3) | (1U << 5) | (1U << 7);
+    for (uint8_t step = 0; step < job.count; ++step) job.samples[step].reg = registers[step];
+    return true;
+}
+
+bool IoHomeController::cancelMalicioAbsence(IoHomecontrolChannel *channel)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!startAtlanticRegisterRead(channel, 0, 0x53, 1, Model::Malicio)) return false;
+    auto &job = *mRegisterRead;
+    job.action = Action::MalicioCancelAbsence;
+    job.writeIndex = 1;
+    job.count = 3;
+    job.samples[2].reg = 0x53;
+    return true;
+}
+bool IoHomeController::requestMalicioAbsenceStatus(IoHomecontrolChannel *channel)
+{
+    using namespace IoHomeAtlanticRead;
+    if (!startAtlanticRegisterRead(channel, 0, 0x53, 1, Model::Malicio)) return false;
+    auto &job = *mRegisterRead;
+    job.action = Action::MalicioAbsenceStatus;
+    job.count = 4;
+    job.samples[2].reg = 0x62;
+    job.samples[3].reg = 0x63;
+    return true;
+}
 bool IoHomeController::decodeAtlanticJobReply(const IoHomeQueueEntry &entry,IoHomeAtlanticRead::Sample &out)const {
     if(!mRegisterRead)return false;const auto &s=*mRegisterRead;const uint16_t reg=s.samples[s.completed].reg;
     if(entry.command==IoHomeCommand::Private||entry.command==IoHomeCommand::Execute){
         uint16_t target;if(!IoHomeDhwCodec::statusTarget(mRxFrame,target))return false;
         out={};out.reg=reg;out.result=IoHomeAtlanticRead::Result::Value;out.length=mRxFrame.dataLen;std::memcpy(out.data,mRxFrame.data,out.length);return true;
     }
-    if(s.completed==s.writeIndex){
-        if (s.action == IoHomeAtlanticRead::Action::MalicioClock) {
+    if(s.writingCurrentSample()){
+        if (s.model == IoHomeAtlanticRead::Model::Malicio && reg == 0x0F) {
             if (mRxFrame.commandId != IoHomeCommand::WritePrivateResponse ||
                 IoHomeMalicioClock::ack(mRxFrame.data, mRxFrame.dataLen, entry.heatingData) == IoHomeMalicioClock::Ack::None)
                 return false;

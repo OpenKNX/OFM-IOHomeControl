@@ -677,6 +677,10 @@ public:
   bool startAdelisObservationRead(IoHomecontrolChannel *channel);
   bool startDhwMode(IoHomecontrolChannel *channel,uint8_t mode);
   bool startDhwTarget(IoHomecontrolChannel *channel,float celsius);
+  bool startMalicioAbsence(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &start,
+                           const IoHomeMalicioClock::CivilTime &end, const IoHomeMalicioClock::CivilTime &now);
+  bool cancelMalicioAbsence(IoHomecontrolChannel *channel);
+  bool requestMalicioAbsenceStatus(IoHomecontrolChannel *channel);
   bool startMalicioClock(IoHomecontrolChannel *channel, const IoHomeMalicioClock::CivilTime &time);
   bool startMalicioTarget(IoHomecontrolChannel *channel, uint8_t celsius);
   bool qualifiedHeatingName(IoHomecontrolChannel *channel,IoHomeAdelis::HeatingModel model)const;

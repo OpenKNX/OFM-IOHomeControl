@@ -2555,7 +2555,7 @@ void IoHomeController::serviceAtlanticRegisterRead()
         job.active = false;
         return;
     }
-    if(job.completed==job.writeIndex){
+    if(job.writingCurrentSample()){
         if(job.action==A::AdelisWrite){
             const auto &name=job.samples[0];
             if(!IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::Adelis,name.data,name.length)||
@@ -2584,7 +2584,7 @@ void IoHomeController::serviceAtlanticRegisterRead()
             e.heatingLength = sizeof(payload);
             std::memcpy(e.heatingData, payload, sizeof(payload));
         }
-        else if (job.action == A::MalicioClock) {
+        else if (job.model == IoHomeAtlanticRead::Model::Malicio && sample.reg == 0x0F) {
 #ifndef TEST_NATIVE
             if (openknx.time.isValid() && !openknx.time.isInaccurate()) {
                 const auto time = openknx.time.getLocalTime();
@@ -2598,6 +2598,36 @@ void IoHomeController::serviceAtlanticRegisterRead()
                 return;
             }
             e.heatingLength = sizeof(e.heatingData);
+        }
+        else if (job.action == A::MalicioAbsence || job.action == A::MalicioCancelAbsence) {
+            if (sample.reg == 0x53) {
+                const bool activate = job.action == A::MalicioAbsence;
+                if (activate) {
+#ifndef TEST_NATIVE
+                    if (openknx.time.isValid() && !openknx.time.isInaccurate()) {
+                        const auto time = openknx.time.getLocalTime();
+                        job.clock = {time.year, time.month, time.day, time.hour, time.minute, time.second};
+                    } else job.clock = {};
+#endif
+                    if (!IoHomeMalicioClock::validWindow(job.absenceStart, job.absenceEnd, job.clock) ||
+                        uint32_t(now - job.samples[0].receivedMs) >= 30000U) {
+                        sample.result = R::Rejected;
+                        job.active = false;
+                        return;
+                    }
+                }
+                const uint8_t payload[] = {0x0C, 0x61, 0, 0x53, uint8_t(activate ? 2 : 0)};
+                e.heatingLength = sizeof(payload);
+                std::memcpy(e.heatingData, payload, sizeof(payload));
+            } else {
+                const auto &date = sample.reg == 0x62 ? job.absenceStart : job.absenceEnd;
+                if (!IoHomeMalicioClock::encode(date, sample.reg, e.heatingData)) {
+                    sample.result = R::Rejected;
+                    job.active = false;
+                    return;
+                }
+                e.heatingLength = sizeof(e.heatingData);
+            }
         }
         else if(job.action==A::DhwTarget){
             const auto &volume=job.samples[0],&mode=job.samples[1];
@@ -2619,7 +2649,9 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
     auto &sample=mRegisterRead->samples[mRegisterRead->completed];
     if(!atlanticRegisterContextMatches(e)){sample.result=R::IdentityChanged;mRegisterRead->active=false;return;}
     if(result==IoHomeCommandExchangeResult::AuthenticatedUnconfirmed&&mSawChallenge&&mAuthResponseSent&&
-       mRegisterRead->completed==mRegisterRead->writeIndex){
+       mRegisterRead->writingCurrentSample() &&
+       mRegisterRead->action != IoHomeAtlanticRead::Action::MalicioAbsence &&
+       mRegisterRead->action != IoHomeAtlanticRead::Action::MalicioClock){
         // Observe actual state after an unconfirmed typed write; never replay the write.
         sample.result=R::Unconfirmed;++mRegisterRead->completed;mRegisterReadPending=false;mRegisterReadNext=millis()+1000;return;
     }
@@ -2671,8 +2703,33 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
 #endif
     if(sample.reg==0x119)recordHeatingModelName(channelForQueueEntry(e),sample.data,sample.length,sample.receivedMs);
     using A=IoHomeAtlanticRead::Action;auto &job=*mRegisterRead;
-    if (job.action == A::MalicioClock && job.completed == job.writeIndex)
+    if (job.model == IoHomeAtlanticRead::Model::Malicio && sample.reg == 0x0F && job.writingCurrentSample())
         job.clockAck = IoHomeMalicioClock::ack(mRxFrame.data, mRxFrame.dataLen, e.heatingData);
+    if (job.action == A::MalicioAbsence) {
+        bool verified = true;
+        switch (job.completed) {
+        case 1: verified = sample.length == 1 && sample.data[0] == 0; break;
+        case 2: verified = job.clockAck == IoHomeMalicioClock::Ack::MatchingClock; break;
+        case 4: verified = IoHomeMalicioClock::dateMatches(sample.data, sample.length, job.absenceStart); break;
+        case 6: verified = IoHomeMalicioClock::dateMatches(sample.data, sample.length, job.absenceEnd); break;
+        case 8:
+            verified = sample.length == 1 && sample.data[0] == 2;
+            job.readbackVerified = verified;
+            break;
+        }
+        if (!verified) {
+            sample.result = R::Rejected;
+            job.active = false;
+            mRegisterReadPending = false;
+            return;
+        }
+    }
+    if (job.action == A::MalicioAbsenceStatus && job.completed == 1 &&
+        !(sample.length == 1 && (sample.data[0] == 1 || sample.data[0] == 2))) job.count = 2;
+    if (job.action == A::MalicioCancelAbsence && job.completed == 2) {
+        job.readbackVerified = sample.length == 1 && sample.data[0] == 0;
+        if (!job.readbackVerified) sample.result = R::Rejected;
+    }
     if(job.model==IoHomeAtlanticRead::Model::Calypso&&sample.reg==6&&sample.length==1)job.dhw.observeMode(sample.data[0]);
     if(job.model==IoHomeAtlanticRead::Model::Calypso&&sample.reg==4){uint32_t wh=0;if(IoHomeDhwCodec::energyWh(sample.data,sample.length,wh))job.dhw.observeEnergy(wh);}
     if(job.action==A::AdelisWrite&&job.completed==2){job.readbackVerified=sample.length==1&&sample.data[0]==job.desired;
@@ -2688,7 +2745,7 @@ void IoHomeController::finishAtlanticRegisterRead(const IoHomeQueueEntry &e,IoHo
         job.targetReadbackDiffers = !job.readbackVerified;
         if (!job.readbackVerified) sample.result = R::Rejected;
     }
-    if(sample.reg==0xFFFF&&job.completed!=job.writeIndex){IoHomeFrame frame=mRxFrame;uint16_t target=0;
+    if(sample.reg==0xFFFF&&!job.writingCurrentSample()){IoHomeFrame frame=mRxFrame;uint16_t target=0;
         if(!IoHomeDhwCodec::statusTarget(frame,target)){sample.result=R::Failed;job.active=false;return;}
         job.dhw.targetRaw=target;job.dhw.targetValid=job.dhw.modeValid&&job.dhw.mode!=0;
         if(job.action==A::DhwTarget){job.readbackVerified=target==job.targetRaw;job.targetReadbackDiffers=!job.readbackVerified;}
@@ -2708,6 +2765,9 @@ void IoHomeController::printAtlanticRegisterRead() const
     if(mRegisterRead->crossRead)logInfoP("Atlantic A/B/A diagnostic=%u (0 insufficient, 1 stable distinct, 2 possible previous-value echo, 3 unstable baseline); equality alone is not proof of unsupported registers; no capability or KNX publication",
         unsigned(IoHomeAtlanticRead::crossReadResult(*mRegisterRead)));
     logInfoP("Atlantic action=%u readback_verified=%u dhw_target_valid=%u requested_raw=%u reported_raw=%u reported_target_differs=%u physical_effect=unknown",unsigned(mRegisterRead->action),mRegisterRead->readbackVerified,mRegisterRead->dhw.visibleTarget(),mRegisterRead->targetRaw,mRegisterRead->dhw.targetRaw,mRegisterRead->targetReadbackDiffers);
+    if (mRegisterRead->action == IoHomeAtlanticRead::Action::MalicioAbsenceStatus)
+        logInfoP("Malicio absence phase=%u (0 unknown, 1 inactive, 2 pending, 3 active with unknown schedule type)",
+                 unsigned(IoHomeAtlanticRead::malicioAbsencePhase(*mRegisterRead)));
     if (mRegisterRead->action == IoHomeAtlanticRead::Action::MalicioClock)
         logInfoP("Malicio clock acknowledgement=%u (0 none, 1 register only, 2 matching clock); no clock readback",
                  unsigned(mRegisterRead->clockAck));
@@ -13918,7 +13978,7 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
     {
         if(iEntry.registerReadToken) {
             if(!atlanticRegisterContextMatches(iEntry)||iEntry.heatingLength<4||iEntry.heatingLength>sizeof(iEntry.heatingData))return false;
-            const bool write=mRegisterRead->completed==mRegisterRead->writeIndex;
+            const bool write=mRegisterRead->writingCurrentSample();
             if(iEntry.heatingData[0]!=0x0C||iEntry.heatingData[1]!=(write?0x61:0x60))return false;
             std::memcpy(mTxFrame.data,iEntry.heatingData,iEntry.heatingLength);mTxFrame.dataLen=iEntry.heatingLength;mTxFrame.hasHmac=false;mAuthResponseSent=false;break;
         }

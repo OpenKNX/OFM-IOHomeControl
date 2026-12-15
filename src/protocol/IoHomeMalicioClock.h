@@ -2,6 +2,10 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <initializer_list>
 
 namespace IoHomeMalicioClock {
 struct CivilTime {
@@ -55,6 +59,56 @@ inline bool decode(const uint8_t *data, size_t length, CivilTime &out)
     if (!valid(time) || data[4] != (daysSince2000(time) + 5U) % 7U) return false;
     out = time;
     return true;
+}
+
+inline bool parseHour(const char *text, CivilTime &out)
+{
+    if (!text || std::strlen(text) != 16 || text[4] != '-' || text[7] != '-' || text[10] != 'T' ||
+        std::strcmp(text + 13, ":00") != 0) return false;
+    for (unsigned index : {0U, 1U, 2U, 3U, 5U, 6U, 8U, 9U, 11U, 12U})
+        if (text[index] < '0' || text[index] > '9') return false;
+    const auto two = [text](unsigned index) -> uint8_t { return (text[index] - '0') * 10U + text[index + 1] - '0'; };
+    const CivilTime time{uint16_t(two(0) * 100U + two(2)), two(5), two(8), two(11), 0, 0};
+    if (!valid(time)) return false;
+    out = time;
+    return true;
+}
+
+// A wall time skipped or repeated by the configured timezone cannot safely
+// identify a unique start or end on a heater that has no timezone field.
+inline bool localEpoch(const CivilTime &time, std::time_t &epoch)
+{
+    const char *timezone = std::getenv("TZ");
+    if (!timezone || !*timezone || !valid(time)) return false;
+    bool found = false;
+    for (int dst = 0; dst <= 1; ++dst)
+    {
+        std::tm input{};
+        input.tm_year = time.year - 1900; input.tm_mon = time.month - 1; input.tm_mday = time.day;
+        input.tm_hour = time.hour; input.tm_min = time.minute; input.tm_sec = time.second; input.tm_isdst = dst;
+        const auto candidate = std::mktime(&input);
+        std::tm checked{};
+        if (candidate == std::time_t(-1) || !localtime_r(&candidate, &checked) ||
+            checked.tm_year != time.year - 1900 || checked.tm_mon != time.month - 1 || checked.tm_mday != time.day ||
+            checked.tm_hour != time.hour || checked.tm_min != time.minute || checked.tm_sec != time.second) continue;
+        if (found && candidate != epoch) return false;
+        epoch = candidate;
+        found = true;
+    }
+    return found;
+}
+
+inline bool validWindow(const CivilTime &start, const CivilTime &end, const CivilTime &now)
+{
+    std::time_t first = 0, last = 0, present = 0;
+    return !start.minute && !start.second && !end.minute && !end.second &&
+        localEpoch(start, first) && localEpoch(end, last) && localEpoch(now, present) && present < first && first < last;
+}
+
+inline bool dateMatches(const uint8_t *data, size_t length, const CivilTime &expected)
+{
+    CivilTime received;
+    return decode(data, length, received) && valid(expected) && civilSeconds(received) == civilSeconds(expected);
 }
 
 enum class Ack : uint8_t { None, RegisterOnly, MatchingClock };
