@@ -22,9 +22,9 @@ class OriginalCorpusTests(unittest.TestCase):
         previous_paths = {e['upstream_path'] for e in previous['entries']}
         current_paths = {e['upstream_path'] for e, _ in self.loaded}
         self.assertTrue(previous_paths <= current_paths)
-        self.assertEqual(len(self.loaded), 302)
-        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 294)
-        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2223)
+        self.assertEqual(len(self.loaded), 306)
+        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 298)
+        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2246)
         for entry, _ in self.loaded:
             for historical in entry.get('history', []):
                 data = (ROOT / historical['local_path']).read_bytes()
@@ -32,6 +32,20 @@ class OriginalCorpusTests(unittest.TestCase):
                 self.assertEqual(corpus.git_blob(data), historical['git_blob_sha1'])
         self.assertEqual(len(self.manifest['excluded_inventory']), 18)
         self.assertTrue(all(d.get('phy', 'io_868') == 'io_868' for _, d in self.loaded))
+
+    def test_malicio_dated_absence_readback_keeps_phase_and_hour_resolution(self):
+        entry, doc = self.by_id["thermor_malicio_exchange_dated_absence_answers"]
+        self.assertIn("reconstructed_reply_headers", entry["evidence"])
+        self.assertEqual(doc["key"], "unknown")
+        self.assertTrue(all(f["crc"] == "absent" and "t_ms" not in f for f in doc["frames"]))
+        answers = [bytes.fromhex(f["hex"])[10:] for f in doc["frames"]]
+        flag = [a[3] for a in answers if a[:3] == b"\x60\x00\x53"]
+        self.assertEqual(flag, [1, 0, 2])
+        for register, acknowledged_minute in ((0x62, 25), (0x63, 35)):
+            ack, = [a for a in answers if a[:3] == bytes((0x61, 0, register))]
+            readback, = [a for a in answers if a[:3] == bytes((0x60, 0, register))]
+            self.assertEqual(ack[4:6], bytes((acknowledged_minute, 14)))
+            self.assertEqual(readback[4:6], bytes((0, 14)))
 
     def test_historical_favourite_captures_are_not_independent_of_promoted_copies(self):
         for historical, historical_doc in corpus.load_experimental_favorites():

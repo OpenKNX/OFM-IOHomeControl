@@ -9,7 +9,7 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = 'ca3a646e7640f7bb36a4616d2369591559911e54'
+PIN = 'dc3a068f1d65e544fd85a09403715e939181de31'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()

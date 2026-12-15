@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "repository": "https://github.com/laberning/home_io_control",
-  "commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
+  "commit": "dc3a068f1d65e544fd85a09403715e939181de31",
   "upstream_capture_root": "tests/corpus/captures",
-  "inventory_sha256": "46a56b0147409e13a5f7fbe14cc48bc5171ef11f5ee41ec09e40d19baaba5e3c",
+  "inventory_sha256": "189e7af84b6ab4660845c039c4ef5a3529f9866624232393fa6686f0295ff630",
   "helper_sources": [
     {
       "upstream_path": "scripts/corpus/build.py",
@@ -3606,6 +3606,157 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml"
+    },
+    {
+      "id": "thermor_malicio_exchange_bridge_writes",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_writes.yaml",
+      "git_blob_sha1": "98a3d3c6d694b2b0ac6fc625fb6b9c5c756c3929",
+      "sha256": "a84ab56cb777742475be2bffd547d9efd764124b202d19071da76772306f115d",
+      "local_path": "test/corpus/laberning-dc3a068/exchange/thermor_malicio_exchange_bridge_writes.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "dc3a068f1d65e544fd85a09403715e939181de31",
+      "device": "Thermor Malicio flat electric water heater (Cozytouch), declared as io_model: electric_water_heater",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/dc3a068f1d65e544fd85a09403715e939181de31/tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_writes.yaml"
+    },
+    {
+      "id": "thermor_malicio_exchange_dated_absence_answers",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_dated_absence_answers.yaml",
+      "git_blob_sha1": "cfff21738ffd84d2ceed8fb232c5bbf71520480c",
+      "sha256": "e37bd7378d859c1978c0da62b7323ff0fed3d2bab747cf9caeb1adc9391aaf34",
+      "local_path": "test/corpus/laberning-dc3a068/exchange/thermor_malicio_exchange_dated_absence_answers.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "dc3a068f1d65e544fd85a09403715e939181de31",
+      "device": "Thermor Malicio flat electric water heater (Cozytouch), declared as io_model: electric_water_heater",
+      "band": "868 MHz",
+      "timing_basis": "log order and values; reconstructed headers; no RF timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 10,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [
+          "test_malicio_dated_absence_readback_keeps_phase_and_hour_resolution"
+        ],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "reconstructed_reply_headers",
+        "reported_value_bytes"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/dc3a068f1d65e544fd85a09403715e939181de31/tests/corpus/captures/exchange/thermor_malicio_exchange_dated_absence_answers.yaml"
+    },
+    {
+      "id": "thermor_malicio_exchange_register_read",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_register_read.yaml",
+      "git_blob_sha1": "54e60f92c2406f887035393c079843198e225220",
+      "sha256": "b95d270da9a734e0a09f41bbfb37c56cf05fdf5b2edea991fb9ba2aa88b91313",
+      "local_path": "test/corpus/laberning-dc3a068/exchange/thermor_malicio_exchange_register_read.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "dc3a068f1d65e544fd85a09403715e939181de31",
+      "device": "Thermor Malicio flat electric water heater (Cozytouch), declared as io_model: electric_water_heater",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/dc3a068f1d65e544fd85a09403715e939181de31/tests/corpus/captures/exchange/thermor_malicio_exchange_register_read.yaml"
+    },
+    {
+      "id": "thermor_malicio_exchange_vendor_absence",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_vendor_absence.yaml",
+      "git_blob_sha1": "2ce289b541d0fd8fe3e40d86a249cf6cac039dfc",
+      "sha256": "914f221725a36310b3b77ab53025f02c69ec3f22060fb08f95edac35140d192f",
+      "local_path": "test/corpus/laberning-dc3a068/exchange/thermor_malicio_exchange_vendor_absence.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "dc3a068f1d65e544fd85a09403715e939181de31",
+      "device": "Thermor Malicio flat electric water heater (Cozytouch), declared as io_model: electric_water_heater",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 5,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/dc3a068f1d65e544fd85a09403715e939181de31/tests/corpus/captures/exchange/thermor_malicio_exchange_vendor_absence.yaml"
     },
     {
       "id": "thermor_pilot_wire_interface_exchange_comfort_challenge",
@@ -10344,19 +10495,23 @@
       "scope": "existing partial excerpts; originals now retained independently"
     }
   ],
-  "previous_commit": "c59b9c2281ab87244f790555fe8a300145e6d16b",
-  "upstream_inventory_sha256": "10335d80b5ab024ae497197d3aba95feaff68b4f55a4e023567d9aa134a32d61",
+  "previous_commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
+  "upstream_inventory_sha256": "5569fa33110bb1969d247ec101c67d85b1f10a670e7ae206b208be6d131f30fe",
   "inventory_delta": [
     {
-      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_sx1276.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_writes.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_override_sx1276.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_dated_absence_answers.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_count_sx1276.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_register_read.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_vendor_absence.yaml",
       "status": "added"
     }
   ],
@@ -10452,5 +10607,5 @@
       "reason": "2.4 GHz excluded"
     }
   ],
-  "historical_manifest": "test/corpus/manifests/c59b9c2281ab87244f790555fe8a300145e6d16b.json"
+  "historical_manifest": "test/corpus/manifests/ca3a646e7640f7bb36a4616d2369591559911e54.json"
 }
