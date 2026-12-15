@@ -27693,3 +27693,36 @@ TEST(controller_naia_closes_and_retries_a_status_only_override_read_once)
         ASSERT_TRUE(!transmitQueuedControllerFrame(c, opening));
     }
 }
+
+TEST(protocol_naia_offline_override_rejects_stale_or_multi_zone_evidence_and_keeps_handle)
+{
+    const char *capture = "atlantic_naia_exchange_write_override_sx1276";
+    IoHomeFrame opening, reply, write, close;
+    ASSERT_TRUE(originalCaptureDecode(capture, 0, opening));
+    ASSERT_TRUE(originalCaptureDecode(capture, 1, reply));
+    ASSERT_TRUE(originalCaptureDecode(capture, 2, write));
+    ASSERT_TRUE(originalCaptureDecode(capture, 4, close));
+    const auto peer = opening.getDestNodeId();
+    const uint8_t key[16] = {1};
+    IoHomeObjectWriteSession session;
+    ASSERT_TRUE(!session.prepareNaiaOverride(peer, key, 1, 1, 2, 6000, 0, 6000, true, 6000, 20000));
+    ASSERT_TRUE(!session.prepareNaiaOverride(peer, key, 1, 1, 1, 999, 0, 6000, true, 6000, 20000));
+    ASSERT_TRUE(!session.prepareNaiaOverride(peer, key, 1, 1, 1, 6000, 2, 6000, true, 6000, 20000));
+    ASSERT_TRUE(!session.prepareNaiaOverride(peer, key, 1, 1, 1, 6000, 1, 999, false, 6000, 20000));
+    ASSERT_TRUE(session.prepareNaiaOverride(peer, key, 1, 1, 1, 6000, 0, 6000, true, 6000, 20000));
+    ASSERT_MEM_EQ(session.transport().openingData(), opening.data, opening.dataLen);
+    ASSERT_TRUE(session.openingReply(peer, key, 1, 1, reply.data, reply.dataLen));
+    ASSERT_TRUE(session.nextMode1());
+    ASSERT_MEM_EQ(session.transport().pendingData(), write.data, write.dataLen);
+    ASSERT_TRUE(originalCaptureDecode(capture, 3, reply));
+    reply.data[0]++;
+    ASSERT_TRUE(!session.chunkReply(peer, key, 1, 1, reply.data, reply.dataLen));
+    reply.data[0]--;
+    ASSERT_TRUE(session.chunkReply(peer, key, 1, 1, reply.data, reply.dataLen));
+    ASSERT_TRUE(session.nextMode1());
+    ASSERT_MEM_EQ(session.transport().pendingData(), close.data, close.dataLen);
+    ASSERT_TRUE(originalCaptureDecode(capture, 5, reply));
+    ASSERT_TRUE(session.chunkReply(peer, key, 1, 1, reply.data, reply.dataLen));
+    ASSERT_EQ(session.transport().stage(), IoHomeObjectTransfer::Stage::Done);
+    ASSERT_TRUE(!session.rfWriteQualified);
+}

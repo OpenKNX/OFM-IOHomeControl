@@ -12,18 +12,18 @@ public:
     static constexpr uint16_t Capacity=1024;
     bool begin(Direction direction,uint32_t peer,uint32_t token,uint8_t provider,uint16_t key,
                uint16_t offset,uint16_t span,uint32_t now,uint32_t budget,uint8_t compatibility0=0,uint8_t compatibility2=0,
-               bool fixedReadHandle=false,bool allowStatusLength=false) {
+               bool fixedHandle=false,bool allowStatusLength=false) {
         if(active()||!peer||peer>0xFFFFFF||!token||!budget||budget>=0x80000000||span>Capacity||uint32_t(offset)+span>65535)return false;
-        if (fixedReadHandle && direction != Direction::Read) return false;
+        if (fixedHandle && direction == Direction::Write && !span) return false;
         // Known fixed-provider write contracts; dynamic providers stay opaque.
         const unsigned record=provider==0&&key==0x030A?20:((provider==0&&key<=3)||(provider==0x0B&&key==0xC000))?10:0;
         if(direction==Direction::Write&&record&&(offset%record||span!=record))return false;
-        mFixedReadHandle = fixedReadHandle;
-        mAllowStatusLength = allowStatusLength && fixedReadHandle && span > 1;
+        mFixedHandle = fixedHandle;
+        mAllowStatusLength = allowStatusLength && fixedHandle && direction == Direction::Read && span > 1;
         mDirection=direction;mPeer=peer;mToken=token;mStarted=now;mBudget=budget;mRequested=span;mNegotiated=0;mTransferred=0;mDisposition=0;mPendingSize=0;mControl=0;mRequestWord=0;
         std::memset(mData,0,sizeof(mData));std::memset(mPending,0,sizeof(mPending));
         mOpening[0]=compatibility0;mOpening[1]=provider;mOpening[2]=compatibility2&0x7F;
-        put16(mOpening+3,key);put16(mOpening+5,offset);put16(mOpening+7,mFixedReadHandle ? 0 : span);mStage=Stage::Opening;return true;
+        put16(mOpening+3,key);put16(mOpening+5,offset);put16(mOpening+7,mFixedHandle && direction == Direction::Read ? 0 : span);mStage=Stage::Opening;return true;
     }
     bool active() const {return mStage==Stage::Opening||mStage==Stage::Ready||mStage==Stage::Waiting;}
     Stage stage() const {return mStage;}
@@ -43,8 +43,9 @@ public:
         }
         if(mDisposition>1){mStage=Stage::Rejected;return true;}
         if(mNegotiated>mRequested||mNegotiated>Capacity){mStage=Stage::Invalid;return false;}
-        if (mFixedReadHandle && ((mNegotiated != mRequested && !(mAllowStatusLength && mNegotiated == 1)) ||
-            (mRequested ? mDisposition != 1 || mControl == 0 : mDisposition != 0 || mControl != 0)))
+        if (mFixedHandle && ((mNegotiated != mRequested && !(mAllowStatusLength && mNegotiated == 1)) ||
+            (mRequested ? mDisposition != (mDirection == Direction::Read ? 1 : 0) || mControl == 0
+                        : mDisposition != 0 || mControl != 0)))
         {
             mStage = Stage::Invalid;
             return false;
@@ -78,7 +79,7 @@ public:
     uint8_t pendingSize() const {return mPendingSize;}
     bool acceptChunk(uint32_t peer,uint32_t token,const uint8_t *p,uint8_t size) {
         if(mStage!=Stage::Waiting||!matches(peer,token)||!p||size<3||size>21)return false;
-        if (mFixedReadHandle ? p[0] != mPending[0] : (p[0]&0x7F) != (mPending[0]&0x7F)) return false;
+        if (mFixedHandle ? p[0] != mPending[0] : (p[0]&0x7F) != (mPending[0]&0x7F)) return false;
         const uint16_t replyWord=get16(p+1);
         if(!replyWord&&mRequestWord){mStage=Stage::Aborted;return true;}
         const uint16_t remaining=mNegotiated-mTransferred;
@@ -89,7 +90,7 @@ public:
         mTransferred+=bytes;
         if(!replyWord&&!mRequestWord){mStage=mTransferred==mNegotiated?Stage::Done:Stage::Invalid;return mStage==Stage::Done;}
         const uint8_t sequence=mControl&0x7F;
-        if (!mFixedReadHandle) mControl=(mControl&0x80)|(sequence==0x7F?1:sequence+1);
+        if (!mFixedHandle) mControl=(mControl&0x80)|(sequence==0x7F?1:sequence+1);
         mStage=Stage::Ready;return true;
     }
     bool peerError(uint32_t peer,uint32_t token,const uint8_t *p,uint8_t size) {
@@ -101,7 +102,7 @@ private:
     static uint16_t get16(const uint8_t *p){return uint16_t(p[0])<<8|p[1];}
     static void put16(uint8_t *p,uint16_t value){p[0]=value>>8;p[1]=value;}
     bool matches(uint32_t peer,uint32_t token) const {return peer==mPeer&&token==mToken;}
-    bool mFixedReadHandle=false,mAllowStatusLength=false;
+    bool mFixedHandle=false,mAllowStatusLength=false;
     Direction mDirection=Direction::Read;Stage mStage=Stage::Idle;
     uint32_t mPeer=0,mToken=0,mStarted=0,mBudget=0;
     uint16_t mRequested=0,mNegotiated=0,mTransferred=0,mRequestWord=0;
