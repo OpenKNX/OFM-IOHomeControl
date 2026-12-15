@@ -4,13 +4,14 @@
 // Read-only Atlantic Naia entries from laberning/home_io_control#281 and
 // #314. A marker mismatch, stopped target or unrecognized size is unavailable.
 namespace IoHomeNaiaRead {
-enum class Unit : uint8_t { TenthsCelsius, KWh, Mode, Period, ErrorCode, ZoneCount, ZoneMask };
+enum class Unit : uint8_t { TenthsCelsius, KWh, Mode, Period, ErrorCode, ZoneCount, ZoneMask, Switch };
 struct Reading { int32_t value; Unit unit; };
 
 inline uint16_t valueLength(uint16_t offset)
 {
     switch (offset) {
-        case 0x0007: case 0x002F: case 0x005C: case 0x0063: case 0x0104:
+        case 0x0007: case 0x002F: case 0x005C: case 0x0063: case 0x0101:
+        case 0x0102: case 0x0104: case 0x013D: case 0x01BC: case 0x01DD:
             return 2;
         case 0x0022: case 0x0024: case 0x0026: case 0x0089: case 0x009A:
         case 0x00F1: case 0x010A: case 0x018A: case 0x02DA: case 0x02DD:
@@ -42,6 +43,14 @@ inline bool decode(uint16_t offset, const uint8_t *data, uint16_t length, Readin
         case 0x0063: out = {raw, Unit::Period}; return true;
         case 0x02DA: out = {raw, Unit::ErrorCode}; return true;
         case 0x02DD: out = {raw, Unit::ZoneMask}; return true;
+        case 0x0101: case 0x0102:
+            if (raw < 30 || raw > 65) return false;
+            out = {raw * 10, Unit::TenthsCelsius};
+            return true;
+        case 0x013D: case 0x01BC: case 0x01DD:
+            if (raw > 1) return false;
+            out = {raw, Unit::Switch};
+            return true;
         case 0x0104:
             if (raw == 0 || raw > 100) return false;
             out = {raw * 10, Unit::TenthsCelsius};
@@ -66,6 +75,7 @@ inline const char *unitName(Unit unit)
         case Unit::ErrorCode: return "error_code";
         case Unit::ZoneCount: return "zones";
         case Unit::ZoneMask: return "zone_mask";
+        case Unit::Switch: return "switch";
     }
     return "unknown";
 }

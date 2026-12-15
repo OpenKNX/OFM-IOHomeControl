@@ -27533,3 +27533,33 @@ TEST(controller_allure_clock_stays_idle_until_opt_in_and_stops_after_three_corre
         }
     }
 }
+
+TEST(protocol_naia_dhw_preferences_and_controls_require_exact_marked_values)
+{
+    using namespace IoHomeNaiaRead;
+    Reading reading{};
+    for (uint16_t offset : {0x0101, 0x0102}) {
+        for (uint8_t raw : {0, 29, 30, 55, 65, 66, 0xFF}) {
+            const uint8_t bytes[] = {0x80, raw};
+            const bool valid = raw >= 30 && raw <= 65;
+            ASSERT_EQ(decode(offset, bytes, sizeof(bytes), reading), valid);
+            if (valid) {
+                ASSERT_EQ(reading.value, raw * 10);
+                ASSERT_EQ(reading.unit, Unit::TenthsCelsius);
+            }
+        }
+    }
+    for (uint16_t offset : {0x013D, 0x01BC, 0x01DD}) {
+        const uint8_t noValue[] = {0x40};
+        const uint8_t on[] = {0x80, 1};
+        const uint8_t off[] = {0x80, 0};
+        const uint8_t invalid[] = {0x80, 2};
+        ASSERT_TRUE(!decode(offset, noValue, sizeof(noValue), reading));
+        ASSERT_TRUE(!decode(offset, invalid, sizeof(invalid), reading));
+        ASSERT_TRUE(decode(offset, on, sizeof(on), reading));
+        ASSERT_EQ(reading.unit, Unit::Switch);
+        ASSERT_EQ(reading.value, 1);
+        ASSERT_TRUE(decode(offset, off, sizeof(off), reading));
+        ASSERT_EQ(reading.value, 0);
+    }
+}
