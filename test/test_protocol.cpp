@@ -27641,3 +27641,55 @@ TEST(protocol_allure_forecast_inputs_require_a_fresh_coherent_channel_snapshot)
     inputs.stage(0, 15, now + 1U, 3);
     ASSERT_TRUE(!inputs.ready(now + 1U, 3));
 }
+
+TEST(controller_naia_closes_and_retries_a_status_only_override_read_once)
+{
+    const char *capture = "atlantic_naia_exchange_write_override_sx1276";
+    IoHomeFrame opening;
+    ASSERT_TRUE(originalCaptureDecode(capture, 6, opening));
+    for (bool repeatedStatus : {false, true}) {
+        const uint8_t key[16] = {1};
+        IoHomeController c;
+        IoHomecontrol module;
+        IoHomecontrolChannel channel;
+        initPaired2WControllerForTest(c, module, channel, opening.getSrcNodeId(), opening.getDestNodeId(), key);
+        IoHomeProtocolIdentity identity{};
+        identity.valid = true;
+        identity.ioAddress = channel.getNodeId();
+        identity.manufacturerId = 0x0C;
+        identity.profile = 0x16;
+        identity.subProfile = 2;
+        channel.onProtocolIdentity(channel.getNodeId(), identity);
+        c.radio().testRxCrcChecked = c.radio().testRxCrcValid = true;
+        ASSERT_TRUE(c.requestNaiaReading(&channel, 0x02DD));
+        IoHomeNaiaRead::Reading reading{};
+        for (unsigned pass = 0; pass < 2; ++pass) {
+            const bool status = pass == 0 || repeatedStatus;
+            const char *trace = status ? capture : "atlantic_naia_probe_read_object_override_sx1276";
+            const unsigned start = status ? 6 : 8;
+            for (unsigned i = 0; i < 8; i += 2) {
+                IoHomeFrame tx, expected, reply;
+                ASSERT_TRUE(originalCaptureDecode(trace, start + i + 1, reply));
+                if (status && i == 6) {
+                    // The native fixture selection omits this request. The logged
+                    // close request has the same handle and zero word as its reply.
+                    expected = reply;
+                    expected.commandId = IoHomeCommand::Unknown4ARequest;
+                } else {
+                    ASSERT_TRUE(originalCaptureDecode(trace, start + i, expected));
+                }
+                if (i || pass) ioHomeTestAdvanceMillis(650);
+                ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+                ASSERT_EQ(tx.commandId, expected.commandId);
+                ASSERT_EQ(tx.dataLen, expected.dataLen);
+                ASSERT_MEM_EQ(tx.data, expected.data, tx.dataLen);
+                ASSERT_TRUE(queueControllerResponse(c, reply));
+                if (!pass || i < 6) ASSERT_TRUE(!c.naiaReading(reading));
+            }
+        }
+        ASSERT_EQ(c.naiaReading(reading), !repeatedStatus);
+        if (!repeatedStatus) ASSERT_EQ(reading.value, 0);
+        ioHomeTestAdvanceMillis(650);
+        ASSERT_TRUE(!transmitQueuedControllerFrame(c, opening));
+    }
+}

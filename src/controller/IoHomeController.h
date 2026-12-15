@@ -1661,6 +1661,8 @@ private:
   enum class AtlanticObjectModel : uint8_t { None, Alfea, Naia };
   AtlanticObjectModel mAtlanticObjectModel=AtlanticObjectModel::None;
   bool mAtlanticPreparing=false;
+  bool mNaiaStatusRetried=false;
+  uint32_t mAtlanticObjectStartedMs=0;
   uint32_t mAtlanticCompletedMs=0;
   uint16_t mAtlanticObjectOffset=0;
   bool mAtlanticDataOpenPending=false;

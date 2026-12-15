@@ -3648,6 +3648,8 @@ bool IoHomeController::beginObjectRead(IoHomecontrolChannel *channel, uint8_t pr
     mAtlanticObjectModel = model;
     mAtlanticObjectOffset = atlantic ? offset : 0;
     mAtlanticPreparing = atlantic;
+    mNaiaStatusRetried = false;
+    mAtlanticObjectStartedMs = now;
     mAtlanticDataOpenPending = false;
     mAtlanticCompletedMs = 0;
     mObjectReadGapMs = atlantic ? 650 : configured ? timing->gapMs : 0;
@@ -3689,7 +3691,7 @@ void IoHomeController::serviceObjectRead()
         mQueueHead=write;
         return;
     }
-    const uint32_t dataOpenGap = mAtlanticObjectModel == AtlanticObjectModel::Naia &&
+    const uint32_t dataOpenGap = !mAtlanticPreparing && mAtlanticObjectModel == AtlanticObjectModel::Naia &&
         IoHomeNaiaRead::gasCounter(mAtlanticObjectOffset) ? 2500U : mObjectReadGapMs;
     if (mAtlanticDataOpenPending && mState == ControllerState::Idle && queueEmpty() &&
         uint32_t(millis() - mObjectReadReadyMs) >= dataOpenGap) {
@@ -10790,13 +10792,14 @@ void IoHomeController::processResponse()
         if (atlantic && mAtlanticPreparing && mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done &&
             mCurrentCmd.command == IoHomeCommand::Unknown46Request) {
             const auto now = millis();
-            const uint32_t elapsed = now - mObjectReadReadyMs; // preparation began at this timestamp
+            const uint32_t elapsed = now - mAtlanticObjectStartedMs;
             const uint16_t span = mAtlanticObjectModel == AtlanticObjectModel::Naia
                 ? IoHomeNaiaRead::valueLength(mAtlanticObjectOffset)
                 : IoHomeAlfeaRead::valueLength(mAtlanticObjectOffset);
             if (elapsed < 30000 && span &&
                 mObjectRead.begin(IoHomeObjectTransfer::Direction::Read, mObjectReadPeer, mObjectReadToken,
-                                  0x0C, 0x1002, mAtlanticObjectOffset, span, now, 30000 - elapsed, 0x08, 0, true)) {
+                                  0x0C, 0x1002, mAtlanticObjectOffset, span, now, 30000 - elapsed, 0x08, 0, true,
+                                  mAtlanticObjectModel == AtlanticObjectModel::Naia)) {
                 mAtlanticPreparing = false;
                 mAtlanticDataOpenPending = true;
                 mObjectReadReadyMs = now;
@@ -10804,8 +10807,22 @@ void IoHomeController::processResponse()
         }
         if(mObjectRead.stage()==IoHomeObjectTransfer::Stage::Ready)mObjectReadReadyMs=millis();
         if (atlantic && mCurrentCmd.command == IoHomeCommand::Unknown4ARequest &&
-            mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done)
-            mAtlanticCompletedMs = millis();
+            mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done) {
+            const auto now = millis();
+            mAtlanticCompletedMs = now;
+            const auto elapsed = uint32_t(now - mAtlanticObjectStartedMs);
+            // The first read after a write can be a single status byte. Close
+            // that handle and repeat the complete read once within its budget.
+            if (mAtlanticObjectModel == AtlanticObjectModel::Naia && !mNaiaStatusRetried &&
+                mObjectRead.transferred() == 1 && mObjectRead.data()[0] == 0x40 && elapsed < 30000U &&
+                mObjectRead.begin(IoHomeObjectTransfer::Direction::Read, mObjectReadPeer, mObjectReadToken,
+                                  0x0C, 0x1001, mAtlanticObjectOffset, 0, now, 30000U - elapsed, 0x08, 0, true)) {
+                mNaiaStatusRetried = true;
+                mAtlanticPreparing = true;
+                mAtlanticDataOpenPending = true;
+                mObjectReadReadyMs = now;
+            }
+        }
 #ifndef TEST_NATIVE
         if (mAtlanticObjectModel == AtlanticObjectModel::Alfea && mCurrentCmd.command == IoHomeCommand::Unknown4ARequest &&
             (mAtlanticObjectOffset == IoHomeAlfeaRead::HeatingEnergy || mAtlanticObjectOffset == IoHomeAlfeaRead::HotWaterEnergy ||
