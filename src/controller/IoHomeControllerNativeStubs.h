@@ -605,6 +605,8 @@ public:
   void onLinkedOneWayPress() {}
   bool mProgGuard=false;
   bool guardedOneWayEnrollment()const{return mProgGuard;}
+  bool testRainOverride = false;
+  bool rainOverrideQualified() const { return testRainOverride && isPaired() && !is1W(); }
   bool mFavoriteQualified=false;
   bool testFavoriteSunea=false;
   bool favoriteSuneaQualified() const { return testFavoriteSunea && favoriteStoreQualified(); }

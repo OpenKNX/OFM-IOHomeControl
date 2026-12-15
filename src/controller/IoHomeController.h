@@ -186,6 +186,8 @@ struct IoHomeQueueEntry
   bool limitationEntryRead=false;
   uint32_t keyPrimitiveToken;
   uint32_t limitationToken;
+  uint32_t rainOverrideToken;
+  bool rainOverrideMove;
   bool automationPriorityPoll;
   uint32_t rcmToken;
   uint8_t objectReadData[9];
@@ -785,10 +787,15 @@ public:
   enum class StatusProbeInterpretation:uint8_t {Raw,SmlExecution,AdelisPreset,ExplorerV4,CalypsoSplit200L};
   bool requestStatusMpFpProbe(IoHomecontrolChannel *channel,uint8_t highBitmap=0,StatusProbeInterpretation interpretation=StatusProbeInterpretation::Raw);
   bool requestStatusFpHighRead(IoHomecontrolChannel *channel,uint8_t bitmap);
+  enum class RainOverrideStage : uint8_t { Idle, Allowance, MoveReady, Move, Complete, Failed, Unconfirmed };
+  bool requestRainOverride(IoHomecontrolChannel *channel);
   struct RainState {
     IoHomeRainEvidence evidence{};uint32_t node=0,revision=0;uint8_t key[16]{},systemKey[16]{};
     uint16_t lastMinimum=0,lastMaximum=0;
     bool lastRangeValid=false, limitationPollingUnsupported=false;
+    RainOverrideStage overrideStage=RainOverrideStage::Idle;
+    uint32_t overrideToken=0, overrideStartedMs=0, overrideGateway=0;
+    bool overrideFollowUp=false, overrideMoveCancelled=false;
     bool predictionValid=false,errorValid=false;float prediction=0;
     uint32_t predictionMs=0,errorMs=0;uint8_t errorCode=0;
   };
@@ -2046,6 +2053,11 @@ private:
   uint8_t mRainExchangeChannel=0xFF,mRainExchangeKey[16]{},mRainExchangeSystemKey[16]{};
   uint32_t mRainExchangeNode=0,mRainExchangeRevision=0;
   RainState &bindRainState(IoHomecontrolChannel *channel);
+  uint32_t mNextRainOverrideToken = 0;
+  bool enqueueRainOverride(IoHomecontrolChannel *channel, bool move);
+  bool rainOverrideContext(const IoHomeQueueEntry &entry) const;
+  void finishRainOverride(const IoHomeQueueEntry &entry, IoHomeCommandExchangeResult result);
+  void serviceRainOverrides();
   void observeRainStatus(IoHomecontrolChannel *channel);
   LimitationState mLimitations[16]{};
   uint32_t mLimitationToken=0;uint8_t mLimitationOwner=0xFF;

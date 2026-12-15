@@ -2907,6 +2907,16 @@ bool IoHomecontrolChannel::limitationEnabled() const {
     return ParamLIM_cEnabled&&ParamIOHC_cActive&&!ParamIOHC_cSuspend&&!mIs1W&&mPaired&&
         mProtocolIdentity.valid&&mProtocolIdentity.nodeClass==IoHomeNodeClass::Actuator&&allowsActuatorControls();
 }
+bool IoHomecontrolChannel::rainOverrideQualified() const
+{
+#ifdef ParamLIM_cCvpRainOverride
+    return limitationEnabled() && ParamLIM_cCvpRainOverride && !mLocked &&
+        mProtocolIdentity.manufacturerId == uint8_t(IoHomeManufacturer::Velux) &&
+        mProtocolIdentity.profile == 4 && mProtocolIdentity.subProfile <= 1 && mProtocolIdentity.ioAddress == mNodeId;
+#else
+    return false;
+#endif
+}
 bool IoHomecontrolChannel::limitationKoValid() const {
     return limitationEnabled()&&mController.limitationDecision(_channelIndex).valid;
 }
@@ -2934,6 +2944,8 @@ void IoHomecontrolChannel::printLimitationStatus() {
     const auto decision=mController.limitationDecision(_channelIndex);
     const auto &rain=mController.rainState(_channelIndex);
     const auto &e=rain.evidence;
+    if (rain.overrideToken) logInfoP("  CVP rain override stage=%u followup=%u",
+                                    unsigned(rain.overrideStage), unsigned(rain.overrideFollowUp));
     logInfoP("  source=%s rain=%s rule=%s error-valid=%u code=%02X",
         ioHomeLimitationSourceName(decision.source),e.active(millis())?"yes":"no",ioHomeRainRuleName(e.rule),
         unsigned(rain.errorValid),unsigned(rain.errorCode));

@@ -3466,6 +3466,110 @@ const IoHomeController::RainState &IoHomeController::rainState(uint8_t channel) 
     const auto &state=mRainStates[channel];
     return state.revision&&sampleIdentityMatches(channel,state.node,state.key,state.revision)&&!std::memcmp(state.systemKey,mSystemKey,16)?state:empty;
 }
+bool IoHomeController::requestRainOverride(IoHomecontrolChannel *channel)
+{
+    const uint8_t index = channelIndexFor(channel);
+    if (!channel || index >= 16 || !mModule || !mModule->managementRequestsAllowed() || !idleForManagedOperation() ||
+        !channel->rainOverrideQualified() || channel->isMoving() || mNextRainOverrideToken == UINT32_MAX ||
+        !limitationValid(index) || mLimitations[index].snapshot.minimum.valueRaw != IOHC_POSITION_MAX ||
+        mLimitations[index].snapshot.minimum.originator != 2 || !rainState(index).evidence.active(millis())) return false;
+    auto &state = bindRainState(channel);
+    if (state.overrideFollowUp || state.overrideStage == RainOverrideStage::Allowance) return false;
+    state.overrideToken = ++mNextRainOverrideToken;
+    state.overrideGateway = mOwnNodeId;
+    state.overrideMoveCancelled = false;
+    if (enqueueRainOverride(channel, false)) return true;
+    state.overrideStage = RainOverrideStage::Failed;
+    return false;
+}
+
+bool IoHomeController::enqueueRainOverride(IoHomecontrolChannel *channel, bool move)
+{
+    const uint8_t index = channelIndexFor(channel);
+    auto &state = mRainStates[index];
+    IoHomeQueueEntry entry{};
+    entry.command = IoHomeCommand::Execute;
+    entry.param = entry.param2 = entry.param3 = 0xFF;
+    entry.sourceChannelIndex = index;
+    entry.destNodeId = state.node;
+    entry.productContextRevision = state.revision;
+    entry.encKey = channel->getEncryptionKey();
+    std::memcpy(entry.managementKey, state.key, sizeof(entry.managementKey));
+    entry.rainOverrideToken = state.overrideToken;
+    entry.rainOverrideMove = move;
+    entry.twoWayTxFreqIdx = frequencyIndexForHz(kNormal2WTxFreqHz);
+    entry.maxAttempts = 1;
+    entry.active = true;
+    if (!queuePush(entry)) return false;
+    state.overrideStage = move ? RainOverrideStage::Move : RainOverrideStage::Allowance;
+    return true;
+}
+
+bool IoHomeController::rainOverrideContext(const IoHomeQueueEntry &entry) const
+{
+    if (!entry.rainOverrideToken || entry.sourceChannelIndex >= 16 || !mModule ||
+        !mModule->managementRequestsAllowed()) return false;
+    auto *channel = mModule->getChannel(entry.sourceChannelIndex);
+    const auto &state = rainState(entry.sourceChannelIndex);
+    return channel && channel->rainOverrideQualified() && state.overrideToken == entry.rainOverrideToken &&
+        state.node == entry.destNodeId && state.revision == entry.productContextRevision &&
+        state.overrideGateway == mOwnNodeId && state.overrideStage == (entry.rainOverrideMove ? RainOverrideStage::Move : RainOverrideStage::Allowance);
+}
+
+void IoHomeController::finishRainOverride(const IoHomeQueueEntry &entry, IoHomeCommandExchangeResult result)
+{
+    if (!entry.rainOverrideToken || entry.sourceChannelIndex >= 16) return;
+    auto &state = mRainStates[entry.sourceChannelIndex];
+    if (state.overrideToken != entry.rainOverrideToken) return;
+    if (!rainOverrideContext(entry)) { state.overrideStage = RainOverrideStage::Failed; return; }
+    const bool accepted = result == IoHomeCommandExchangeResult::Completed && mSawChallenge && mAuthResponseSent &&
+        mRxFrame.commandId == IoHomeCommand::PrivateResponse && mRxFrame.dataLen >= 6 &&
+        (mRxFrame.ctrlByte0 & IOHC_CTRL0_END) && !(mRxFrame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START)) &&
+        ioHomeDecodeErrorResponse(mRxFrame.data[0]).code == 0;
+    if (!entry.rainOverrideMove && (accepted || result == IoHomeCommandExchangeResult::AuthenticatedUnconfirmed))
+    {
+        state.overrideStartedMs = millis();
+        state.overrideFollowUp = true;
+    }
+    if (accepted)
+        state.overrideStage = entry.rainOverrideMove ? RainOverrideStage::Complete :
+            state.overrideMoveCancelled ? RainOverrideStage::Failed : RainOverrideStage::MoveReady;
+    else
+        state.overrideStage = result == IoHomeCommandExchangeResult::AuthenticatedUnconfirmed ?
+            RainOverrideStage::Unconfirmed : RainOverrideStage::Failed;
+    if (entry.rainOverrideMove)
+        if (auto *channel = channelForQueueEntry(entry)) channel->scheduleStatusPoll(1, true);
+}
+
+void IoHomeController::serviceRainOverrides()
+{
+    if (!mModule) return;
+    for (uint8_t index = 0; index < 16; ++index)
+    {
+        auto &state = mRainStates[index];
+        if (!state.overrideFollowUp) continue;
+        const uint32_t age = millis() - state.overrideStartedMs;
+        if (state.overrideGateway != mOwnNodeId) {
+            state.overrideStage = RainOverrideStage::Failed;
+            state.overrideFollowUp = false;
+            continue;
+        }
+        if (state.overrideStage != RainOverrideStage::MoveReady && age < 900000U) continue;
+        auto *channel = mModule->getChannel(index);
+        if (!channel || rainState(index).overrideToken != state.overrideToken) continue;
+        if (state.overrideStage == RainOverrideStage::MoveReady)
+        {
+            if (age >= 10000U || state.overrideMoveCancelled || !channel->rainOverrideQualified()) state.overrideStage = RainOverrideStage::Failed;
+            else if (idleForManagedOperation() && mModule->managementRequestsAllowed()) enqueueRainOverride(channel, true);
+        }
+        if (age >= 900000U)
+        {
+            state.overrideFollowUp = false;
+            if (channel->rainOverrideQualified()) channel->scheduleStatusPoll(1, true);
+        }
+    }
+}
+
 IoHomeLimitationDecision IoHomeController::limitationDecision(uint8_t channel) const {
     const auto &state=rainState(channel);const auto now=millis();
     return ioHomeMergeLimitation(limitationValid(channel),limitationState(channel).snapshot.limitationActive,
@@ -4276,6 +4380,11 @@ bool IoHomeController::queuePush(const IoHomeQueueEntry &iEntry)
     queued.sessionPolicy.stateAttempts=queued.maxAttempts; // explicit caller caps stay independent.
     queued.mediaAttempts=0;
     mQueueHead = lNext;
+    if (queued.command == IoHomeCommand::Execute && !queued.rainOverrideToken)
+    {
+        const uint8_t index = channelIndexFor(repeatChannel);
+        if (index < 16 && mRainStates[index].overrideToken) mRainStates[index].overrideMoveCancelled = true;
+    }
     return true;
 }
 
@@ -5610,6 +5719,7 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
     finishHeating(iEntry,iResult);
     finishAtlanticRegisterRead(iEntry,iResult);
     finishLimitation(iEntry,iResult);
+    finishRainOverride(iEntry, iResult);
     finishAutomationPriorityPoll(iEntry, iResult);
     finishFavorite(iEntry,iResult);
     if(iEntry.batteryDiagnostic) {
@@ -8440,6 +8550,7 @@ void IoHomeController::loop()
     serviceFavorites();
     serviceHeating();
     serviceLimitationRefresh();
+    serviceRainOverrides();
     for(uint8_t c=0;c<16;++c) {
         auto &state=mRainStates[c];
         if(!state.node)continue;
@@ -13284,6 +13395,22 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
     {
     case IoHomeCommand::Execute:
     {
+        if (iEntry.rainOverrideToken)
+        {
+            if (!rainOverrideContext(iEntry)) return false;
+            const uint8_t index = iEntry.sourceChannelIndex;
+            const auto &state = rainState(index);
+            if (state.overrideMoveCancelled || (iEntry.rainOverrideMove ?
+                uint32_t(millis() - state.overrideStartedMs) >= 10000U :
+                !limitationValid(index) || !state.evidence.active(millis()))) return false;
+            const uint8_t allowance[] = {1, 0x63, 0xD4, 0, 0, 0x80, 0x03, 0x84};
+            const uint8_t move[] = {1, 0x63, 0x64, 0, 0, 0};
+            mTxFrame.dataLen = iEntry.rainOverrideMove ? sizeof(move) : sizeof(allowance);
+            std::memcpy(mTxFrame.data, iEntry.rainOverrideMove ? move : allowance, mTxFrame.dataLen);
+            mTxFrame.hasHmac = false;
+            mAuthResponseSent = false;
+            break;
+        }
         // Check if the command was queued for a 1W channel. 1W virtual
         // remote profiles may have target node 0, so do not depend solely on
         // node-id lookup or isPaired() here.

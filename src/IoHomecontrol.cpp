@@ -4878,6 +4878,17 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         else if (!std::strcmp(probe, "calypso_split_200l")) selection = Interpretation::CalypsoSplit200L;
         logInfoP("status_mp_fp: %s",mController.requestStatusMpFpProbe(mChannels[channel-1],0,selection)?"queued":"busy/identity not permitted");return true;
     }
+    if (iCmd.rfind("iohc rain override ", 0) == 0) {
+        if (iDebugKo) { logInfoP("Rain override requires local console"); return true; }
+        unsigned channel = 0;
+        char confirm[16]{}, extra = 0;
+        const bool valid = sscanf(iCmd.c_str(), "iohc rain override %u %15s %c", &channel, confirm, &extra) == 2 &&
+            channel >= 1 && channel <= mNumChannels && !std::strcmp(confirm, "confirm-cvp");
+        logInfoP("CVP rain override: %s", valid && mController.requestRainOverride(mChannels[channel-1])
+            ? "queued for 15 minutes; opening requires a confirmed allowance"
+            : "blocked; requires the opted-in CVP and current rain-limit evidence");
+        return true;
+    }
     if (iCmd.rfind("iohc favorite clear ", 0) == 0) {
         if (iDebugKo) { logInfoP("Favourite clear requires local console"); return true; }
         unsigned channel = 0;

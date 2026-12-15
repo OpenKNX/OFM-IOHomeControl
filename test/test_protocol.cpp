@@ -26835,6 +26835,97 @@ TEST(controller_favorite_store_echo_is_not_readback_and_read_requires_authentica
         ch.invalidateProductContext();ASSERT_TRUE(!c.favoriteState(0).valid);
     }
 }
+TEST(controller_cvp_rain_override_opens_only_after_authenticated_allowance)
+{
+    using Stage = IoHomeController::RainOverrideStage;
+    for (unsigned variant = 0; variant < 6; ++variant)
+    {
+        IoHomeController c;
+        IoHomecontrol m;
+        IoHomecontrolChannel ch;
+        IoHomeFrame tx, reply, original;
+        const uint8_t nonce[6] = {1,2,3,4,5,6};
+        initRainController(c, m, ch);
+        ASSERT_TRUE(!c.requestRainOverride(&ch));
+        ch.testRainOverride = true;
+        ASSERT_TRUE(!c.requestRainOverride(&ch));
+        ASSERT_TRUE(c.sendCommand(ch.getNodeId(), ch.getEncryptionKey(), IoHomeCommand::Private, 3));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(replyRainStatus(c, 2, 0xC800));
+        ASSERT_TRUE(c.refreshLimitationStatus(&ch));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(replyLimitation(c, 0xC800));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(replyLimitation(c, 0xC800));
+        ASSERT_TRUE(c.requestRainOverride(&ch));
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(originalCaptureDecode("velux_window_exchange_rain_override_by_hub", 0, original));
+        ASSERT_EQ(tx.dataLen, original.dataLen);
+        ASSERT_MEM_EQ(tx.data, original.data, original.dataLen);
+        if (variant != 1)
+        {
+            buildPairChallengeRequestFrame(reply, 0x123456, 0x654321, nonce);
+            ASSERT_TRUE(queueControllerResponse(c, reply));
+        }
+        if (variant == 3)
+            ASSERT_TRUE(c.sendCommand(ch.getNodeId(), ch.getEncryptionKey(), IoHomeCommand::Execute, 0xD2));
+        if (variant == 4)
+        {
+            ch.invalidateProductContext();
+            c.loop();
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            continue;
+        }
+        if (variant == 5)
+        {
+            for (unsigned step = 0; step < 20; ++step) { ioHomeTestAdvanceMillis(1000); c.loop(); }
+            ASSERT_EQ(c.rainState(0).overrideStage, Stage::Unconfirmed);
+            ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            ASSERT_TRUE(!c.requestRainOverride(&ch));
+            continue;
+        }
+        if (variant == 2)
+        {
+            const uint8_t refused[] = {0x38};
+            buildSimpleResponseFrame(reply, 0x123456, 0x654321, IoHomeCommand::ErrorResponse, refused, 1);
+        }
+        else
+        {
+            ASSERT_TRUE(originalCaptureDecode("velux_window_exchange_rain_override_by_hub", 1, reply));
+            reply.setDestNode(0x123456);
+            reply.setSrcNode(0x654321);
+        }
+        ASSERT_TRUE(queueControllerResponse(c, reply));
+        if (variant != 0)
+        {
+            ASSERT_EQ(c.rainState(0).overrideStage, Stage::Failed);
+            if (variant == 3) {
+                ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+                ASSERT_EQ(tx.data[2], 0xD2U);
+            } else ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+            continue;
+        }
+        ASSERT_EQ(c.rainState(0).overrideStage, Stage::MoveReady);
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(originalCaptureDecode("velux_window_exchange_rain_override_by_hub", 2, original));
+        ASSERT_EQ(tx.dataLen, original.dataLen);
+        ASSERT_MEM_EQ(tx.data, original.data, original.dataLen);
+        buildPairChallengeRequestFrame(reply, 0x123456, 0x654321, nonce);
+        ASSERT_TRUE(queueControllerResponse(c, reply));
+        ASSERT_TRUE(originalCaptureDecode("velux_window_exchange_rain_override_by_hub", 3, reply));
+        reply.setDestNode(0x123456);
+        reply.setSrcNode(0x654321);
+        ASSERT_TRUE(queueControllerResponse(c, reply));
+        ASSERT_EQ(c.rainState(0).overrideStage, Stage::Complete);
+        ASSERT_TRUE(!c.requestRainOverride(&ch));
+        const auto polls = ch.testScheduledStatusPollCount();
+        ioHomeTestAdvanceMillis(900001);
+        ASSERT_TRUE(!transmitQueuedControllerFrame(c, tx));
+        ASSERT_TRUE(!c.rainState(0).overrideFollowUp);
+        ASSERT_EQ(ch.testScheduledStatusPollCount(), polls + 1U);
+    }
+}
+
 TEST(controller_sunea_favorite_clear_requires_qualification_and_separate_authenticated_readback)
 {
     using Status = IoHomeFavorite::Status;

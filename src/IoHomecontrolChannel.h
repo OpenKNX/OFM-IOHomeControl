@@ -55,6 +55,7 @@ public:
   uint32_t mProductPublishedGeneration=0;
   bool mProductPublishedValid=false;
   bool limitationEnabled() const;
+  bool rainOverrideQualified() const;
   bool limitationKoValid() const;
   void printLimitationStatus();
   void updateLimitationStatus();
