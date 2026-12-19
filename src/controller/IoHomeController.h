@@ -1619,6 +1619,8 @@ private:
   RfCounters mRfCounters;
   char mAttemptTxPayload[129]{};
   bool mResponseTimeoutRecorded=false,mAttemptTxDoneValid=false,mDamagedFirstReply=false;
+  uint64_t mAttemptTimeoutTrace=0;
+  uint32_t mAttemptTimeoutGeneration=0;
   uint32_t mAttemptTxStartUs=0,mAttemptTxDoneUs=0,mAttemptRxReadyUs=0;
   IoHomeFrame mExchangeRequestFrame;
   uint8_t mExchangeRequestWireLength=0;

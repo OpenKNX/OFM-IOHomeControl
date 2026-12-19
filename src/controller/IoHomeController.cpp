@@ -6110,14 +6110,24 @@ void IoHomeController::notifyCommandExchangeResult(const IoHomeQueueEntry &iEntr
     }
     if (iResult == IoHomeCommandExchangeResult::Completed && iEntry.background &&
         iEntry.command == IoHomeCommand::Private && iEntry.param == 3) ++mRfCounters.completedStatusPolls;
-    recordTwoWayTrace(iResult == IoHomeCommandExchangeResult::Completed
-                          ? (iEntry.background && iEntry.command == IoHomeCommand::Private && iEntry.param == 3
-                                 ? "status_poll_completed" : "exchange_completed")
-                          : iResult == IoHomeCommandExchangeResult::Limited ? "exchange_limited" : "exchange_failed",
-                      mExchangeRequestWireLength && mExchangeRequestSessionId == mTwoWaySessionId ? mExchangeRequestFrame : mTxFrame,
-                      mExchangeRequestWireLength && mExchangeRequestSessionId == mTwoWaySessionId ? mExchangeRequestWireLength : mTxLen);
-    if (!(mTxFrame.ctrlByte0 & IOHC_CTRL0_MODE_1W) && mTwoWayTraceCount)
-        editTwoWayTracePoint(mTwoWayTraceCount).failureReason = lFailure;
+    const bool terminalTimeout = iResult == IoHomeCommandExchangeResult::Unknown ||
+        iResult == IoHomeCommandExchangeResult::SessionExhausted ||
+        iResult == IoHomeCommandExchangeResult::AuthenticatedUnconfirmed;
+    if (terminalTimeout && mAttemptTimeoutGeneration == iEntry.observationGeneration &&
+        mAttemptTimeoutTrace && mAttemptTimeoutTrace >= std::max(mTwoWayTraceFirst, firstRetainedTwoWayTraceId()) &&
+        twoWayTracePoint(mAttemptTimeoutTrace).id == mAttemptTimeoutTrace) {
+        auto &snapshot = editTwoWayTracePoint(mAttemptTimeoutTrace);
+        if (std::strcmp(snapshot.event, "damaged_first_reply")) snapshot.failureReason = lFailure;
+    } else {
+        recordTwoWayTrace(iResult == IoHomeCommandExchangeResult::Completed
+                              ? (iEntry.background && iEntry.command == IoHomeCommand::Private && iEntry.param == 3
+                                     ? "status_poll_completed" : "exchange_completed")
+                              : iResult == IoHomeCommandExchangeResult::Limited ? "exchange_limited" : "exchange_failed",
+                          mExchangeRequestWireLength && mExchangeRequestSessionId == mTwoWaySessionId ? mExchangeRequestFrame : mTxFrame,
+                          mExchangeRequestWireLength && mExchangeRequestSessionId == mTwoWaySessionId ? mExchangeRequestWireLength : mTxLen);
+        if (!(mTxFrame.ctrlByte0 & IOHC_CTRL0_MODE_1W) && mTwoWayTraceCount)
+            editTwoWayTracePoint(mTwoWayTraceCount).failureReason = lFailure;
+    }
     IoHomecontrolChannel *lChannel = channelForQueueEntry(iEntry);
     if (lChannel && iEntry.twoWayPreamblePlan.use == TwoWayWakeBeliefUse::Applied &&
         iEntry.twoWayPreamblePlan.belief == TwoWayWakeBelief::Awake &&
@@ -8486,6 +8496,7 @@ RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8
             ++mTwoWayTxId;
             if (!mCurrentCmd.active && (frame.ctrlByte0&IOHC_CTRL0_START)) ++mTwoWaySessionId;
             mResponseTimeoutRecorded=false;
+            mAttemptTimeoutTrace=0;
             mDamagedFirstReply=false;
             mAttemptTxStartUs=micros(); mAttemptTxDoneUs=0; mAttemptRxReadyUs=0;
             mAttemptTxDoneValid=false;
@@ -10348,7 +10359,9 @@ void IoHomeController::processWaitResponse()
             else ++mRfCounters.timeoutAttempts;
             const char *reason = mDamagedFirstReply ? "damaged_first_reply" : "response_timeout";
             recordTwoWayTrace(reason, mQueuedTxFrame, mQueuedTxWireLength);
-            editTwoWayTracePoint(mTwoWayTraceCount).failureReason=reason;
+            mAttemptTimeoutTrace = mTwoWayTraceCount;
+            mAttemptTimeoutGeneration = mCurrentCmd.observationGeneration;
+            editTwoWayTracePoint(mAttemptTimeoutTrace).failureReason=reason;
         }
         const auto failExchange = [this]() {
             const IoHomeQueueEntry lFailedCmd = mCurrentCmd;
@@ -10957,6 +10970,7 @@ void IoHomeController::processResponse()
         mDamagedFirstReply = false;
         mRetryAtMs = 0;
         mResponseTimeoutRecorded = false;
+        mAttemptTimeoutTrace = 0;
     }
     mCurrentCmd.hadPeerResponse = true;
     ++mRfCounters.correlatedReplies;

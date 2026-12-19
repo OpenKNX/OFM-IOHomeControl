@@ -27967,3 +27967,31 @@ TEST(protocol_alfea_saved_dhw_presets_have_their_own_offsets_and_byte_scale)
     const uint8_t opening[] = {8, 0x0C, 0, 0x10, 0x02, 0x01, 0x02, 0, 0};
     ASSERT_MEM_EQ(transfer.openingData(), opening, sizeof(opening));
 }
+
+TEST(controller_terminal_response_timeout_uses_the_attempt_snapshot_once)
+{
+    const uint8_t key[16] = {1};
+    IoHomeController c;
+    IoHomecontrol module;
+    IoHomecontrolChannel channel;
+    initPaired2WControllerForTest(c, module, channel, 0x123456, 0x654321, key);
+    ASSERT_TRUE(c.sendCommand(0x654321, key, IoHomeCommand::Private, 3, 0xFF, 0xFF, 1));
+    IoHomeFrame request;
+    ASSERT_TRUE(transmitQueuedControllerFrame(c, request));
+    c.loop();
+    ioHomeTestAdvanceMillis(c.lastResponseTimingSample().selectedTimeoutMs);
+    c.loop();
+    ASSERT_EQ(c.rfCounters().timeoutAttempts, 1U);
+    unsigned timeout = 0, duplicate = 0;
+    for (uint64_t id = 1; id <= c.twoWayTraceCount(); ++id) {
+        const auto &point = c.twoWayTracePoint(id);
+        if (!std::strcmp(point.event, "response_timeout")) {
+            ++timeout;
+            ASSERT_TRUE(point.associated);
+            ASSERT_EQ(std::strcmp(point.failureReason, "no_response"), 0);
+        }
+        if (!std::strcmp(point.event, "exchange_failed")) ++duplicate;
+    }
+    ASSERT_EQ(timeout, 1U);
+    ASSERT_EQ(duplicate, 0U);
+}
