@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline, host-only verification and bounded native vectors from original YAML.
-Source inventory: laberning/home_io_control dc3a068f1d65e544fd85a09403715e939181de31.
+Source inventory: laberning/home_io_control a492f11d8d59c6078bfb571b2fe823b57dcd16fb.
 Upstream classification/outcome values describe upstream transport tests, not actuation.
 """
 from pathlib import Path
@@ -19,7 +19,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "test/corpus/laberning-manifest.json"
 VENDOR = ROOT / "test/corpus/laberning_tools"
-COMMIT = "dc3a068f1d65e544fd85a09403715e939181de31"
+COMMIT = "a492f11d8d59c6078bfb571b2fe823b57dcd16fb"
 MAX_NATIVE_FRAMES = 32
 ALLOWED_STATES = {"original_imported", "derived_equivalent", "pending", "not_applicable", "synthetic_reference"}
 

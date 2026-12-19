@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "repository": "https://github.com/laberning/home_io_control",
-  "commit": "dc3a068f1d65e544fd85a09403715e939181de31",
+  "commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
   "upstream_capture_root": "tests/corpus/captures",
-  "inventory_sha256": "189e7af84b6ab4660845c039c4ef5a3529f9866624232393fa6686f0295ff630",
+  "inventory_sha256": "29584146e858a26798e0c12b208bf68d6689be7b6734b47756c4b57f1e5a6c1d",
   "helper_sources": [
     {
       "upstream_path": "scripts/corpus/build.py",
@@ -930,13 +930,17 @@
       ]
     },
     {
-      "id": "atlantic_calypso_exchange_register_read",
-      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_register_read.yaml",
-      "git_blob_sha1": "c9389e0cca5d86b26fddcc5a719ccf12ca3bb4f0",
-      "sha256": "16f321b9d7b3a3f8b07fd85d9948a7056d8d8c249518f495950d16d9576bca3d",
-      "local_path": "test/corpus/laberning-ecc08c9/exchange/atlantic_calypso_exchange_register_read.yaml",
+      "id": "atlantic_calypso_exchange_clock_read",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_clock_read.yaml",
+      "git_blob_sha1": "b217715209ae488f2cee4f29518fe8fd2a13edc7",
+      "sha256": "de26f2dfb415046aca61b027a7832ba001e1e1afc9d6a13add9a6627c7bde29a",
+      "local_path": "test/corpus/laberning-a492f11/exchange/atlantic_calypso_exchange_clock_read.yaml",
       "classification": "original_imported",
       "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Calypso Connecte 200 L heat-pump water heater (node F9CF0F)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
       "reused_existing": false,
       "origin": "github-issue",
       "radio": "sx1276",
@@ -944,21 +948,104 @@
       "crc_modes": [
         "absent"
       ],
-      "frame_count": 17,
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
       "physical_motion_evidence": "unknown",
-      "source_url": "https://github.com/laberning/home_io_control/blob/ecc08c9b620fff1e01c5c660dec8c4acd6eb6774/tests/corpus/captures/exchange/atlantic_calypso_exchange_register_read.yaml",
       "coverage": {
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
         "native_parser": "all_frames",
         "public_crypto": "not_verified_key_unknown",
         "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/exchange/atlantic_calypso_exchange_clock_read.yaml"
+    },
+    {
+      "id": "atlantic_calypso_exchange_heating_slots_read",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_heating_slots_read.yaml",
+      "git_blob_sha1": "f49d8bcd02515b43bf072d19a7ba7d92b752c971",
+      "sha256": "c0f1ab4618818300235ca8d94f2a42e9006eb3f9ee8b4cb6dbb770e25f4533fc",
+      "local_path": "test/corpus/laberning-a492f11/exchange/atlantic_calypso_exchange_heating_slots_read.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Calypso Connecte 200 L heat-pump water heater (node F9CF0F)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 4,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/exchange/atlantic_calypso_exchange_heating_slots_read.yaml"
+    },
+    {
+      "id": "atlantic_calypso_exchange_register_read",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_register_read.yaml",
+      "git_blob_sha1": "2e7745a4bd17d41272c430431e710bfe1817ccaa",
+      "sha256": "8192080a9a123c7d96e4ed4410a2e6b28d8fcbdaeca2c8e323f0c39dfc5a4410",
+      "local_path": "test/corpus/laberning-a492f11/exchange/atlantic_calypso_exchange_register_read.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Calypso Connecte 200 L heat-pump water heater (node F9CF0F)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 22,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
       "evidence": [
         "receive_only"
       ],
-      "in_upstream_snapshot": true
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/exchange/atlantic_calypso_exchange_register_read.yaml",
+      "history": [
+        {
+          "local_path": "test/corpus/laberning-ecc08c9/exchange/atlantic_calypso_exchange_register_read.yaml",
+          "sha256": "16f321b9d7b3a3f8b07fd85d9948a7056d8d8c249518f495950d16d9576bca3d",
+          "git_blob_sha1": "c9389e0cca5d86b26fddcc5a719ccf12ca3bb4f0"
+        }
+      ]
     },
     {
       "id": "atlantic_calypso_exchange_split_v2_register_read",
@@ -996,6 +1083,43 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_calypso_exchange_split_v2_register_read.yaml"
+    },
+    {
+      "id": "atlantic_calypso_exchange_tank_size_anti_legionella_read",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_tank_size_anti_legionella_read.yaml",
+      "git_blob_sha1": "ce21e721f72bd081b36ad61bd1e1f01e335ae08e",
+      "sha256": "c18df4b02e16f3eea4531ad2a92628c56d77084ef0371b6857c1695645a7c38d",
+      "local_path": "test/corpus/laberning-a492f11/exchange/atlantic_calypso_exchange_tank_size_anti_legionella_read.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Calypso Connecte 200 L heat-pump water heater (node F9CF0F)",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 2,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/exchange/atlantic_calypso_exchange_tank_size_anti_legionella_read.yaml"
     },
     {
       "id": "atlantic_naia_exchange_write_heating_mode_sx1276",
@@ -1107,6 +1231,43 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/atlantic_naia_exchange_write_hot_water_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_exchange_write_override_length_sx1276",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_length_sx1276.yaml",
+      "git_blob_sha1": "eb1313c2912c6f6dba99485db22ef7977604a610",
+      "sha256": "41f7c0041508c114188335849c2fd52e1888b76cc663e158f5903dc5cc488c53",
+      "local_path": "test/corpus/laberning-a492f11/exchange/atlantic_naia_exchange_write_override_length_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 52,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_length_sx1276.yaml"
     },
     {
       "id": "atlantic_naia_exchange_write_override_sx1276",
@@ -3606,6 +3767,43 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/exchange/thermor_allure_exchange_weather_forecast_write_negative_minimum.yaml"
+    },
+    {
+      "id": "thermor_malicio_exchange_bridge_register_reads",
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_register_reads.yaml",
+      "git_blob_sha1": "01801c728d55311e20082dfe79114ce641ac13f2",
+      "sha256": "a51034807df9bbada9d957ecb4a89148fe12b4ad4d4080c9731b02012d7a1cc7",
+      "local_path": "test/corpus/laberning-a492f11/exchange/thermor_malicio_exchange_bridge_register_reads.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Thermor Malicio flat electric water heater (Cozytouch), declared as io_model: electric_water_heater",
+      "band": "868 MHz",
+      "timing_basis": "no source timing",
+      "reused_existing": false,
+      "origin": "own-hardware",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 16,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_register_reads.yaml"
     },
     {
       "id": "thermor_malicio_exchange_bridge_writes",
@@ -6522,6 +6720,43 @@
       ]
     },
     {
+      "id": "somfy_sunea_pairing_key_transfer_rejected_error",
+      "upstream_path": "tests/corpus/captures/pairing/somfy_sunea_pairing_key_transfer_rejected_error.yaml",
+      "git_blob_sha1": "01a84e8e4b50241cf71f16f6210cd046667d4dd2",
+      "sha256": "af20cbc1edd00f6d8134e4f627bf4e0618b4a1f60d706202b89b1728f1dae17f",
+      "local_path": "test/corpus/laberning-a492f11/pairing/somfy_sunea_pairing_key_transfer_rejected_error.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Somfy Sunea io 40/17 tubular motor (node A84B94, named SUNEA io in a later roll-call in the same issue; a never-paired motor distinct from the session's already-paired Sunea io 70/17)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1262",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 6,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/pairing/somfy_sunea_pairing_key_transfer_rejected_error.yaml"
+    },
+    {
       "id": "somfy_sunilus_pairing_key_transfer_rejected_error",
       "upstream_path": "tests/corpus/captures/pairing/somfy_sunilus_pairing_key_transfer_rejected_error.yaml",
       "git_blob_sha1": "7fcfd02d98cb2ae60e6898d785373a5cd541fb0d",
@@ -6548,7 +6783,7 @@
         "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
         "physical_motion": "unknown"
       },
-      "in_upstream_snapshot": true,
+      "in_upstream_snapshot": false,
       "evidence": [
         "source_fragment_check_notes"
       ]
@@ -7420,6 +7655,43 @@
       "source_url": "https://github.com/laberning/home_io_control/blob/c59b9c2281ab87244f790555fe8a300145e6d16b/tests/corpus/captures/probe/atlantic_naia_probe_read_object_period_and_error_sx1276.yaml"
     },
     {
+      "id": "atlantic_naia_probe_read_object_powers_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_powers_sx1276.yaml",
+      "git_blob_sha1": "2f6ee390beac4467428555ca86a45350c705943a",
+      "sha256": "9080f87cb1126cc29de3d52dddc3de5948534a2a623e9000d54b12bcf2c6f3b5",
+      "local_path": "test/corpus/laberning-a492f11/probe/atlantic_naia_probe_read_object_powers_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 16,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "all_frames",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/probe/atlantic_naia_probe_read_object_powers_sx1276.yaml"
+    },
+    {
       "id": "atlantic_naia_probe_read_object_readings_sx1276",
       "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_readings_sx1276.yaml",
       "git_blob_sha1": "036b837c0edc50a9caa9fd97e586e053a00b2186",
@@ -7529,6 +7801,43 @@
         "source_frame_sequence"
       ],
       "source_url": "https://github.com/laberning/home_io_control/blob/ca3a646e7640f7bb36a4616d2369591559911e54/tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_count_sx1276.yaml"
+    },
+    {
+      "id": "atlantic_naia_probe_read_object_zone_names_sx1276",
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_names_sx1276.yaml",
+      "git_blob_sha1": "9d6238b765a7a560ade5c97a5e34d4faec658207",
+      "sha256": "1192b4191cdf9542636df1a179e4fbd0ecf106c4c7b6a37b2ebea335650ddf14",
+      "local_path": "test/corpus/laberning-a492f11/probe/atlantic_naia_probe_read_object_zone_names_sx1276.yaml",
+      "classification": "original_imported",
+      "artifact_status": "original_imported",
+      "source_commit": "a492f11d8d59c6078bfb571b2fe823b57dcd16fb",
+      "device": "Atlantic Naia gas boiler (node type 0x16, subtype 2, node C4D038)",
+      "band": "868 MHz",
+      "timing_basis": "source timestamps, RF timing unverified",
+      "reused_existing": false,
+      "origin": "github-issue",
+      "radio": "sx1276",
+      "key_mode": "unknown",
+      "crc_modes": [
+        "absent"
+      ],
+      "frame_count": 44,
+      "phy_support": "no_new_hardware_qualification",
+      "physical_motion_evidence": "unknown",
+      "coverage": {
+        "source_integrity": "all_original_bytes",
+        "host_schema_crc_key_safety": "all_frames",
+        "native_parser": "bounded_sample",
+        "public_crypto": "not_verified_key_unknown",
+        "behavior_tests": [],
+        "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",
+        "physical_motion": "unknown"
+      },
+      "in_upstream_snapshot": true,
+      "evidence": [
+        "source_frame_sequence"
+      ],
+      "source_url": "https://github.com/laberning/home_io_control/blob/a492f11d8d59c6078bfb571b2fe823b57dcd16fb/tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_names_sx1276.yaml"
     },
     {
       "id": "multi_somfy_probe_extended_private_both_selectors",
@@ -10495,36 +10804,60 @@
       "scope": "existing partial excerpts; originals now retained independently"
     }
   ],
-  "previous_commit": "ca3a646e7640f7bb36a4616d2369591559911e54",
-  "upstream_inventory_sha256": "5569fa33110bb1969d247ec101c67d85b1f10a670e7ae206b208be6d131f30fe",
+  "previous_commit": "dc3a068f1d65e544fd85a09403715e939181de31",
+  "upstream_inventory_sha256": "be162eb3f8636ffaba9ca908e791f4459f35ab3ab85b5991eece4bdd1ce1dc20",
   "inventory_delta": [
     {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_writes.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_clock_read.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_dated_absence_answers.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_heating_slots_read.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_register_read.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_register_read.yaml",
+      "status": "modified"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_calypso_exchange_tank_size_anti_legionella_read.yaml",
       "status": "added"
     },
     {
-      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_vendor_absence.yaml",
+      "upstream_path": "tests/corpus/captures/exchange/atlantic_naia_exchange_write_override_length_sx1276.yaml",
       "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/exchange/thermor_malicio_exchange_bridge_register_reads.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/pairing/somfy_sunea_pairing_key_transfer_rejected_error.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_powers_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/probe/atlantic_naia_probe_read_object_zone_names_sx1276.yaml",
+      "status": "added"
+    },
+    {
+      "upstream_path": "tests/corpus/captures/pairing/somfy_sunilus_pairing_key_transfer_rejected_error.yaml",
+      "status": "removed"
     }
   ],
   "excluded_inventory": [
     {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_open_through_bridge.yaml",
-      "git_blob_sha1": "a08ea7ea93e98c0772dd7233c7c3a52df7d7a2db",
-      "reason": "bridge capture excluded from native RF inventory"
+      "upstream_path": "tests/corpus/captures/exchange/somfy_awning_exchange_open_through_coprocessor.yaml",
+      "git_blob_sha1": "fca88996e42777b904a307cbb7b95ac6610b8c8d",
+      "reason": "coprocessor capture excluded from native RF inventory"
     },
     {
-      "upstream_path": "tests/corpus/captures/exchange/somfy_izymo_dimmer_exchange_set_brightness_50_through_bridge.yaml",
-      "git_blob_sha1": "201697437acdb1d07962a245c5bfd6d41b03ef92",
-      "reason": "bridge capture excluded from native RF inventory"
+      "upstream_path": "tests/corpus/captures/exchange/somfy_izymo_dimmer_exchange_set_brightness_50_through_coprocessor.yaml",
+      "git_blob_sha1": "0bcf703ae5fa170ce793bc6827dcebcb99b19a1a",
+      "reason": "coprocessor capture excluded from native RF inventory"
     },
     {
       "upstream_path": "tests/corpus/captures/exchange/velux_klr200_exchange_execute_open_2g4.yaml",
@@ -10538,12 +10871,12 @@
     },
     {
       "upstream_path": "tests/corpus/captures/exchange/velux_skylight_blind_exchange_execute_answer_46ms_2g4.yaml",
-      "git_blob_sha1": "949f76afd97b20cd7110f14c30ed251f8048db73",
+      "git_blob_sha1": "3875b65a2c80e4b43cdec626681d7e791812f4df",
       "reason": "2.4 GHz excluded"
     },
     {
       "upstream_path": "tests/corpus/captures/exchange/velux_skylight_blind_exchange_execute_answer_47ms_2g4.yaml",
-      "git_blob_sha1": "7d6cee01766444bd0fc65271cad96b9a48e0f163",
+      "git_blob_sha1": "b244b4afee97ab6c4688c1ce1537412957ba6a82",
       "reason": "2.4 GHz excluded"
     },
     {
@@ -10563,7 +10896,7 @@
     },
     {
       "upstream_path": "tests/corpus/captures/probe/velux_klf200_probe_status_poll_timed_2g4.yaml",
-      "git_blob_sha1": "bf76c2c6f267d014533ac64d1f7bc6d2dbc81181",
+      "git_blob_sha1": "f2c8822cc32a889a8e80a2ccb91c066d07d72f0f",
       "reason": "2.4 GHz excluded"
     },
     {
@@ -10573,27 +10906,27 @@
     },
     {
       "upstream_path": "tests/corpus/captures/probe/velux_klr200_probe_status_poll_timed_2g4.yaml",
-      "git_blob_sha1": "22ea8cf721dd2f281a68649e36fbb0ef16020dfc",
+      "git_blob_sha1": "dfaabff28ca88690fc6c9f525882ff31aa614c99",
       "reason": "2.4 GHz excluded"
     },
     {
-      "upstream_path": "tests/corpus/captures/statuspoll/somfy_awning_statuspoll_at_rest_through_bridge.yaml",
-      "git_blob_sha1": "bc16858e2835ee061f810067df92f0fa98ca60cd",
-      "reason": "bridge capture excluded from native RF inventory"
+      "upstream_path": "tests/corpus/captures/statuspoll/somfy_awning_statuspoll_at_rest_through_coprocessor.yaml",
+      "git_blob_sha1": "819ac13f609c5f6c8f97fbcdba2a9cd91e6336e5",
+      "reason": "coprocessor capture excluded from native RF inventory"
     },
     {
-      "upstream_path": "tests/corpus/captures/statuspoll/somfy_izymo_dimmer_statuspoll_brightness_50_through_bridge.yaml",
-      "git_blob_sha1": "9df20df725af211731519adfef680bd24852768a",
-      "reason": "bridge capture excluded from native RF inventory"
+      "upstream_path": "tests/corpus/captures/statuspoll/somfy_izymo_dimmer_statuspoll_brightness_50_through_coprocessor.yaml",
+      "git_blob_sha1": "72c3786602c207cc4649a01b2a7fea71f25617ef",
+      "reason": "coprocessor capture excluded from native RF inventory"
     },
     {
       "upstream_path": "tests/corpus/captures/statuspoll/velux_skylight_blind_statuspoll_hub_request_resting_2g4.yaml",
-      "git_blob_sha1": "46192a53f51f5fadc8caa8efd1318f8a156f5449",
+      "git_blob_sha1": "5ea36233475d9486b86daf890d84e3640a8fbdbf",
       "reason": "2.4 GHz excluded"
     },
     {
       "upstream_path": "tests/corpus/captures/statuspoll/velux_skylight_blind_statuspoll_hub_request_setting_off_2g4.yaml",
-      "git_blob_sha1": "bfea45864cf9cf12ca4cc7548c9ddfdfb62ccde3",
+      "git_blob_sha1": "c82495a9bfaec508614b6c226a9a4a6e54b82e95",
       "reason": "2.4 GHz excluded"
     },
     {
@@ -10607,5 +10940,5 @@
       "reason": "2.4 GHz excluded"
     }
   ],
-  "historical_manifest": "test/corpus/manifests/ca3a646e7640f7bb36a4616d2369591559911e54.json"
+  "historical_manifest": "test/corpus/manifests/dc3a068f1d65e544fd85a09403715e939181de31.json"
 }

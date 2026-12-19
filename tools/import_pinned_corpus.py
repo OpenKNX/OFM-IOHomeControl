@@ -9,7 +9,7 @@ import subprocess
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-PIN = 'dc3a068f1d65e544fd85a09403715e939181de31'
+PIN = 'a492f11d8d59c6078bfb571b2fe823b57dcd16fb'
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -46,8 +46,8 @@ def main():
         exclusion = None
         if doc.get('phy', 'io_868') != 'io_868':
             exclusion = '2.4 GHz excluded'
-        elif source.endswith('_through_bridge.yaml'):
-            exclusion = 'bridge capture excluded from native RF inventory'
+        elif source.endswith(('_through_bridge.yaml', '_through_coprocessor.yaml')):
+            exclusion = 'coprocessor capture excluded from native RF inventory'
         if exclusion:
             excluded.append({'upstream_path': source, 'git_blob_sha1': blob, 'reason': exclusion})
             continue

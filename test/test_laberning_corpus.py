@@ -22,9 +22,9 @@ class OriginalCorpusTests(unittest.TestCase):
         previous_paths = {e['upstream_path'] for e in previous['entries']}
         current_paths = {e['upstream_path'] for e, _ in self.loaded}
         self.assertTrue(previous_paths <= current_paths)
-        self.assertEqual(len(self.loaded), 306)
-        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 298)
-        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2246)
+        self.assertEqual(len(self.loaded), 314)
+        self.assertEqual(sum(e['in_upstream_snapshot'] for e, _ in self.loaded), 305)
+        self.assertEqual(sum(len(d['frames']) for e, d in self.loaded), 2395)
         for entry, _ in self.loaded:
             for historical in entry.get('history', []):
                 data = (ROOT / historical['local_path']).read_bytes()
