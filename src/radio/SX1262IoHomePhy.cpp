@@ -315,3 +315,50 @@ SX1262DamagedChallenge sx1262FindDamagedChallenge(const uint8_t *raw, size_t len
   }
   return candidate;
 }
+
+
+bool sx1262RepairDirectedChallenge(const uint8_t *raw, size_t length, uint32_t peer, uint32_t controller,
+                                  uint8_t *frame, size_t capacity, uint8_t &correctedBit)
+{
+  correctedBit = 0xFF;
+  constexpr size_t frameLength = IOHC_FRAME_MIN_SIZE + 6U;
+  constexpr size_t wireLength = frameLength + IOHC_CRC_SIZE;
+  if (!raw || !frame || !peer || !controller || peer == controller ||
+      length > SX1262_IOHOME_RX_READ_LEN || capacity < frameLength) return false;
+
+  uint8_t recovered[frameLength]{};
+  uint8_t recoveredBit = 0xFF;
+  for (uint8_t offset = 0; offset < SX1262_IOHOME_UART_PROBE_MAX_BIT_OFFSET; ++offset)
+  {
+    uint8_t decoded[wireLength]{};
+    if (sx1262DecodeIoHomeUart(raw, length, offset, decoded, wireLength) != wireLength ||
+        (decoded[0] & IOHC_CTRL0_LEN_MASK) + 1U != frameLength) continue;
+    if (hasValidProtocolCrc(decoded, wireLength, 0, frameLength)) return false;
+
+    for (uint8_t bit = 0; bit < wireLength * 8U; ++bit)
+    {
+      const auto mask = uint8_t(1U << (bit % 8U));
+      if (bit < 8 && (mask & IOHC_CTRL0_LEN_MASK)) continue;
+      auto &byte = decoded[bit / 8U];
+      byte ^= mask;
+      const uint32_t source = uint32_t(decoded[5]) << 16U | uint32_t(decoded[6]) << 8U | decoded[7];
+      const uint32_t destination = uint32_t(decoded[2]) << 16U | uint32_t(decoded[3]) << 8U | decoded[4];
+      const bool valid = source == peer && destination == controller && decoded[1] == 0 &&
+          !(decoded[0] & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START | IOHC_CTRL0_END)) &&
+          decoded[8] == static_cast<uint8_t>(IoHomeCommand::ChallengeRequest) &&
+          hasValidProtocolCrc(decoded, wireLength, 0, frameLength);
+      if (valid)
+      {
+        if (recoveredBit != 0xFF && (bit != recoveredBit || std::memcmp(recovered, decoded, frameLength)))
+          return false;
+        recoveredBit = bit;
+        std::memcpy(recovered, decoded, frameLength);
+      }
+      byte ^= mask;
+    }
+  }
+  if (recoveredBit == 0xFF) return false;
+  std::memcpy(frame, recovered, frameLength);
+  correctedBit = recoveredBit;
+  return true;
+}

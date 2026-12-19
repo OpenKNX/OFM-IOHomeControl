@@ -424,6 +424,38 @@ TEST(damaged_challenge_only_surfaces_a_crc_invalid_endpoint_hint)
   ASSERT_EQ(decodedLength, 0U);
 }
 
+TEST(repairs_one_bit_only_in_an_armed_directed_challenge)
+{
+  const auto flip = [](uint8_t *raw, unsigned bit) {
+    const unsigned packed = bit / 8U * 10U + 1U + bit % 8U;
+    raw[packed / 8U] ^= 0x80U >> (packed % 8U);
+  };
+  for (uint8_t bit = 0; bit < (sizeof(kChallenge) + IOHC_CRC_SIZE) * 8U; ++bit) {
+    uint8_t raw[SX1262_IOHOME_RX_FIXED_LEN]{}, frame[IOHC_FRAME_BUFFER_SIZE]{};
+    const auto length = sx1262EncodeIoHomeFrame(kChallenge, sizeof(kChallenge), raw, sizeof(raw));
+    uint8_t corrected = 0xFF;
+    flip(raw, bit);
+    const bool lengthBit = bit < 8 && ((1U << bit) & IOHC_CTRL0_LEN_MASK);
+    ASSERT_EQ(sx1262RepairDirectedChallenge(raw, length, 0xB1C2D3, 0xC0FFEE,
+                                           frame, sizeof(frame), corrected), !lengthBit);
+    if (!lengthBit) {
+      ASSERT_EQ(corrected, bit);
+      ASSERT_MEM_EQ(frame, kChallenge, sizeof(kChallenge));
+    }
+    ASSERT_TRUE(!sx1262RepairDirectedChallenge(raw, length, 0xB1C2D4, 0xC0FFEE,
+                                              frame, sizeof(frame), corrected));
+    ASSERT_TRUE(!sx1262RepairDirectedChallenge(raw, length - 1, 0xB1C2D3, 0xC0FFEE,
+                                              frame, sizeof(frame), corrected));
+  }
+  uint8_t raw[SX1262_IOHOME_RX_FIXED_LEN]{}, frame[IOHC_FRAME_BUFFER_SIZE]{};
+  const auto length = sx1262EncodeIoHomeFrame(kChallenge, sizeof(kChallenge), raw, sizeof(raw));
+  uint8_t corrected = 0xFF;
+  ASSERT_TRUE(!sx1262RepairDirectedChallenge(raw, length, 0xB1C2D3, 0xC0FFEE, frame, sizeof(frame), corrected));
+  flip(raw, 81);
+  flip(raw, 93);
+  ASSERT_TRUE(!sx1262RepairDirectedChallenge(raw, length, 0xB1C2D3, 0xC0FFEE, frame, sizeof(frame), corrected));
+}
+
 int main()
 {
   printf("SX1262 io-home PHY tests\n");
@@ -436,6 +468,7 @@ int main()
   RUN(rejects_invalid_uart_framing_with_pauses);
   RUN(fixed_stride_recovers_only_two_isolated_uart_delimiter_errors);
   RUN(damaged_challenge_only_surfaces_a_crc_invalid_endpoint_hint);
+  RUN(repairs_one_bit_only_in_an_armed_directed_challenge);
   RUN(resolve_sync_keeps_non_iohome_pattern);
   RUN(encode_and_find_round_trip_frame);
   RUN(find_frame_with_bit_offset);

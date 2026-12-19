@@ -99,6 +99,10 @@ public:
 #if defined(IOHC_SX1262_DAMAGED_REPLY_RETRY)
   SX1262DamagedChallenge lastDamagedChallenge() const { return mLastDamagedChallenge; }
 #endif
+#if defined(IOHC_SX1262_REPAIR_CHALLENGE)
+  void armChallengeRepair(uint32_t peer, uint32_t controller) { mRepairPeer = peer; mRepairController = controller; }
+  uint8_t lastRepairedChallengeBit() const { return mRepairedChallengeBit; }
+#endif
   uint8_t readPacket(uint8_t *oBuffer, uint8_t iMaxLen);
   int16_t lastRssi() const;
   bool currentRssi(int16_t &oRssi);
@@ -154,6 +158,10 @@ public:
   RadioError sendEms2Wake();
 
 private:
+#if defined(IOHC_SX1262_REPAIR_CHALLENGE)
+  uint32_t mRepairPeer = 0, mRepairController = 0;
+  uint8_t mRepairedChallengeBit = 0xFF;
+#endif
 #if defined(IOHC_SX1262_DAMAGED_REPLY_RETRY)
   SX1262DamagedChallenge mLastDamagedChallenge{};
 #endif

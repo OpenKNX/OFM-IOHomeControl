@@ -46,3 +46,9 @@ struct SX1262DamagedChallenge {
   }
 };
 SX1262DamagedChallenge sx1262FindDamagedChallenge(const uint8_t *raw, size_t length);
+
+
+// Called only after both CRC-valid passes have failed. The caller supplies
+// the peer and controller of an already outstanding directed status read.
+bool sx1262RepairDirectedChallenge(const uint8_t *raw, size_t length, uint32_t peer, uint32_t controller,
+                                  uint8_t *frame, size_t capacity, uint8_t &correctedBit);

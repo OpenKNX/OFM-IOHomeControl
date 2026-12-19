@@ -8169,10 +8169,11 @@ void IoHomeController::streamDiagnosticTrace()
 
 void IoHomeController::printTwoWayTrace() const
 {
-    logInfoP("RF counters since boot: transmitted_packets=%llu timeout_attempts=%llu correlated_replies=%llu completed_status_polls=%llu wrong_peer_frames=%llu damaged_first_replies=%llu; trace clear/reset does not reset RF budget",
+    logInfoP("RF counters since boot: transmitted_packets=%llu timeout_attempts=%llu correlated_replies=%llu completed_status_polls=%llu wrong_peer_frames=%llu damaged_first_replies=%llu repaired_challenges=%llu; trace clear/reset does not reset RF budget",
         (unsigned long long)mRfCounters.transmittedPackets,(unsigned long long)mRfCounters.timeoutAttempts,
         (unsigned long long)mRfCounters.correlatedReplies,(unsigned long long)mRfCounters.completedStatusPolls,
-        (unsigned long long)mRfCounters.wrongPeerFrames,(unsigned long long)mRfCounters.damagedFirstReplies);
+        (unsigned long long)mRfCounters.wrongPeerFrames,(unsigned long long)mRfCounters.damagedFirstReplies,
+        (unsigned long long)mRfCounters.repairedChallenges);
     logInfoP("2W identity gateway=%06X origin=local-or-restored collision=%u state=%s; transport completion does not prove actuation",mOwnNodeId,twoWayIdentityCollision(),stateName(mState));
     [[maybe_unused]] const auto &outcome=mLastTwoWayOutcome;
     logInfoP("2W lastOutcome valid=%u cmd=%02X peer=%06X gateway=%06X result=%u transport_complete=%u authenticated_exchange=%u device_accepted=%s actuation_started=unknown target_reached=unknown",
@@ -9032,7 +9033,40 @@ void IoHomeController::loop()
     if (mRadio.isPacketAvailable())
     {
         const auto receivedRadioState=mRadio.state();
+#if defined(RADIO_SX1262) && defined(IOHC_SX1262_REPAIR_CHALLENGE) && !defined(TEST_NATIVE)
+        const auto *repairChannel = mCurrentCmd.active ? channelForQueueEntry(mCurrentCmd) : nullptr;
+        if (mState == ControllerState::WaitResponse && repairChannel && repairChannel->isPaired() &&
+            !repairChannel->is1W() && repairChannel->getNodeId() == mCurrentCmd.destNodeId &&
+            !mSawChallenge && !mWaitingFinalResponse && !mAuthResponseSent && !mCurrentCmd.hadAuthenticatedAccept &&
+            mCurrentCmd.command == IoHomeCommand::Private && mCurrentCmd.param == 3 &&
+            !mPassiveMode && !mGatewayMode && !mKeyExtractArmed && !mNetworkScanActive &&
+            !mOneWayKeyReceiveActive && !mControllerImport.active() && !twoWayIdentityCollision() &&
+            mRetryAtMs == 0 && mCurrentFreqIdx == mExchangeRequestFrequency &&
+            uint32_t(millis() - mStateTimer) < mResponseTimeoutMs)
+            mRadio.armChallengeRepair(mCurrentCmd.destNodeId, mOwnNodeId);
+#endif
         uint8_t lLen = mRadio.readPacket(mRxBuffer, sizeof(mRxBuffer));
+#if defined(RADIO_SX1262) && defined(IOHC_SX1262_REPAIR_CHALLENGE) && !defined(TEST_NATIVE)
+        if (lLen && mRadio.lastRepairedChallengeBit() != 0xFF) {
+            // Skip unsolicited observations and identity evidence entirely.
+            // Only the already armed first-response path gets this challenge.
+            if (mRxFrame.deserialize(mRxBuffer, lLen) &&
+                mRxFrame.commandId == IoHomeCommand::ChallengeRequest &&
+                mRxFrame.getSrcNodeId() == mCurrentCmd.destNodeId && mRxFrame.getDestNodeId() == mOwnNodeId) {
+                ++mRfCounters.repairedChallenges;
+                mRxRawLen = lLen;
+                mLastRxReadUs = micros();
+                mLastRxReadMs = millis();
+                mLastResponseFreqIdx = mCurrentFreqIdx;
+                mChallengeCritical = true;
+                invalidateImmediateReply();
+                recordTwoWayTrace("rx_repaired_challenge", mRxFrame, lLen);
+                mState = ControllerState::ProcessResponse;
+                processResponse();
+            }
+            return;
+        }
+#endif
 #if defined(RADIO_SX1262) && defined(IOHC_SX1262_DAMAGED_REPLY_RETRY) && !defined(TEST_NATIVE)
         if (!lLen && mState == ControllerState::WaitResponse && mCurrentCmd.active &&
             !mSawChallenge && !mWaitingFinalResponse && !mAuthResponseSent &&

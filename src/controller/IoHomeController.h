@@ -1300,7 +1300,7 @@ public:
   void printTwoWayAttemptCsv() const;
   struct RfCounters {
     uint64_t transmittedPackets=0,timeoutAttempts=0,correlatedReplies=0,completedStatusPolls=0,wrongPeerFrames=0;
-    uint64_t damagedFirstReplies=0;
+    uint64_t damagedFirstReplies=0, repairedChallenges=0;
   };
   const RfCounters &rfCounters() const { return mRfCounters; }
   void observeForeignController(uint32_t node); // explicit known identity conflict, not an RF snapshot
