@@ -217,5 +217,76 @@ bool sx1262FindIoHomeFrame(const uint8_t *iRaw, size_t iRawLen,
     }
   }
 
+  // The strict search above tries every alignment first. A fallback can
+  // forgive UART delimiters only; the frame and transport CRC are unchanged.
+  if (iRawLen > SX1262_IOHOME_RX_FIXED_LEN)
+    return false;
+  const size_t totalBits = iRawLen * 8U;
+  for (uint8_t offset = 0; offset < SX1262_IOHOME_UART_PROBE_MAX_BIT_OFFSET; ++offset)
+  {
+    constexpr size_t cellBits = SX1262_IOHOME_UART_BITS_PER_BYTE;
+    if (offset + cellBits > totalBits || getBitMsb(iRaw, offset) != 0 ||
+        getBitMsb(iRaw, offset + 9U) != 1)
+      continue;
+
+    uint8_t decoded[IOHC_FRAME_BUFFER_SIZE + IOHC_CRC_SIZE]{};
+    unsigned framingErrors = 0;
+    size_t cells = 0, announced = 0, validShortSendKey = 0;
+    for (size_t bit = offset; bit + cellBits <= totalBits && cells < sizeof(decoded); bit += cellBits)
+    {
+      framingErrors += getBitMsb(iRaw, bit) + (1U - getBitMsb(iRaw, bit + 9U));
+      if (framingErrors > 2)
+        break;
+      uint8_t value = 0;
+      for (uint8_t dataBit = 0; dataBit < 8; ++dataBit)
+        value |= getBitMsb(iRaw, bit + 1U + dataBit) << dataBit;
+      decoded[cells++] = value;
+      if (cells == 1)
+      {
+        announced = (value & IOHC_CTRL0_LEN_MASK) + 1U;
+        if (announced < IOHC_FRAME_MIN_SIZE || announced > IOHC_FRAME_BUFFER_SIZE)
+          break;
+      }
+
+      if (cells < announced + IOHC_CRC_SIZE)
+        continue;
+      const bool sendKeyTrailer = (decoded[0] & IOHC_CTRL0_MODE_1W) &&
+          announced == IOHC_FRAME_MIN_SIZE + 20U &&
+          decoded[IOHC_FRAME_MIN_SIZE - 1U] == static_cast<uint8_t>(IoHomeCommand::SendKey1W);
+      const size_t frameLen = cells - IOHC_CRC_SIZE;
+      // Preserve the trailer preference from the strict decoder. A declared
+      // SendKey frame is only a fallback if the complete trailer fails CRC.
+      if (frameLen == announced && sendKeyTrailer &&
+          offset + (announced + IOHC_HMAC_SIZE + IOHC_CRC_SIZE) * cellBits <= totalBits)
+      {
+        if (hasValidProtocolCrc(decoded, cells, 0, announced))
+          validShortSendKey = announced;
+        continue;
+      }
+      if (frameLen != announced && (!sendKeyTrailer || frameLen != announced + IOHC_HMAC_SIZE))
+        continue;
+      size_t validated = frameLen;
+      if (!hasValidProtocolCrc(decoded, cells, 0, frameLen))
+      {
+        if (!validShortSendKey)
+          break;
+        validated = validShortSendKey;
+      }
+      if (validated > iFrameMaxLen)
+        return false;
+      std::memcpy(oFrame, decoded, validated);
+      oFrameLen = validated;
+      return true;
+    }
+    if (validShortSendKey)
+    {
+      if (validShortSendKey > iFrameMaxLen)
+        return false;
+      std::memcpy(oFrame, decoded, validShortSendKey);
+      oFrameLen = validShortSendKey;
+      return true;
+    }
+  }
+
   return false;
 }

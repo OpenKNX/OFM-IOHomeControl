@@ -377,6 +377,36 @@ TEST(config_and_key_opcodes_pass_crc_length_filter_without_allowlist)
   }
 }
 
+TEST(fixed_stride_recovers_only_two_isolated_uart_delimiter_errors)
+{
+  // Reconstructed UART with synthetic delimiter damage; protocol bytes unchanged.
+  uint8_t pauses[sizeof(kChallenge) + IOHC_CRC_SIZE]{};
+  const auto flip = [](uint8_t *raw, size_t bit) { raw[bit / 8U] ^= 0x80U >> (bit % 8U); };
+  for (uint8_t offset = 0; offset < 8; ++offset)
+  {
+    uint8_t raw[SX1262_IOHOME_RX_FIXED_LEN]{}, frame[IOHC_FRAME_BUFFER_SIZE]{};
+    const size_t rawLen = insertUartPauses(kChallenge, sizeof(kChallenge), pauses, offset, raw, sizeof(raw));
+    ASSERT_TRUE(rawLen > 0);
+    size_t frameLen = 0;
+    flip(raw, offset + 30);
+    ASSERT_TRUE(sx1262FindIoHomeFrame(raw, rawLen, frame, sizeof(frame), frameLen));
+    ASSERT_EQ(frameLen, sizeof(kChallenge));
+    ASSERT_MEM_EQ(frame, kChallenge, frameLen);
+    flip(raw, offset + (sizeof(kChallenge) + IOHC_CRC_SIZE - 1) * 10 + 9);
+    ASSERT_TRUE(sx1262FindIoHomeFrame(raw, rawLen, frame, sizeof(frame), frameLen));
+    ASSERT_TRUE(!sx1262FindIoHomeFrame(raw, rawLen - 1, frame, sizeof(frame), frameLen));
+    flip(raw, offset + 54); // data-bit damage still fails transport CRC.
+    ASSERT_TRUE(!sx1262FindIoHomeFrame(raw, rawLen, frame, sizeof(frame), frameLen));
+    flip(raw, offset + 54);
+    flip(raw, offset + 69);
+    ASSERT_TRUE(!sx1262FindIoHomeFrame(raw, rawLen, frame, sizeof(frame), frameLen));
+    flip(raw, offset + 30);
+    flip(raw, offset + 69);
+    flip(raw, offset + 9); // the first cell must be correctly framed.
+    ASSERT_TRUE(!sx1262FindIoHomeFrame(raw, rawLen, frame, sizeof(frame), frameLen));
+  }
+}
+
 int main()
 {
   printf("SX1262 io-home PHY tests\n");
@@ -387,6 +417,7 @@ int main()
   RUN(decodes_reported_sx1262_priority_lock_capture);
   RUN(bounds_uart_pause_before_each_cell_including_crc);
   RUN(rejects_invalid_uart_framing_with_pauses);
+  RUN(fixed_stride_recovers_only_two_isolated_uart_delimiter_errors);
   RUN(resolve_sync_keeps_non_iohome_pattern);
   RUN(encode_and_find_round_trip_frame);
   RUN(find_frame_with_bit_offset);
