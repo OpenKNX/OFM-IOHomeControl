@@ -25659,7 +25659,7 @@ TEST(protocol_calypso_split_reads_use_model_specific_registers)
         const auto value = decode(Model::CalypsoSplit, sample);
         ASSERT_TRUE(value.known && value.candidate);
         ASSERT_EQ(value.scaled, expected[i]);
-        if (i != 0) ASSERT_TRUE(!decode(Model::Calypso, sample).known);
+        if (i != 0 && registers[i] != 0x1A) ASSERT_TRUE(!decode(Model::Calypso, sample).known);
         --sample.length;
         ASSERT_TRUE(!decode(Model::CalypsoSplit, sample).known);
     }
@@ -27863,4 +27863,43 @@ TEST(protocol_product_suggestions_match_only_complete_model_and_peer_evidence)
     ASSERT_EQ(ioHomeProductSuggestion(identity.ioAddress, identity, evidence), Model::Rs100Solar);
     evidence.generalInfo1[8] = '9';
     ASSERT_EQ(ioHomeProductSuggestion(identity.ioAddress, identity, evidence), Model::Unknown);
+}
+
+TEST(protocol_calypso_heat_sources_and_tank_facts_use_model_specific_captures)
+{
+    using namespace IoHomeAtlanticRead;
+    for (bool split : {false, true}) {
+        const char *capture = split ? "atlantic_calypso_exchange_split_v2_register_read" :
+            "atlantic_calypso_exchange_register_read";
+        unsigned samples = 0;
+        for (unsigned index = 0; index < 22; ++index) {
+            IoHomeFrame frame;
+            Sample sample;
+            if (!originalCaptureDecode(capture, index, frame) || !reply(0x21, frame.data, frame.dataLen, sample))
+                continue;
+            IoHomeDhwCodec::Heating source{};
+            ASSERT_TRUE(split ? IoHomeDhwCodec::splitHeating(sample.data, sample.length, source) :
+                                IoHomeDhwCodec::heating(sample.data, sample.length, source));
+            ASSERT_EQ(source.heating, samples > 0);
+            ASSERT_EQ(source.heatPump, samples > 0);
+            ASSERT_EQ(source.element, !split && samples == 2);
+            ++samples;
+        }
+        ASSERT_EQ(samples, split ? 2U : 3U);
+    }
+    const uint8_t syntheticSplitElementOnly[] = {0, 0xFF, 1, 0, 0, 0, 0, 0};
+    IoHomeDhwCodec::Heating source{};
+    ASSERT_TRUE(IoHomeDhwCodec::splitHeating(syntheticSplitElementOnly, sizeof(syntheticSplitElementOnly), source));
+    ASSERT_TRUE(source.heating && source.element && !source.heatPump);
+    ASSERT_TRUE(!IoHomeDhwCodec::splitHeating(syntheticSplitElementOnly, 7, source));
+    for (unsigned index = 0; index < 2; ++index) {
+        IoHomeFrame frame;
+        Sample sample;
+        ASSERT_TRUE(originalCaptureDecode("atlantic_calypso_exchange_tank_size_anti_legionella_read", index, frame));
+        ASSERT_TRUE(reply(index ? 0x0C : 0x08, frame.data, frame.dataLen, sample));
+        const auto value = decode(Model::Calypso, sample);
+        ASSERT_TRUE(value.known && value.candidate);
+        ASSERT_EQ(value.scaled, index ? 1 : 200);
+        ASSERT_TRUE(!publishable(value, State{}));
+    }
 }

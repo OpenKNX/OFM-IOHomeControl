@@ -22,9 +22,16 @@ inline bool splitOperatingHours(const uint8_t *p, uint8_t length, SplitOperating
     out = {uint16_t(uint16_t(p[0]) << 8 | p[1]), uint16_t(uint16_t(p[2]) << 8 | p[3])};
     return true;
 }
+struct Heating {bool heating=false,element=false,heatPump=false;};
+inline bool splitHeating(const uint8_t *p, uint8_t length, Heating &out) {
+    if (!p || length != 8 || p[0] > 1 || p[2] > 1) return false;
+    out = {p[0] != 0 || p[2] != 0, p[2] != 0, p[0] != 0};
+    return true;
+}
 inline bool splitHeating(const uint8_t *p, uint8_t length, bool &out) {
-    if (!p || length != 8 || p[0] > 1) return false;
-    out = p[0] != 0;
+    Heating source{};
+    if (!splitHeating(p, length, source)) return false;
+    out = source.heating;
     return true;
 }
 // Calypso Split V2 200 L uses three exact manual target steps. A raw
@@ -47,9 +54,8 @@ inline bool encodeSplitManualTarget(float celsius, bool manual, uint16_t &raw) {
     return true;
 }
 inline bool energyWh(const uint8_t *p,uint8_t len,uint32_t &out){if(!p||len!=4)return false;out=uint32_t(p[0])<<24|uint32_t(p[1])<<16|uint32_t(p[2])<<8|p[3];return true;}
-struct Heating {bool heating=false,element=false,heatPump=false;};
 inline bool heating(const uint8_t *p,uint8_t len,Heating &out){
-    if(!p||len!=5||p[0]>1||p[2]>1||p[3]>1||p[4]>1)return false;
+    if(!p||(len!=5&&len!=8)||p[0]>1||p[2]>1||p[3]>1||p[4]>1)return false;
     out={p[0]!=0,p[2]!=0,p[3]!=0||p[4]!=0};return true;
 }
 inline bool statusTarget(const IoHomeFrame &frame,uint16_t &out){

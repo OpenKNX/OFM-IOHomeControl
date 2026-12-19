@@ -179,7 +179,8 @@ inline bool guelmaReadable(uint16_t reg) {
     }
 }
 inline bool calypsoSplitReadable(uint16_t reg) {
-    return reg == 0x02 || reg == 0x03 || reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
+    return reg == 0x02 || reg == 0x03 || reg == 0x08 || reg == 0x0C ||
+        reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
 }
 struct RoomSensors {
     uint16_t lightRaw, humidityTenths;
@@ -206,6 +207,18 @@ inline Value decode(Model model,const Sample &s) {
     if ((model == Model::Calypso || model == Model::CalypsoSplit) && s.reg == 0x0002 && s.length == 4 &&
         s.data[0] == 0 && s.data[1] == 0xFF && s.data[2] == 'W' && s.data[3] == 0xFF)
         return {true, true, 0x00FF57FF, "no_fault_tuple_W_candidate"};
+    if (model == Model::Calypso || model == Model::CalypsoSplit) {
+        const uint16_t raw = uint16_t(s.data[0]) << 8U | s.data[1];
+        if (s.reg == 0x0008 && s.length == 2 && raw && raw != 0xFFFF)
+            return {true, true, raw, "tank_capacity_L"};
+        if (s.reg == 0x000C && s.length == 1 && s.data[0] != 0xFF)
+            return {true, true, s.data[0], "anti_legionella_cycles_per_month"};
+        if ((s.reg == 0x001A || (model == Model::Calypso && s.reg == 0x001B)) && s.length == 6) {
+            int16_t temperature = 0;
+            if (IoHomeDhwCodec::waterTemperature(s.data, s.length, temperature))
+                return {true, true, temperature, s.reg == 0x1A ? "air_tenths_C" : "evaporator_tenths_C"};
+        }
+    }
     if (model == Model::CalypsoSplit) {
         if (s.reg == 0x17 || s.reg == 0x18 || s.reg == 0x1A) {
             int16_t value = 0;
@@ -225,7 +238,6 @@ inline Value decode(Model model,const Sample &s) {
             int16_t value=0;if(IoHomeDhwCodec::waterTemperature(s.data,s.length,value))return {true,false,value,"tenths_C"};
         }
         if(s.reg==4&&s.length==4)return {true,false,int64_t(uint32_t(s.data[0])<<24|uint32_t(s.data[1])<<16|uint32_t(s.data[2])<<8|s.data[3]),"Wh"};
-        if(s.reg==8&&s.length==2)return {true,true,int64_t(uint16_t(s.data[0])<<8|s.data[1]),"litres_candidate"};
     }
     // Explicit diagnostic model only; discovery 52/1 never selects this and
     // these candidate observations grant no heating/light writer or KNX status.

@@ -2949,6 +2949,18 @@ void IoHomeController::printAtlanticRegisterRead() const
                          sensors.lightRaw, sensors.humidityTenths, sensors.temperatureTenths);
             }
         }
+        if (sample.reg == 0x0021 && sample.result == IoHomeAtlanticRead::Result::Value) {
+            const auto model = mRegisterRead->model;
+            IoHomeDhwCodec::Heating source{};
+            const bool valid = model == IoHomeAtlanticRead::Model::CalypsoSplit ?
+                IoHomeDhwCodec::splitHeating(sample.data, sample.length, source) :
+                model == IoHomeAtlanticRead::Model::Calypso && IoHomeDhwCodec::heating(sample.data, sample.length, source);
+            if (valid) {
+                logInfoP("Calypso heat source heating=%u pump=%u element=%u",
+                         source.heating, source.heatPump, source.element);
+                continue;
+            }
+        }
         if (mRegisterRead->model == IoHomeAtlanticRead::Model::Allure && sample.reg == 0x010F &&
             sample.result == IoHomeAtlanticRead::Result::Value) {
             IoHomeMalicioClock::CivilTime time{};
@@ -2964,6 +2976,7 @@ void IoHomeController::printAtlanticRegisterRead() const
             continue;
         }
         if ((mRegisterRead->model == IoHomeAtlanticRead::Model::CalypsoSplit ||
+             mRegisterRead->model == IoHomeAtlanticRead::Model::Calypso ||
              mRegisterRead->model == IoHomeAtlanticRead::Model::Malicio) &&
             sample.reg == 0x03 && sample.result == IoHomeAtlanticRead::Result::Value) {
             IoHomeDhwCodec::SplitOperatingHours hours{};
