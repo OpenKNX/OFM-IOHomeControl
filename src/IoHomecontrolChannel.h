@@ -93,7 +93,7 @@ public:
   }
   bool privateHeatingEnabled() const;
   IoHomeApplianceReadings::Model applianceModel() const;
-  void publishApplianceReading(IoHomeApplianceReadings::Field field, uint32_t value);
+  void publishApplianceReading(IoHomeApplianceReadings::Field field, int64_t value);
   void publishApplianceValidity(uint32_t valid);
   void processAllureForecastInput(uint8_t index, GroupObject &ko);
   bool agiliaHomeAwayEnabled() const;

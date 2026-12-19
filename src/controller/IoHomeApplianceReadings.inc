@@ -76,7 +76,8 @@ void IoHomeController::serviceApplianceReadings()
                     valid = poll.model == Model::Split ?
                         IoHomeDhwCodec::splitHeating(sample.data, sample.length, source) :
                         IoHomeDhwCodec::heating(sample.data, sample.length, source);
-                    value = (source.heatPump ? 1 : 0) | (source.element ? 2 : 0);
+                    value = source.heating && !source.heatPump && !source.element ? 4 :
+                        (source.heatPump ? 1 : 0) | (source.element ? 2 : 0);
                 } else {
                     const auto decoded = IoHomeAtlanticRead::decode(atlantic, sample);
                     valid = decoded.known;
@@ -90,7 +91,7 @@ void IoHomeController::serviceApplianceReadings()
         if (channel && channel->applianceModel() == poll.model &&
             channel->productContextRevision() == poll.revision) {
             if (valid) {
-                channel->publishApplianceReading(field, uint32_t(value));
+                channel->publishApplianceReading(field, value);
                 poll.received[field] = now;
                 poll.valid |= bit;
             }

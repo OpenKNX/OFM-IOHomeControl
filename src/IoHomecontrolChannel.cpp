@@ -2986,16 +2986,16 @@ IoHomeApplianceReadings::Model IoHomecontrolChannel::applianceModel() const
     return Model::Off;
 }
 
-void IoHomecontrolChannel::publishApplianceReading(IoHomeApplianceReadings::Field field, uint32_t value)
+void IoHomecontrolChannel::publishApplianceReading(IoHomeApplianceReadings::Field field, int64_t value)
 {
 #ifdef APM_KoBlockOffset
     using namespace IoHomeApplianceReadings;
     if (applianceModel() == Model::Off || field >= FieldCount) return;
     static_assert(APM_KocWater == 0 && APM_KocZoneCount == FieldCount - 1);
     auto &ko = knx.getGroupObject(APM_KoCalcNumber(uint8_t(field)));
-    if (temperature(field)) ko.value(int32_t(value) / 10.f, Dpt(9, 1));
+    if (temperature(field)) ko.value(value / 10.f, Dpt(9, 1));
     else if (byteValue(field)) ko.value(uint8_t(value), Dpt(5, 10));
-    else ko.value(value, Dpt(12, 1));
+    else ko.value(uint32_t(value), Dpt(12, 1));
 #else
     (void)field;
     (void)value;
