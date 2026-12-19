@@ -1,3 +1,4 @@
+#include <cstring>
 #include "RadioSX1276Bandwidth.h"
 #include "RadioSX1276.h"
 #if defined(IOHC_SX1276_SOFTWARE_PHY)
