@@ -33,6 +33,29 @@ class OriginalCorpusTests(unittest.TestCase):
         self.assertEqual(len(self.manifest['excluded_inventory']), 18)
         self.assertTrue(all(d.get('phy', 'io_868') == 'io_868' for _, d in self.loaded))
 
+    def test_naia_stopped_override_ack_does_not_match_independent_readbacks(self):
+        _, capture = self.by_id["atlantic_naia_exchange_write_override_length_sx1276"]
+        self.assertEqual(capture["key"], "unknown")
+        frames = capture["frames"]
+        self.assertTrue(all(frame["crc"] == "absent" for frame in frames))
+        wire = [bytes.fromhex(frame["hex"])[8:] for frame in frames]
+
+        self.assertEqual(wire[2], bytes.fromhex("4A 5A 00 01 00 18"))
+        self.assertEqual(wire[3], bytes.fromhex("4B 5A 00 01"))
+        self.assertEqual(wire[8], bytes.fromhex("4A 5B 00 01 00 01"))
+        self.assertEqual(wire[9], bytes.fromhex("4B 5B 00 01"))
+        self.assertEqual(wire[17], bytes.fromhex("4B 5C 00 01 40"))
+        for index, offset, expected in (
+            (20, 0x00F1, "80 00 00"),
+            (28, 0x0063, "80 00"),
+            (36, 0x012C, "80 00 00 00 00"),
+            (44, 0x02DD, "80 00 00"),
+        ):
+            self.assertEqual(int.from_bytes(wire[index][6:8], "big"), offset)
+            handle = wire[index + 3][1]
+            self.assertEqual(wire[index + 5], bytes((0x4B, handle, 0, 1)) + bytes.fromhex(expected))
+            self.assertEqual(wire[index + 7], bytes((0x4B, handle, 0, 0)))
+
     def test_malicio_dated_absence_readback_keeps_phase_and_hour_resolution(self):
         entry, doc = self.by_id["thermor_malicio_exchange_dated_absence_answers"]
         self.assertIn("reconstructed_reply_headers", entry["evidence"])
