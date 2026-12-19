@@ -353,8 +353,22 @@ bool IoHomeController::decodeAtlanticJobReply(const IoHomeQueueEntry &entry,IoHo
             std::memcpy(out.data, mRxFrame.data + 4, out.length);
             return true;
         }
-        if(mRxFrame.commandId!=IoHomeCommand::WritePrivateResponse||mRxFrame.dataLen!=entry.heatingLength||std::memcmp(mRxFrame.data,entry.heatingData,entry.heatingLength))return false;
-        out={};out.reg=reg;out.result=IoHomeAtlanticRead::Result::Value;out.length=mRxFrame.dataLen-4;std::memcpy(out.data,mRxFrame.data+4,out.length);return true;
+        if (mRxFrame.commandId != IoHomeCommand::WritePrivateResponse || mRxFrame.dataLen < 4 ||
+            std::memcmp(mRxFrame.data, entry.heatingData, 4)) return false;
+        const bool verifyIndependently = s.action == IoHomeAtlanticRead::Action::RadiatorTarget ||
+            s.action == IoHomeAtlanticRead::Action::AdelisMixedRun || s.action == IoHomeAtlanticRead::Action::AllureForecast;
+        const bool registerOnly = mRxFrame.dataLen == 4;
+        if (!registerOnly && mRxFrame.dataLen != entry.heatingLength) return false;
+        const bool matches = !registerOnly && !std::memcmp(mRxFrame.data, entry.heatingData, entry.heatingLength);
+        if (!matches && !verifyIndependently) return false;
+        using Echo = IoHomeAtlanticRead::Sample::WriteEcho;
+        out = {};
+        out.reg = reg;
+        out.length = mRxFrame.dataLen - 4;
+        out.result = registerOnly ? IoHomeAtlanticRead::Result::Empty : IoHomeAtlanticRead::Result::Value;
+        out.writeEcho = registerOnly ? Echo::RegisterOnly : matches ? Echo::Matching : Echo::Different;
+        std::memcpy(out.data, mRxFrame.data + 4, out.length);
+        return true;
     }
     return mRxFrame.commandId==IoHomeCommand::WritePrivateResponse&&IoHomeAtlanticRead::reply(reg,mRxFrame.data,mRxFrame.dataLen,out);
 }

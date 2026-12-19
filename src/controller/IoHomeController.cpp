@@ -2934,7 +2934,8 @@ void IoHomeController::printAtlanticRegisterRead() const
                  mRegisterRead->clockInSync, mRegisterRead->readbackVerified);
     if (mRegisterRead->action == IoHomeAtlanticRead::Action::AdelisMixedRun)
         logInfoP("Adelis 2 M run start acknowledgement=%u; duration readback verified=%u",
-            mRegisterRead->samples[3].result == IoHomeAtlanticRead::Result::Value, mRegisterRead->readbackVerified);
+            mRegisterRead->samples[3].writeEcho != IoHomeAtlanticRead::Sample::WriteEcho::None,
+            mRegisterRead->readbackVerified);
     if(mRegisterRead->model==IoHomeAtlanticRead::Model::AdelisMixed&&mRegisterRead->action==IoHomeAtlanticRead::Action::Read&&
        (uint32_t(millis()-mRegisterReadStarted)>=120000U||mRegisterRead->completed!=2||
         !IoHomeAdelis::modelName(IoHomeAdelis::HeatingModel::AdelisMixed,mRegisterRead->samples[0].data,mRegisterRead->samples[0].length))) {
@@ -2948,6 +2949,14 @@ void IoHomeController::printAtlanticRegisterRead() const
                 logInfoP("Symphonik room sensors candidate light_raw=%u humidity_tenths=%u temperature_tenths=%d",
                          sensors.lightRaw, sensors.humidityTenths, sensors.temperatureTenths);
             }
+        }
+        using Echo = IoHomeAtlanticRead::Sample::WriteEcho;
+        if (sample.writeEcho != Echo::None) {
+            const char *description = sample.writeEcho == Echo::RegisterOnly ? "register_only" :
+                sample.writeEcho == Echo::Matching ? "matches_request" : "differs_from_request";
+            logInfoP("Atlantic write reg=%04X echo=%s raw=%s; independent readback is separate",
+                     sample.reg, description, hexDump(sample.data, sample.length).c_str());
+            continue;
         }
         const auto model = mRegisterRead->model;
         const bool calypso = model == IoHomeAtlanticRead::Model::Calypso ||
@@ -8160,10 +8169,10 @@ void IoHomeController::streamDiagnosticTrace()
 
 void IoHomeController::printTwoWayTrace() const
 {
-    logInfoP("RF counters since boot: transmitted_packets=%llu timeout_attempts=%llu correlated_replies=%llu completed_status_polls=%llu wrong_peer_frames=%llu; trace clear/reset does not reset RF budget",
+    logInfoP("RF counters since boot: transmitted_packets=%llu timeout_attempts=%llu correlated_replies=%llu completed_status_polls=%llu wrong_peer_frames=%llu damaged_first_replies=%llu; trace clear/reset does not reset RF budget",
         (unsigned long long)mRfCounters.transmittedPackets,(unsigned long long)mRfCounters.timeoutAttempts,
         (unsigned long long)mRfCounters.correlatedReplies,(unsigned long long)mRfCounters.completedStatusPolls,
-        (unsigned long long)mRfCounters.wrongPeerFrames);
+        (unsigned long long)mRfCounters.wrongPeerFrames,(unsigned long long)mRfCounters.damagedFirstReplies);
     logInfoP("2W identity gateway=%06X origin=local-or-restored collision=%u state=%s; transport completion does not prove actuation",mOwnNodeId,twoWayIdentityCollision(),stateName(mState));
     [[maybe_unused]] const auto &outcome=mLastTwoWayOutcome;
     logInfoP("2W lastOutcome valid=%u cmd=%02X peer=%06X gateway=%06X result=%u transport_complete=%u authenticated_exchange=%u device_accepted=%s actuation_started=unknown target_reached=unknown",

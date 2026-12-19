@@ -27615,7 +27615,12 @@ TEST(controller_radiator_target_requires_fresh_programme_evidence_and_matching_i
         const uint8_t reg = persistent ? 0x03 : 0x1D;
         const uint8_t write[] = {0x0C,0x61,1,reg,185,0};
         const uint8_t read[] = {0x0C,0x60,1,reg,uint8_t(variant == 5 ? 200 : 185),0};
-        ASSERT_TRUE(step(write, sizeof(write), write, sizeof(write)));
+        uint8_t acknowledgement[sizeof(write)];
+        std::memcpy(acknowledgement, write, sizeof(write));
+        if (variant == 6) acknowledgement[4] = 230;
+        ASSERT_TRUE(step(write, sizeof(write), acknowledgement, sizeof(acknowledgement)));
+        ASSERT_EQ(c.atlanticRegisterRead().samples[7].writeEcho,
+                  variant == 6 ? Sample::WriteEcho::Different : Sample::WriteEcho::Matching);
         ASSERT_TRUE(!c.atlanticRegisterRead().readbackVerified);
         ASSERT_TRUE(step(name, 4, name, nameLength));
         ASSERT_TRUE(step(read, 4, read, sizeof(read)));
