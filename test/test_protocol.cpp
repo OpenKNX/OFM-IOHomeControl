@@ -27942,3 +27942,23 @@ TEST(protocol_calypso_clock_and_operation_range_use_original_replies)
         ASSERT_EQ(decode(Model::Calypso, sample).scaled, ranges[index]);
     }
 }
+
+TEST(protocol_alfea_saved_dhw_presets_have_their_own_offsets_and_byte_scale)
+{
+    using namespace IoHomeAlfeaRead;
+    // Values reported in laberning/home_io_control#327. No RF headers implied.
+    const uint8_t comfort[] = {0x80, 0x37}, eco[] = {0x80, 0x28};
+    const uint8_t pending[] = {0x40};
+    const uint8_t bad[] = {0x80, 0xFF};
+    Reading reading{};
+    ASSERT_TRUE(decode(HotWaterComfort, comfort, sizeof(comfort), reading));
+    ASSERT_EQ(reading.value, 550);
+    ASSERT_TRUE(decode(HotWaterEco, eco, sizeof(eco), reading));
+    ASSERT_EQ(reading.value, 400);
+    ASSERT_TRUE(!decode(HotWaterEco, pending, sizeof(pending), reading));
+    ASSERT_TRUE(!decode(HotWaterComfort, bad, sizeof(bad), reading));
+    IoHomeObjectTransfer transfer;
+    ASSERT_TRUE(open(transfer, 0x112233, 1, HotWaterEco, false, 1, 2000));
+    const uint8_t opening[] = {8, 0x0C, 0, 0x10, 0x02, 0x01, 0x02, 0, 0};
+    ASSERT_MEM_EQ(transfer.openingData(), opening, sizeof(opening));
+}

@@ -8,6 +8,8 @@ constexpr uint16_t OutdoorTemperature = 0x019B;
 
 constexpr uint16_t ZoneTemperature = 0x018A;
 constexpr uint16_t ZoneHeatingTarget = 0x00F1;
+constexpr uint16_t HotWaterComfort = 0x0101;
+constexpr uint16_t HotWaterEco = 0x0102;
 constexpr uint16_t HotWaterTarget = 0x0104;
 
 constexpr uint16_t Zone2Temperature = 0x018B;
@@ -20,7 +22,7 @@ inline uint16_t valueLength(uint16_t offset)
 {
     switch (offset)
     {
-        case HotWaterTarget: return 2;
+        case HotWaterComfort: case HotWaterEco: case HotWaterTarget: return 2;
         case HeatingEnergy:
         case HotWaterEnergy:
         case OutdoorTemperature:
@@ -54,9 +56,9 @@ inline bool decode(uint16_t offset, const uint8_t *data, uint16_t length, Readin
 {
     if (!data || length == 0 || length != valueLength(offset) || data[0] != 0x80)
         return false;
-    if (offset == HotWaterTarget)
+    if (offset == HotWaterComfort || offset == HotWaterEco || offset == HotWaterTarget)
     {
-        if (data[1] == 0)
+        if (!data[1] || (offset != HotWaterTarget && (data[1] < 30 || data[1] > 65)))
             return false;
         out = {int32_t(data[1]) * 10, Unit::TenthsCelsius};
         return true;
