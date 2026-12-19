@@ -778,6 +778,7 @@ public:
   bool alfeaReading(IoHomeAlfeaRead::Reading &reading) const;
   bool requestNaiaReading(IoHomecontrolChannel *channel, uint16_t offset);
   bool naiaReading(IoHomeNaiaRead::Reading &reading) const;
+  bool naiaZoneName(uint8_t index, char (&name)[13]) const;
   uint16_t naiaReadingOffset() const { return mAtlanticObjectOffset; }
   uint16_t alfeaReadingOffset() const { return mAtlanticObjectOffset; }
   bool requestObjectRead(IoHomecontrolChannel *channel,uint8_t provider,uint16_t key,uint16_t offset,uint16_t span);
@@ -1661,6 +1662,7 @@ private:
   enum class AtlanticObjectModel : uint8_t { None, Alfea, Naia };
   AtlanticObjectModel mAtlanticObjectModel=AtlanticObjectModel::None;
   bool mAtlanticPreparing=false;
+  bool naiaReadComplete() const;
   bool mNaiaStatusRetried=false;
   uint32_t mAtlanticObjectStartedMs=0;
   uint32_t mAtlanticCompletedMs=0;

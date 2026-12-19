@@ -27758,3 +27758,71 @@ TEST(protocol_malicio_telemetry_matches_the_overheard_native_bridge_replies)
     ASSERT_EQ(hours.backup, 1494U);
     ASSERT_TRUE(!malicioReadable(0x44) && !malicioReadable(0x51));
 }
+
+TEST(controller_naia_replays_all_eleven_name_blocks_before_showing_names)
+{
+    const char *capture = "atlantic_naia_probe_read_object_zone_names_sx1276";
+    IoHomeFrame opening;
+    ASSERT_TRUE(originalCaptureDecode(capture, 0, opening));
+    const uint8_t key[16] = {1};
+    IoHomeController c;
+    IoHomecontrol module;
+    IoHomecontrolChannel channel;
+    initPaired2WControllerForTest(c, module, channel, opening.getSrcNodeId(), opening.getDestNodeId(), key);
+    IoHomeProtocolIdentity identity{};
+    identity.valid = true;
+    identity.ioAddress = channel.getNodeId();
+    identity.manufacturerId = 0x0C;
+    identity.profile = 0x16;
+    identity.subProfile = 2;
+    channel.onProtocolIdentity(channel.getNodeId(), identity);
+    c.radio().testRxCrcChecked = c.radio().testRxCrcValid = true;
+    ASSERT_TRUE(c.requestNaiaReading(&channel, 0x01A6));
+    char name[13]{};
+    for (unsigned i = 0; i < 28; i += 2) {
+        IoHomeFrame tx, expected, reply;
+        ASSERT_TRUE(originalCaptureDecode(capture, i, expected));
+        ASSERT_TRUE(originalCaptureDecode(capture, i + 1, reply));
+        if (i) ioHomeTestAdvanceMillis(650);
+        ASSERT_TRUE(transmitQueuedControllerFrame(c, tx));
+        ASSERT_EQ(tx.commandId, expected.commandId);
+        ASSERT_EQ(tx.dataLen, expected.dataLen);
+        ASSERT_MEM_EQ(tx.data, expected.data, tx.dataLen);
+        if (i == 4) {
+            auto outOfOrder = reply;
+            outOfOrder.data[2]--;
+            ASSERT_TRUE(queueControllerResponse(c, outOfOrder));
+            ASSERT_TRUE(!c.naiaZoneName(0, name));
+        }
+        ASSERT_TRUE(queueControllerResponse(c, reply));
+        ASSERT_EQ(c.naiaZoneName(0, name), i == 26);
+    }
+    ASSERT_EQ(std::strcmp(name, "Zone 1"), 0);
+    ASSERT_TRUE(c.naiaZoneName(15, name));
+    ASSERT_EQ(std::strcmp(name, "Zone 16"), 0);
+    ASSERT_TRUE(!c.naiaZoneName(16, name));
+    IoHomeNaiaRead::Reading reading{};
+    ASSERT_TRUE(!c.naiaReading(reading));
+    channel.invalidateProductContext();
+    ASSERT_TRUE(!c.naiaZoneName(0, name));
+}
+
+TEST(protocol_naia_power_replies_keep_unconfirmed_units_and_stopped_minutes_zero)
+{
+    using namespace IoHomeNaiaRead;
+    const char *capture = "atlantic_naia_probe_read_object_powers_sx1276";
+    Reading reading{};
+    for (unsigned i : {0U, 1U}) {
+        IoHomeFrame frame;
+        ASSERT_TRUE(originalCaptureDecode(capture, 5 + 8*i, frame));
+        ASSERT_TRUE(decode(i ? 0x001F : 0x001D, frame.data + 3, frame.dataLen - 3, reading));
+        ASSERT_EQ(reading.value, i ? 36 : 26);
+        ASSERT_EQ(reading.unit, Unit::RawPower);
+    }
+    const uint8_t stopped[] = {0x80, 0, 0, 0, 0};
+    ASSERT_TRUE(decode(0x012C, stopped, sizeof(stopped), reading));
+    ASSERT_EQ(reading.value, 0);
+    ASSERT_EQ(reading.unit, Unit::Minutes);
+    const uint8_t unknown[] = {0x80, 0xFF, 0xFF, 0xFF, 0xFF};
+    ASSERT_TRUE(!decode(0x012C, unknown, sizeof(unknown), reading));
+}

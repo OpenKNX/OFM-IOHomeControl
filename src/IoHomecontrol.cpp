@@ -5692,6 +5692,13 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         return true;
     }
     if (lSub == "naia status") {
+        char name[13]{};
+        if (mController.naiaZoneName(0, name)) {
+            for (uint8_t index = 0; mController.naiaZoneName(index, name); ++index)
+                logInfoP("Naia zone name offset=%04X entry=%u name=%s",
+                         mController.naiaReadingOffset(), index + 1U, name);
+            return true;
+        }
         IoHomeNaiaRead::Reading reading{};
         if (mController.naiaReading(reading))
             logInfoP("Naia offset=%04X value=%ld unit=%s", mController.naiaReadingOffset(),

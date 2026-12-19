@@ -3609,13 +3609,24 @@ bool IoHomeController::requestNaiaReading(IoHomecontrolChannel *channel, uint16_
     return beginObjectRead(channel, 0x0C, 0x1001, offset, IoHomeNaiaRead::valueLength(offset), AtlanticObjectModel::Naia);
 }
 
-bool IoHomeController::naiaReading(IoHomeNaiaRead::Reading &reading) const
+bool IoHomeController::naiaReadComplete() const
 {
     return mAtlanticObjectModel == AtlanticObjectModel::Naia && !mAtlanticPreparing &&
         !mAtlanticDataOpenPending && objectReadIdentityValid() &&
         uint32_t(millis() - mAtlanticCompletedMs) < 1800000U &&
-        mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done &&
+        mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done;
+}
+
+bool IoHomeController::naiaReading(IoHomeNaiaRead::Reading &reading) const
+{
+    return naiaReadComplete() &&
         IoHomeNaiaRead::decode(mAtlanticObjectOffset, mObjectRead.data(), mObjectRead.transferred(), reading);
+}
+
+bool IoHomeController::naiaZoneName(uint8_t index, char (&name)[13]) const
+{
+    return naiaReadComplete() &&
+        IoHomeNaiaRead::zoneName(mAtlanticObjectOffset, mObjectRead.data(), mObjectRead.transferred(), index, name);
 }
 
 bool IoHomeController::beginObjectRead(IoHomecontrolChannel *channel, uint8_t provider, uint16_t key,

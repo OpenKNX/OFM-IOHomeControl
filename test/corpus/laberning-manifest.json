@@ -7827,7 +7827,7 @@
       "coverage": {
         "source_integrity": "all_original_bytes",
         "host_schema_crc_key_safety": "all_frames",
-        "native_parser": "bounded_sample",
+        "native_parser": "all_frames",
         "public_crypto": "not_verified_key_unknown",
         "behavior_tests": [],
         "correlation_radio_publication": "selected tests only; other fixtures parser/crypto only",

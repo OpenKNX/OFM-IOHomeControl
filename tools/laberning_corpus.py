@@ -176,7 +176,8 @@ def generate(captures, output):
     for entry, document in captures:
         identity = document["id"]
         frames = document["frames"]
-        selected = sample_indices(frames)
+        selected = (list(range(len(frames))) if entry["coverage"]["native_parser"] == "all_frames"
+                    else sample_indices(frames))
         expectations = (document.get("expect") or {}).get("frames", [])
         for index in selected:
             frame = frames[index]
