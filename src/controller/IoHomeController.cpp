@@ -2963,11 +2963,12 @@ void IoHomeController::printAtlanticRegisterRead() const
             logInfoP("Atlantic shower count range min=%u max=%u read_only=1", unsigned(range.minimum), unsigned(range.maximum));
             continue;
         }
-        if (mRegisterRead->model == IoHomeAtlanticRead::Model::CalypsoSplit &&
+        if ((mRegisterRead->model == IoHomeAtlanticRead::Model::CalypsoSplit ||
+             mRegisterRead->model == IoHomeAtlanticRead::Model::Malicio) &&
             sample.reg == 0x03 && sample.result == IoHomeAtlanticRead::Result::Value) {
             IoHomeDhwCodec::SplitOperatingHours hours{};
             if (IoHomeDhwCodec::splitOperatingHours(sample.data, sample.length, hours)) {
-                logInfoP("Calypso Split operating hours heat_pump=%u electric_backup=%u",
+                logInfoP("Atlantic operating hours heat_pump=%u electric_backup=%u",
                          unsigned(hours.heatPump), unsigned(hours.backup));
                 continue;
             }

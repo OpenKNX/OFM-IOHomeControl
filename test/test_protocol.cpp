@@ -26658,7 +26658,9 @@ TEST(protocol_calypso_fault_tuple_is_only_a_diagnostic_candidate)
         ASSERT_TRUE(!decode(model, different).known);
     }
     ASSERT_TRUE(!decode(Model::Raw, sample).known);
-    ASSERT_TRUE(!decode(Model::Malicio, sample).known);
+    const auto malicio = decode(Model::Malicio, sample);
+    ASSERT_TRUE(malicio.known && malicio.candidate && !publishable(malicio, State{}));
+    ASSERT_EQ(std::strcmp(malicio.unit, "raw_fault_tuple"), 0);
 }
 
 TEST(protocol_guelma_pr254_codecs_are_exactly_model_and_length_scoped)
@@ -27725,4 +27727,34 @@ TEST(protocol_naia_offline_override_rejects_stale_or_multi_zone_evidence_and_kee
     ASSERT_TRUE(session.chunkReply(peer, key, 1, 1, reply.data, reply.dataLen));
     ASSERT_EQ(session.transport().stage(), IoHomeObjectTransfer::Stage::Done);
     ASSERT_TRUE(!session.rfWriteQualified);
+}
+
+TEST(protocol_malicio_telemetry_matches_the_overheard_native_bridge_replies)
+{
+    using namespace IoHomeAtlanticRead;
+    const char *capture = "thermor_malicio_exchange_bridge_register_reads";
+    struct Check { unsigned index; uint16_t reg; int64_t value; };
+    for (const Check &check : {Check{0,1,38}, {1,1,70}, {2,1,72}, {3,1,76},
+                               {4,2,0x04FF57FF}, {7,0x0C,1},
+                               {10,0x45,226}, {11,0x45,429}, {12,0x45,437}, {14,0x47,500}}) {
+        IoHomeFrame frame;
+        Sample sample;
+        ASSERT_TRUE(originalCaptureDecode(capture, check.index, frame));
+        ASSERT_TRUE(reply(check.reg, frame.data, frame.dataLen, sample));
+        const auto value = decode(Model::Malicio, sample);
+        ASSERT_TRUE(value.known && value.candidate);
+        ASSERT_EQ(value.scaled, check.value);
+        ASSERT_TRUE(!decode(Model::Guelma, sample).known);
+        --sample.length;
+        ASSERT_TRUE(!decode(Model::Malicio, sample).known);
+    }
+    IoHomeFrame frame;
+    Sample sample;
+    ASSERT_TRUE(originalCaptureDecode(capture, 5, frame));
+    ASSERT_TRUE(reply(3, frame.data, frame.dataLen, sample));
+    IoHomeDhwCodec::SplitOperatingHours hours{};
+    ASSERT_TRUE(IoHomeDhwCodec::splitOperatingHours(sample.data, sample.length, hours));
+    ASSERT_EQ(hours.heatPump, 0U);
+    ASSERT_EQ(hours.backup, 1494U);
+    ASSERT_TRUE(!malicioReadable(0x44) && !malicioReadable(0x51));
 }

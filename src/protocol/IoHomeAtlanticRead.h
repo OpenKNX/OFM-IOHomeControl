@@ -161,7 +161,8 @@ inline bool malicioTargetCount(uint8_t celsius, const Sample &range, const Sampl
 }
 inline bool malicioReadable(uint16_t reg) {
     switch (reg) {
-    case 0x000F: case 0x0042: case 0x0048: case 0x0049: case 0x0053:
+    case 0x0001: case 0x0002: case 0x0003: case 0x000B: case 0x000C:
+    case 0x000F: case 0x0017: case 0x0045: case 0x0047: case 0x0042: case 0x0048: case 0x0049: case 0x0053:
     case 0x0060: case 0x0061: case 0x0062: case 0x0063:
         return true;
     default:
@@ -247,6 +248,27 @@ inline Value decode(Model model,const Sample &s) {
     if (model == Model::Symphonik && s.reg == 0x013F && s.length == 2 && s.data[0] <= 1 && s.data[1] == 0)
         return {true, true, s.data[0], "occupancy_candidate"};
     if (model == Model::Malicio) {
+        const uint16_t raw = uint16_t(s.data[0]) << 8U | s.data[1];
+        if (s.reg == 0x0001 && s.length == 2 && raw != 0xFFFF)
+            return {true, true, raw, "litres_equivalent_at_40C"};
+        if (s.reg == 0x0002 && s.length == 4 && s.data[2] >= 'A' && s.data[2] <= 'Z') {
+            const uint32_t tuple = uint32_t(raw) << 16U | uint32_t(s.data[2]) << 8U | s.data[3];
+            return {true, true, tuple, tuple == 0x04FF57FFU ? "reported_no_fault_tuple" : "raw_fault_tuple"};
+        }
+        if (s.reg == 0x000C && s.length == 1)
+            return {true, true, s.data[0], "anti_legionella_raw"};
+        if (s.reg == 0x0045 && s.length == 2) {
+            const int32_t temperature = raw < 0x8000U ? int32_t(raw) : int32_t(raw) - 0x10000;
+            if (temperature >= -400 && temperature <= 1200)
+                return {true, true, temperature, "second_probe_tenths_C"};
+        }
+        if (s.reg == 0x0047 && s.length == 2 && raw >= 70 && raw <= 700)
+            return {true, true, raw, "manual_target_tenths_C"};
+        if (s.reg == 0x0017) {
+            int16_t temperature = 0;
+            if (IoHomeDhwCodec::waterTemperature(s.data, s.length, temperature))
+                return {true, true, temperature, "main_probe_tenths_C"};
+        }
         if (s.reg == 0x0048 && s.length == 1 && s.data[0] >= 1 && s.data[0] <= 3)
             return {true, true, s.data[0], "manual_showers"};
         if (s.reg == 0x0053 && s.length == 1 && s.data[0] <= 2)
