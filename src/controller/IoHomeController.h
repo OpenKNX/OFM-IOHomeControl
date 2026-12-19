@@ -1,3 +1,4 @@
+#include "../protocol/IoHomeNaiaControl.h"
 #include "../protocol/IoHomeApplianceReadings.h"
 #include "../protocol/IoHomeFavorite.h"
 #include "../protocol/IoHomeDiagnosticArray.h"
@@ -779,6 +780,9 @@ public:
   bool requestAlfeaReading(IoHomecontrolChannel *channel, uint16_t offset, bool secondZoneSelected = false);
   bool alfeaReading(IoHomeAlfeaRead::Reading &reading) const;
   bool requestNaiaReading(IoHomecontrolChannel *channel, uint16_t offset);
+  bool requestNaiaControl(IoHomecontrolChannel *channel, IoHomeNaiaControl::Request request,
+                          uint16_t tenths = 0, uint8_t duration = 0, uint8_t mode = 0, bool knxRequest = false);
+  IoHomeNaiaControl::Status naiaControlStatus(uint8_t channel) const;
   bool naiaReading(IoHomeNaiaRead::Reading &reading) const;
   bool naiaZoneName(uint8_t index, char (&name)[13]) const;
   uint16_t naiaReadingOffset() const { return mAtlanticObjectOffset; }
@@ -1671,6 +1675,24 @@ private:
   StatusProbeInterpretation mStatusProbeInterpretation=StatusProbeInterpretation::Raw;
   bool statusProbeContextMatches(const IoHomeQueueEntry &) const;
   IoHomeObjectTransfer mObjectRead;
+  struct NaiaControl {
+    IoHomeNaiaControl::Request request = IoHomeNaiaControl::Request::StartOverride;
+    IoHomeNaiaControl::Phase phase = IoHomeNaiaControl::Phase::Mode;
+    IoHomeNaiaControl::Status status = IoHomeNaiaControl::Status::Idle;
+    uint32_t gateway=0, peer=0, revision=0, started=0, token=0, zoneRead=0, maskRead=0;
+    uint16_t target=0;
+    uint8_t channel=0xFF, hours=0, mode=0;
+    uint8_t key[16]{}, systemKey[16]{};
+    bool knxRequest=false;
+    bool pending() const { return status == IoHomeNaiaControl::Status::Pending; }
+  };
+  NaiaControl mNaiaControl;
+  bool mNaiaObjectWriting=false;
+  void serviceNaiaControl();
+  bool beginNaiaObjectWrite(uint16_t offset, uint8_t length);
+  bool naiaWriteContext(const IoHomeQueueEntry &entry) const;
+  bool naiaControlBound() const;
+  void finishNaiaControl(IoHomeNaiaControl::Status status);
   uint32_t mObjectReadToken=0,mObjectReadPeer=0,mObjectReadRevision=0;
   uint8_t mObjectReadChannel=0xFF,mObjectReadKey[16]{};
   struct ObjectReadTiming {uint32_t node=0,revision=0,budgetMs=30000;uint16_t gapMs=0;uint8_t key[16]{};};

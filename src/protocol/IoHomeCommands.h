@@ -74,7 +74,8 @@ enum class IoHomeCommand : uint8_t
     // Recovered ObjectsArray transport; retain existing C++ names for compatibility.
     Unknown46Request = 0x46,  // Authenticated opening of allowlisted metadata read
     Unknown46Response = 0x47, // control/disposition/negotiated span
-                              // 0x48/0x49 is the write direction; no RF writer enabled
+    NaiaWriteOpen = 0x48,     // Only the typed Naia operation can enqueue this opening.
+    NaiaWriteOpenResponse = 0x49,
     Unknown4ARequest = 0x4A,  // Key-bound read continuation, no per-chunk authentication
     Unknown4AResponse = 0x4B, // control/countdown/raw bytes
 

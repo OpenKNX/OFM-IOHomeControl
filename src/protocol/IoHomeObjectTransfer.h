@@ -74,6 +74,11 @@ public:
         if(!mRequestWord&&size!=3)return false;
         return acceptChunk(peer,token,p,size);
     }
+    bool acceptFixedWriteChunk(uint32_t peer, uint32_t token, const uint8_t *data, uint8_t size) {
+        if (mDirection != Direction::Write || !mFixedHandle || !data || size != 3 ||
+            get16(data + 1) != mRequestWord) return false;
+        return acceptChunk(peer, token, data, size);
+    }
     void fail(bool identityChanged=false){if(active())mStage=identityChanged?Stage::IdentityChanged:Stage::TransportFailure;}
     const uint8_t *pendingData() const {return mPending;}
     uint8_t pendingSize() const {return mPendingSize;}

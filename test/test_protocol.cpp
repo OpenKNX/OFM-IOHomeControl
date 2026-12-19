@@ -27995,3 +27995,122 @@ TEST(controller_terminal_response_timeout_uses_the_attempt_snapshot_once)
     ASSERT_EQ(timeout, 1U);
     ASSERT_EQ(duplicate, 0U);
 }
+
+TEST(controller_naia_live_write_sequence_is_one_zone_and_verifies_effect)
+{
+    using namespace IoHomeNaiaControl;
+    for (unsigned scenario = 0; scenario < 7; ++scenario) {
+        const uint8_t key[16] = {1};
+        IoHomeController controller;
+        IoHomecontrol module;
+        IoHomecontrolChannel channel;
+        initPaired2WControllerForTest(controller, module, channel, 0xBA11AD, 0xC4D038, key);
+        IoHomeProtocolIdentity identity{};
+        identity.valid = true;
+        identity.ioAddress = channel.getNodeId();
+        identity.manufacturerId = 0x0C;
+        identity.profile = 0x16;
+        identity.subProfile = 2;
+        channel.onProtocolIdentity(channel.getNodeId(), identity);
+        controller.radio().testRxCrcChecked = controller.radio().testRxCrcValid = true;
+        ASSERT_TRUE(!controller.requestNaiaControl(&channel, Request::StartOverride, 182, 2));
+        ASSERT_TRUE(!controller.requestNaiaControl(&channel, Request::StartOverride, 185, 0));
+        ASSERT_TRUE(!controller.requestNaiaControl(&channel, Request::Mode, 0, 0, 5));
+        const auto request = scenario == 4 ? Request::CancelOverride : scenario == 5 ? Request::Mode : Request::StartOverride;
+        ASSERT_TRUE(controller.requestNaiaControl(&channel, request, 185, 2, 3));
+        ASSERT_TRUE(!controller.requestNaiaControl(&channel, request, 185, 2, 3));
+
+        bool active = scenario == 4;
+        bool write = false;
+        uint16_t offset = 0;
+        uint8_t handle = 0x40;
+        unsigned written = 0, closes = 0;
+        for (unsigned tick = 0; tick < 160 && controller.naiaControlStatus(0) == Status::Pending; ++tick) {
+            IoHomeFrame tx;
+            if (!transmitQueuedControllerFrame(controller, tx)) {
+                ioHomeTestAdvanceMillis(650);
+                continue;
+            }
+            IoHomeFrame reply;
+            reply.init();
+            reply.ctrlByte0 = IOHC_CTRL0_END;
+            reply.setSrcNode(channel.getNodeId());
+            reply.setDestNode(controller.getOwnNodeId());
+            if (tx.commandId == IoHomeCommand::Unknown46Request) {
+                ASSERT_EQ(tx.dataLen, 9);
+                offset = uint16_t(tx.data[5]) << 8U | tx.data[6];
+                write = false;
+                reply.commandId = IoHomeCommand::Unknown46Response;
+                reply.dataLen = 4;
+                if (tx.data[4] == 2) {
+                    reply.data[0] = ++handle;
+                    reply.data[1] = 1;
+                    reply.data[3] = IoHomeNaiaRead::valueLength(offset);
+                }
+            } else if (tx.commandId == IoHomeCommand::NaiaWriteOpen) {
+                ASSERT_EQ(tx.dataLen, 9);
+                ASSERT_EQ(tx.data[0], 1);
+                ASSERT_EQ(tx.data[1], 0x0C);
+                ASSERT_EQ(tx.data[4], 1);
+                offset = uint16_t(tx.data[5]) << 8U | tx.data[6];
+                write = true;
+                reply.commandId = IoHomeCommand::NaiaWriteOpenResponse;
+                reply.dataLen = 4;
+                reply.data[0] = ++handle;
+                reply.data[3] = tx.data[8];
+                if (scenario == 6) {
+                    channel.invalidateProductContext();
+                    break;
+                }
+            } else {
+                ASSERT_EQ(tx.commandId, IoHomeCommand::Unknown4ARequest);
+                ASSERT_EQ(tx.data[0], handle);
+                reply.commandId = IoHomeCommand::Unknown4AResponse;
+                reply.dataLen = 3;
+                std::memcpy(reply.data, tx.data, 3);
+                if (write && tx.data[2]) {
+                    const uint16_t writes[] = {0x010A,0x011B,0x02DD};
+                    ASSERT_EQ(offset, scenario == 4 ? 0x02DD : scenario == 5 ? 0x002F : writes[written]);
+                    const uint8_t value = offset == 0x010A ? 185 : offset == 0x011B ? 2 :
+                        offset == 0x002F ? 3 : scenario == 4 ? 0 : 1;
+                    ASSERT_EQ(tx.data[tx.dataLen - 1], value);
+                    if (offset == 0x02DD && scenario != 3) active = value != 0;
+                    ++written;
+                    auto wrongHandle = reply;
+                    wrongHandle.data[0]--;
+                    ASSERT_TRUE(queueControllerResponse(controller, wrongHandle));
+                } else if (write) {
+                    ASSERT_EQ(tx.data[2], 0);
+                    ++closes;
+                } else if (tx.data[2]) {
+                    const uint8_t length = IoHomeNaiaRead::valueLength(offset);
+                    reply.dataLen += length;
+                    reply.data[3] = 0x80;
+                    auto &last = reply.data[reply.dataLen-1];
+                    switch (offset) {
+                    case 0x002F: last = scenario == 1 ? 7 : scenario == 5 && !written ? 7 : 3; break;
+                    case 0x0007: last = scenario == 2 ? 2 : 1; break;
+                    case 0x02DD: last = active; break;
+                    case 0x00F1: last = active ? 185 : 170; break;
+                    case 0x012C: last = active ? 119 : 0; break;
+                    case 0x0063: last = active ? 7 : 2; break;
+                    default: ASSERT_TRUE(false);
+                    }
+                }
+            }
+            ASSERT_TRUE(queueControllerResponse(controller, reply));
+            ioHomeTestAdvanceMillis(650);
+        }
+        if (scenario == 6) {
+            IoHomeFrame tx;
+            ASSERT_TRUE(!transmitQueuedControllerFrame(controller, tx));
+            ASSERT_EQ(written, 0U);
+            continue;
+        }
+        const Status expected = scenario == 1 || scenario == 2 ? Status::Refused :
+            scenario == 3 ? Status::Unverified : Status::Verified;
+        ASSERT_EQ(controller.naiaControlStatus(0), expected);
+        ASSERT_EQ(written, scenario == 1 || scenario == 2 ? 0U : scenario == 4 || scenario == 5 ? 1U : 3U);
+        ASSERT_EQ(closes, written);
+    }
+}

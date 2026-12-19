@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="http://knx.org/xml/project/20">
+  <ManufacturerData><Manufacturer RefId="M-00FA"><ApplicationPrograms>
+    <ApplicationProgram Id="%AID%" ProgramType="ApplicationProgram" MaskVersion="MV-07B0" Name="IOHCNaiaControl" LoadProcedureStyle="MergedProcedure" PeiType="0" DefaultLanguage="de" DynamicTableManagement="false" Linkable="true" MinEtsVersion="4.0" ApplicationNumber="0" ApplicationVersion="0">
+      <Static>
+        <ParameterTypes><ParameterType Id="%AID%_PT-NACDuration" Name="NACDuration"><TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="1" maxInclusive="24"/></ParameterType></ParameterTypes>
+        <Parameters>
+          <Union SizeInBit="8"><Memory CodeSegment="%AID%_RS-04-00000" Offset="0" BitOffset="0"/>
+            <Parameter Id="%AID%_UP-%TT%%CC%001" Name="c%C%Enabled" Offset="0" BitOffset="0" ParameterType="%AID%_PT-IOHCCheckBox" Text="Naia Heizsteuerung über KNX freigeben" Value="0"/>
+          </Union>
+          <Union SizeInBit="8"><Memory CodeSegment="%AID%_RS-04-00000" Offset="1" BitOffset="0"/>
+            <Parameter Id="%AID%_UP-%TT%%CC%002" Name="c%C%Duration" Offset="0" BitOffset="0" ParameterType="%AID%_PT-NACDuration" Text="Dauer der temporären Solltemperatur (Stunden)" Value="1"/>
+          </Union>
+        </Parameters>
+        <ParameterRefs>
+          <ParameterRef Id="%AID%_UP-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_UP-%TT%%CC%001"/>
+          <ParameterRef Id="%AID%_UP-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_UP-%TT%%CC%002"/>
+        </ParameterRefs>
+        <ComObjectTable>
+          <ComObject Id="%AID%_O-%TT%%CC%000" Name="c%C%Target" Text="Kanal %C% Naia Temporäre Solltemperatur setzen" FunctionText="Temporäre Solltemperatur setzen" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K0%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%001" Name="c%C%Cancel" Text="Kanal %C% Naia Temporäre Solltemperatur beenden" FunctionText="Temporäre Solltemperatur beenden" ObjectSize="1 Bit" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-1-1" Number="%K1%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%002" Name="c%C%Mode" Text="Kanal %C% Naia Heizmodus setzen (1 Komfort, 3 Zeitprogramm, 7 Aus)" FunctionText="Heizmodus setzen (1 Komfort, 3 Zeitprogramm, 7 Aus)" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Enabled" CommunicationFlag="Enabled" TransmitFlag="Disabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K2%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%003" Name="c%C%Status" Text="Kanal %C% Naia Befehlsergebnis (0 bereit, 1 läuft, 2 bestätigt, 3 abgelehnt, 4 unbestätigt)" FunctionText="Befehlsergebnis (0 bereit, 1 läuft, 2 bestätigt, 3 abgelehnt, 4 unbestätigt)" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K3%"/>
+        </ComObjectTable><ComObjectRefs>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" RefId="%AID%_O-%TT%%CC%000"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_O-%TT%%CC%001"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_O-%TT%%CC%002"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_O-%TT%%CC%003"/>
+        </ComObjectRefs>
+      </Static><Dynamic/>
+    </ApplicationProgram>
+  </ApplicationPrograms></Manufacturer></ManufacturerData>
+</KNX>

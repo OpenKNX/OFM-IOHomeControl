@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "../protocol/IoHomeProductBinding.h"
 #include "../protocol/IoHomeAttemptEvidence.h"
 #include "../protocol/IoHomeProfileObjects.h"
@@ -3579,7 +3580,8 @@ bool IoHomeController::enqueueObjectReadPart(bool opening)
     entry.managementRead=true;std::memcpy(entry.managementKey,mObjectReadKey,16);
     entry.objectReadToken=mObjectReadToken;entry.sourceChannelIndex=mObjectReadChannel;entry.productContextRevision=mObjectReadRevision;
     entry.batteryDiagnostic=mObjectReadChannel<16&&mBatteryDiagnostics[mObjectReadChannel].token==mObjectReadToken;
-    entry.command=opening?IoHomeCommand::Unknown46Request:IoHomeCommand::Unknown4ARequest;
+    entry.command = opening ? (mNaiaObjectWriting ? IoHomeCommand::NaiaWriteOpen : IoHomeCommand::Unknown46Request) :
+        IoHomeCommand::Unknown4ARequest;
     if (mAtlanticObjectOffset) entry.twoWayTxFreqIdx = frequencyIndexForHz(kNormal2WTxFreqHz);
     entry.objectReadLength=opening?9:mObjectRead.pendingSize();
     std::memcpy(entry.objectReadData,opening?mObjectRead.openingData():mObjectRead.pendingData(),entry.objectReadLength);
@@ -3703,6 +3705,7 @@ bool IoHomeController::beginObjectRead(IoHomecontrolChannel *channel, uint8_t pr
                                   provider, key, offset, span, now, configured ? timing->budgetMs : 30000)) {
         return false;
     }
+    mNaiaObjectWriting = false;
     mAtlanticObjectModel = model;
     mAtlanticObjectOffset = atlantic ? offset : 0;
     mAtlanticPreparing = atlantic;
@@ -3761,7 +3764,20 @@ void IoHomeController::serviceObjectRead()
     }
     if(mObjectRead.stage()==IoHomeObjectTransfer::Stage::Ready&&mState==ControllerState::Idle&&queueEmpty()) {
         if(uint32_t(millis()-mObjectReadReadyMs)<mObjectReadGapMs)return;
-        if(!mObjectRead.nextRead()||!enqueueObjectReadPart(false))mObjectRead.fail();
+        bool prepared = false;
+        if (mNaiaObjectWriting) {
+            uint16_t offset = 0;
+            uint8_t payload[2]{};
+            const auto &job = mNaiaControl;
+            const auto length = IoHomeNaiaControl::writeValue(job.phase, job.target, job.hours, job.mode,
+                job.request == IoHomeNaiaControl::Request::CancelOverride, offset, payload);
+            if (job.pending() && length && offset == mAtlanticObjectOffset) {
+                prepared = mObjectRead.transferred() ? mObjectRead.next(0) : mObjectRead.next(1, payload, length);
+            }
+        } else {
+            prepared = mObjectRead.nextRead();
+        }
+        if (!prepared || !enqueueObjectReadPart(false)) mObjectRead.fail();
     }
 }
 
@@ -4681,8 +4697,9 @@ bool IoHomeController::queuePush(const IoHomeQueueEntry &iEntry)
         if(!id.valid||id.ioAddress!=iEntry.destNodeId||id.manufacturerId!=1||id.profile!=4||id.subProfile!=1)return false;
     }
     if(iEntry.command==IoHomeCommand::SubscribeEvent&&!solarEntryMatches(iEntry))return false;
-    // No writable object schema has original-peer qualification.
-    if(static_cast<uint8_t>(iEntry.command)==0x48)return false;
+    if (iEntry.command == IoHomeCommand::NaiaWriteOpen ||
+        (mNaiaObjectWriting && iEntry.command == IoHomeCommand::Unknown4ARequest))
+        if (!naiaWriteContext(iEntry)) return false;
     if((mGetKeyOfNode.stage==GetKeyStage::Waiting || mGetKeyOfNode.authentication==GetKeyAuthentication::Pending)&&
        iEntry.keyPrimitiveToken!=mGetKeyOfNode.token)return false;
     if(mReceiveConfiguration.active()&&iEntry.rcmToken!=mRcmToken)return false;
@@ -8370,6 +8387,8 @@ RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8
     }
     if(mCurrentCmd.active&&mCurrentCmd.twoWayProfileBoundExecute&&!sampleIdentityMatches(mCurrentCmd.sourceChannelIndex,mCurrentCmd.destNodeId,mCurrentCmd.managementKey,mCurrentCmd.productContextRevision))
         {invalidateImmediateReply();return RadioError::HardwareError;}
+    if (mNaiaObjectWriting && mCurrentCmd.objectReadToken && !naiaWriteContext(mCurrentCmd))
+        return RadioError::InvalidParam;
     if(mCurrentCmd.active&&mCurrentCmd.managementRead&&!managementIdentityMatches(mCurrentCmd))
         { invalidateImmediateReply();mRfAccessPolicy.off(); return RadioError::HardwareError; }
     if (parsed && frame.commandId == IoHomeCommand::WritePrivate &&
@@ -8926,9 +8945,10 @@ void IoHomeController::loop()
         mReceiveConfiguration.tick(millis());
     }
     serviceObjectRead();
-    serviceAtlanticPolls();
+    serviceNaiaControl();
+    if (!mNaiaControl.pending()) serviceAtlanticPolls();
 #ifndef TEST_NATIVE
-    serviceApplianceReadings();
+    if (!mNaiaControl.pending()) serviceApplianceReadings();
 #endif
     serviceSolarSensors();
     serviceAtlanticRegisterRead();
@@ -10891,7 +10911,8 @@ void IoHomeController::processResponse()
         }
     }
     if(mCurrentCmd.objectReadToken) {
-        if(mCurrentCmd.objectReadToken!=mObjectReadToken||!mObjectRead.active()||!managementIdentityMatches(mCurrentCmd)) {
+        if(mCurrentCmd.objectReadToken!=mObjectReadToken||!mObjectRead.active()||!managementIdentityMatches(mCurrentCmd) ||
+            (mNaiaObjectWriting && !naiaControlBound())) {
             mObjectRead.fail(true);mCurrentCmd.active=false;mState=ControllerState::Idle;return;
         }
         const bool atlantic = mAtlanticObjectModel != AtlanticObjectModel::None;
@@ -10907,14 +10928,22 @@ void IoHomeController::processResponse()
         }
         bool accepted=false;
         if(mRxFrame.commandId==IoHomeCommand::ChallengeRequest) {
-            if(mCurrentCmd.command!=IoHomeCommand::Unknown46Request||mRxFrame.dataLen<6){mState=ControllerState::WaitResponse;return;}
+            if((mCurrentCmd.command!=IoHomeCommand::Unknown46Request &&
+                mCurrentCmd.command!=IoHomeCommand::NaiaWriteOpen) || mRxFrame.dataLen<6){
+                mState=ControllerState::WaitResponse;return;
+            }
             accepted=true;
         } else if(mRxFrame.commandId==IoHomeCommand::ErrorResponse) accepted=mObjectRead.peerError(mCurrentCmd.destNodeId,mObjectReadToken,mRxFrame.data,mRxFrame.dataLen);
         else if(mCurrentCmd.command==IoHomeCommand::Unknown46Request&&mRxFrame.commandId==IoHomeCommand::Unknown46Response&&
                 ((mSawChallenge&&mAuthResponseSent)||(atlantic&&!mSawChallenge)))
             accepted=mObjectRead.acceptOpening(mCurrentCmd.destNodeId,mObjectReadToken,0x47,mRxFrame.data,mRxFrame.dataLen);
-        else if(mCurrentCmd.command==IoHomeCommand::Unknown4ARequest&&mRxFrame.commandId==IoHomeCommand::Unknown4AResponse)
-            accepted=mObjectRead.acceptReadChunk(mCurrentCmd.destNodeId,mObjectReadToken,mRxFrame.data,mRxFrame.dataLen);
+        else if (mNaiaObjectWriting && mCurrentCmd.command == IoHomeCommand::NaiaWriteOpen &&
+                 mRxFrame.commandId == IoHomeCommand::NaiaWriteOpenResponse && (!mSawChallenge || mAuthResponseSent))
+            accepted = mObjectRead.acceptOpening(mCurrentCmd.destNodeId, mObjectReadToken, 0x49, mRxFrame.data, mRxFrame.dataLen);
+        else if (mCurrentCmd.command == IoHomeCommand::Unknown4ARequest && mRxFrame.commandId == IoHomeCommand::Unknown4AResponse)
+            accepted = mNaiaObjectWriting ?
+                mObjectRead.acceptFixedWriteChunk(mCurrentCmd.destNodeId, mObjectReadToken, mRxFrame.data, mRxFrame.dataLen) :
+                mObjectRead.acceptReadChunk(mCurrentCmd.destNodeId, mObjectReadToken, mRxFrame.data, mRxFrame.dataLen);
         if(!accepted){mState=ControllerState::WaitResponse;return;}
         if (atlantic && mAtlanticPreparing && mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done &&
             mCurrentCmd.command == IoHomeCommand::Unknown46Request) {
@@ -10933,7 +10962,7 @@ void IoHomeController::processResponse()
             }
         }
         if(mObjectRead.stage()==IoHomeObjectTransfer::Stage::Ready)mObjectReadReadyMs=millis();
-        if (atlantic && mCurrentCmd.command == IoHomeCommand::Unknown4ARequest &&
+        if (atlantic && !mNaiaObjectWriting && mCurrentCmd.command == IoHomeCommand::Unknown4ARequest &&
             mObjectRead.stage() == IoHomeObjectTransfer::Stage::Done) {
             const auto now = millis();
             mAtlanticCompletedMs = now;
@@ -14257,11 +14286,20 @@ bool IoHomeController::buildTxFrame(const IoHomeQueueEntry &iEntry)
         break;
     }
 
+    case IoHomeCommand::NaiaWriteOpen:
     case IoHomeCommand::Unknown46Request:
     case IoHomeCommand::Unknown4ARequest:
-        if(!iEntry.objectReadToken||iEntry.objectReadToken!=mObjectReadToken||!mObjectRead.active()||
-            iEntry.objectReadLength!=(iEntry.command==IoHomeCommand::Unknown46Request?9:3))return false;
-        std::memcpy(mTxFrame.data,iEntry.objectReadData,iEntry.objectReadLength);mTxFrame.dataLen=iEntry.objectReadLength;mTxFrame.hasHmac=false;break;
+        if (!iEntry.objectReadToken || iEntry.objectReadToken != mObjectReadToken || !mObjectRead.active()) return false;
+        if (mNaiaObjectWriting) {
+            if (!naiaWriteContext(iEntry)) return false;
+        } else if (iEntry.command == IoHomeCommand::NaiaWriteOpen ||
+                   iEntry.objectReadLength != (iEntry.command == IoHomeCommand::Unknown46Request ? 9 : 3)) {
+            return false;
+        }
+        std::memcpy(mTxFrame.data, iEntry.objectReadData, iEntry.objectReadLength);
+        mTxFrame.dataLen = iEntry.objectReadLength;
+        mTxFrame.hasHmac = false;
+        break;
     case IoHomeCommand::LimitationStatusRequest:
         if (iEntry.limitationEntryRead) {
             if (!ioHomeBuildLimitationEntryRequest(mTxFrame, mOwnNodeId, iEntry.destNodeId, iEntry.param,
@@ -16547,6 +16585,7 @@ uint32_t IoHomeController::pairingDirectedTxFrequency()const
 
 #include "IoHomeAtlanticActions.inc"
 #include "IoHomeApplianceReadings.inc"
+#include "IoHomeNaiaControl.inc"
 
 uint32_t IoHomeController::linkedRemoteMapHash()const {
     uint32_t value=2166136261U;if(!mModule)return value;

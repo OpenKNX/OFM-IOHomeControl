@@ -95,6 +95,9 @@ public:
   IoHomeApplianceReadings::Model applianceModel() const;
   void publishApplianceReading(IoHomeApplianceReadings::Field field, int64_t value);
   void publishApplianceValidity(uint32_t valid);
+  bool naiaControlEnabled() const;
+  void processNaiaControlInput(uint8_t index, GroupObject &ko);
+  void publishNaiaControlStatus(uint8_t status);
   void processAllureForecastInput(uint8_t index, GroupObject &ko);
   bool agiliaHomeAwayEnabled() const;
   void onHomeAwayCommandStatus();

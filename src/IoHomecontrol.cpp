@@ -2596,6 +2596,13 @@ void IoHomecontrol::processInputKo(GroupObject &iKo)
         return;
     }
 
+#ifdef NAC_KoBlockOffset
+    const int8_t naiaChannel = NAC_KoCalcChannel(lAsap);
+    if (naiaChannel >= 0 && naiaChannel < mNumChannels && mChannels[naiaChannel]) {
+        mChannels[naiaChannel]->processNaiaControlInput((lAsap - NAC_KoBlockOffset) % NAC_KoBlockSize, iKo);
+        return;
+    }
+#endif
 #ifdef ALR_KoBlockOffset
     const int8_t allureChannel = ALR_KoCalcChannel(lAsap);
     if (allureChannel >= 0 && allureChannel < mNumChannels && mChannels[allureChannel]) {
@@ -5677,6 +5684,28 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         IoHomecontrolChannel *channel=nullptr;for(uint8_t c=0;c<mNumChannels;c++)if(mChannels[c]&&mChannels[c]->getNodeId()==node)channel=mChannels[c];
         logInfoP("Individual product GET queued=%u; observations via API28, no KNX publication",mController.requestMpFpRead(channel,index));return true;
     }
+    if (lSub.rfind("naia override ", 0) == 0 || lSub.rfind("naia cancel ", 0) == 0 ||
+        lSub.rfind("naia mode ", 0) == 0) {
+        using namespace IoHomeNaiaControl;
+        unsigned channel = 0, target = 0, hours = 0, mode = 0;
+        char confirmation[16]{}, extra = 0;
+        Request request = Request::StartOverride;
+        bool valid = sscanf(lSub.c_str(), "naia override %u %u %u %15s %c",
+                            &channel, &target, &hours, confirmation, &extra) == 4 && target <= 350 && hours <= 24;
+        if (!valid && lSub.rfind("naia cancel ", 0) == 0) {
+            request = Request::CancelOverride;
+            valid = sscanf(lSub.c_str(), "naia cancel %u %15s %c", &channel, confirmation, &extra) == 2;
+        }
+        if (!valid && lSub.rfind("naia mode ", 0) == 0) {
+            request = Request::Mode;
+            valid = sscanf(lSub.c_str(), "naia mode %u %u %15s %c", &channel, &mode, confirmation, &extra) == 3 && mode <= 7;
+        }
+        const bool queued = !iDebugKo && valid && channel >= 1 && channel <= mNumChannels &&
+            !std::strcmp(confirmation, "confirm-naia") &&
+            mController.requestNaiaControl(mChannels[channel-1], request, target, hours, mode);
+        logInfoP("Naia control queued=%u; local console: override CH TENTHS HOURS, cancel CH, or mode CH 1|3|7, followed by confirm-naia", queued);
+        return true;
+    }
     if (lSub.rfind("naia read ", 0) == 0) {
         unsigned channel = 0, offset = 0;
         char extra = 0;
@@ -5689,6 +5718,14 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
         const bool queued = !mCommissioningJob.active() && !mRadioDiagnostic.active &&
             !mMetadataRefreshActive && mController.requestNaiaReading(mChannels[channel-1], offset);
         logInfoP("Naia read queued=%u token=%lu", queued, (unsigned long)mController.objectReadToken());
+        return true;
+    }
+    if (lSub.rfind("naia control-status ", 0) == 0) {
+        unsigned channel = 0;
+        char extra = 0;
+        if (sscanf(lSub.c_str(), "naia control-status %u %c", &channel, &extra) == 1 && channel && channel <= mNumChannels)
+            logInfoP("Naia control status=%u (0 idle, 1 pending, 2 verified, 3 refused, 4 unverified)",
+                     unsigned(mController.naiaControlStatus(channel - 1)));
         return true;
     }
     if (lSub == "naia status") {

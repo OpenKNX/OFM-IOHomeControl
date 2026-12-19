@@ -3012,6 +3012,48 @@ void IoHomecontrolChannel::publishApplianceValidity(uint32_t valid)
 #endif
 }
 
+bool IoHomecontrolChannel::naiaControlEnabled() const
+{
+#ifdef NAC_KoBlockOffset
+    return applianceModel() == IoHomeApplianceReadings::Model::Naia && ParamNAC_cEnabled && !mLocked;
+#else
+    return false;
+#endif
+}
+
+void IoHomecontrolChannel::processNaiaControlInput(uint8_t index, GroupObject &ko)
+{
+#ifdef NAC_KoBlockOffset
+    using namespace IoHomeNaiaControl;
+    if (!naiaControlEnabled()) return;
+    if (index == NAC_KocTarget) {
+        const float target = ko.value(Dpt(9, 1));
+        if (std::isfinite(target) && target >= 5.f && target <= 35.f) {
+            const auto halfDegrees = std::lround(target * 2.f);
+            if (std::fabs(target - halfDegrees * 0.5f) <= 0.02f)
+                mController.requestNaiaControl(this, Request::StartOverride, halfDegrees * 5U, ParamNAC_cDuration, 0, true);
+        }
+    } else if (index == NAC_KocCancel && bool(ko.value(Dpt(1, 1)))) {
+        mController.requestNaiaControl(this, Request::CancelOverride, 0, 0, 0, true);
+    } else if (index == NAC_KocMode) {
+        mController.requestNaiaControl(this, Request::Mode, 0, 0, uint8_t(ko.value(Dpt(5, 10))), true);
+    }
+#else
+    (void)index;
+    (void)ko;
+#endif
+}
+
+void IoHomecontrolChannel::publishNaiaControlStatus(uint8_t status)
+{
+#ifdef NAC_KoBlockOffset
+    if (applianceModel() == IoHomeApplianceReadings::Model::Naia && ParamNAC_cEnabled)
+        knx.getGroupObject(NAC_KoCalcNumber(NAC_KocStatus)).value(status, Dpt(5, 10));
+#else
+    (void)status;
+#endif
+}
+
 void IoHomecontrolChannel::processAllureForecastInput(uint8_t index, GroupObject &ko)
 {
 #ifdef ALR_KoBlockOffset

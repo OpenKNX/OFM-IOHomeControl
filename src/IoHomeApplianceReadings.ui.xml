@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<KNX xmlns="http://knx.org/xml/project/20"><Dynamic>
+<KNX xmlns="http://knx.org/xml/project/20" xmlns:op="http://github.com/OpenKNX/OpenKNXproducer"><Dynamic>
   <ParameterRefRef RefId="%AID%_UP-%TT%%PRODUCT_CC%001_R-%TT%%PRODUCT_CC%00101" HelpContext="IOHC-Kanal"/>
   <choose ParamRefId="%AID%_UP-%TT%%PRODUCT_CC%001_R-%TT%%PRODUCT_CC%00101">
     <when test="1">
@@ -43,6 +43,7 @@
       <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%020_R-%TT%%PRODUCT_CC%02001"/>
     </when>
     <when test="5">
+      <op:include href="IoHomeNaiaControl.ui.xml" xpath="//Dynamic/*" prefix="NAC" IsInner="true"/>
       <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%011_R-%TT%%PRODUCT_CC%01101"/>
       <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%012_R-%TT%%PRODUCT_CC%01201"/>
       <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%013_R-%TT%%PRODUCT_CC%01301"/>
