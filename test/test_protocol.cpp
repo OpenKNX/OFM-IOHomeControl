@@ -27826,3 +27826,41 @@ TEST(protocol_naia_power_replies_keep_unconfirmed_units_and_stopped_minutes_zero
     const uint8_t unknown[] = {0x80, 0xFF, 0xFF, 0xFF, 0xFF};
     ASSERT_TRUE(!decode(0x012C, unknown, sizeof(unknown), reading));
 }
+
+TEST(protocol_product_suggestions_match_only_complete_model_and_peer_evidence)
+{
+    using Model = IoHomeProductSuggestion;
+    IoHomeProtocolIdentity identity{};
+    identity.valid = true;
+    identity.manufacturerId = 0x0C;
+    identity.profile = 51;
+    identity.ioAddress = 0x112233;
+    IoHomeProductIdentityEvidence evidence{};
+    // GET_INFO1 payload fragments from laberning/home_io_control#313.
+    // 0x55 was the opcode outside these payloads.
+    const uint8_t wall[] = {'E','7','2','2','8','0','3',' ',' ',' ',3,0,0xFF,0xFF};
+    const uint8_t split[] = {'F','7','2','2','8','0','1',' ',' ',' ',3,0,0xFF,0xFF};
+    std::memcpy(evidence.generalInfo1, wall, sizeof(wall));
+    evidence.generalInfo1Len = sizeof(wall);
+    ASSERT_EQ(ioHomeProductSuggestion(0x112233, identity, evidence), Model::CalypsoWall100L);
+    ASSERT_EQ(ioHomeProductSuggestion(0x112234, identity, evidence), Model::Unknown);
+    std::memcpy(evidence.generalInfo1, split, sizeof(split));
+    ASSERT_EQ(ioHomeProductSuggestion(0x112233, identity, evidence), Model::CalypsoSplit200L);
+    evidence.generalInfo1Len = 7;
+    ASSERT_EQ(ioHomeProductSuggestion(0x112233, identity, evidence), Model::Unknown);
+    evidence.generalInfo1Len = sizeof(split);
+    identity.subProfile = 1;
+    ASSERT_EQ(ioHomeProductSuggestion(0x112233, identity, evidence), Model::Unknown);
+
+    IoHomeFrame captured;
+    ASSERT_TRUE(originalCaptureDecode("somfy_rs100_probe_get_info1_sx1262", 0, captured));
+    identity.ioAddress = captured.getSrcNodeId();
+    identity.manufacturerId = 2;
+    identity.profile = 3;
+    identity.subProfile = 0;
+    evidence.generalInfo1Len = captured.dataLen;
+    std::memcpy(evidence.generalInfo1, captured.data, captured.dataLen);
+    ASSERT_EQ(ioHomeProductSuggestion(identity.ioAddress, identity, evidence), Model::Rs100Solar);
+    evidence.generalInfo1[8] = '9';
+    ASSERT_EQ(ioHomeProductSuggestion(identity.ioAddress, identity, evidence), Model::Unknown);
+}

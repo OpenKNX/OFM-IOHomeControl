@@ -87,3 +87,33 @@ inline bool ioHomeProductSemanticIdentityChanged(const IoHomeProtocolIdentity &a
     return a.valid!=b.valid||a.fullMetadata!=b.fullMetadata||a.ioAddress!=b.ioAddress||a.nodeClass!=b.nodeClass||
         a.profile!=b.profile||a.subProfile!=b.subProfile||a.manufacturerId!=b.manufacturerId;
 }
+
+// Suggestions use the exact ten-byte product field of correlated GET_INFO1.
+enum class IoHomeProductSuggestion : uint8_t { Unknown, CalypsoWall100L, CalypsoSplit200L, Rs100Solar };
+inline IoHomeProductSuggestion ioHomeProductSuggestion(uint32_t peer, const IoHomeProtocolIdentity &id,
+                                                       const IoHomeProductIdentityEvidence &evidence)
+{
+    using Model = IoHomeProductSuggestion;
+    if (!peer || !id.valid || id.ioAddress != peer || evidence.generalInfo1Len < 10 ||
+        evidence.manufacturerSignatureInconsistent || (evidence.generalInfo2TypeValid &&
+            (evidence.generalInfo2Profile != id.profile || evidence.generalInfo2SubProfile != id.subProfile)))
+        return Model::Unknown;
+    const auto *product = evidence.generalInfo1;
+    if (id.profile == 51 && id.subProfile == 0 && id.manufacturerId == 0x0C) {
+        if (std::memcmp(product, "E722803   ", 10) == 0) return Model::CalypsoWall100L;
+        if (std::memcmp(product, "F722801   ", 10) == 0) return Model::CalypsoSplit200L;
+    }
+    if (id.profile == 3 && id.subProfile == 0 && id.manufacturerId == 2 &&
+        std::memcmp(product, "5163341E02", 10) == 0) return Model::Rs100Solar;
+    return Model::Unknown;
+}
+
+inline const char *ioHomeProductSuggestionName(IoHomeProductSuggestion solution)
+{
+    switch (solution) {
+    case IoHomeProductSuggestion::CalypsoWall100L: return "Calypso V2 wall-mounted 100 L (standard profile)";
+    case IoHomeProductSuggestion::CalypsoSplit200L: return "Calypso Split V2 200 L";
+    case IoHomeProductSuggestion::Rs100Solar: return "RS100 Solar";
+    default: return "no exact match";
+    }
+}

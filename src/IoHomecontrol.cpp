@@ -6375,6 +6375,8 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
                         logInfoP("       family=Thermor_PASS_Actuator pilot_wire diagnosis_only=1 generic_execute=blocked physical_readback=unqualified");
                     const IoHomeProductIdentityEvidence &lEnrichment =
                         lCh->getProductIdentityEvidence();
+                    logInfoP("  Model suggestion: %s",
+                             ioHomeProductSuggestionName(ioHomeProductSuggestion(lCh->getNodeId(), lMetadata, lEnrichment)));
                     logInfoP("  retained-source semantic family: %s (no write authorization)",
                              ioHomeBoundProductFamilyName(ioHomeBindProductFamily(lMetadata, lEnrichment)));
                     logInfoP("  Product identification: manufacturerSubType=%u productFamily=%s confidence=%s manufacturerConflict=%u",
@@ -6519,6 +6521,8 @@ bool IoHomecontrol::processCommand(const std::string iCmd, bool iDebugKo)
                         logInfoP("       family=Thermor_PASS_Actuator pilot_wire diagnosis_only=1 generic_execute=blocked physical_readback=unqualified");
                     const IoHomeProductIdentityEvidence &lEnrichment =
                         lCh->getProductIdentityEvidence();
+                    logInfoP("  Model suggestion: %s",
+                             ioHomeProductSuggestionName(ioHomeProductSuggestion(lCh->getNodeId(), lMetadata, lEnrichment)));
                     logInfoP("       Product identification: manufacturerSubType=%u productFamily=%s confidence=%s manufacturerConflict=%u",
                              static_cast<unsigned>(lEnrichment.manufacturerSubType),
                              lEnrichment.productFamilyLabel[0] ? lEnrichment.productFamilyLabel : "unmatched",
