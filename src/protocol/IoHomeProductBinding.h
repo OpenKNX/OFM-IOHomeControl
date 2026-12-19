@@ -1,5 +1,6 @@
 #pragma once
 #include "IoHomeCommands.h"
+#include <cstring>
 
 // Semantic-family binding, not a commercial model or a database typeId.
 // The database's generation/variant bits are not inferred from discovery.
