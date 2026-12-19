@@ -160,6 +160,7 @@ enum class TwoWayRetryReason : uint8_t
   Initial = 0,
   NoResponse = 1,
   NoClosingReply = 2,
+  DamagedFirstReply = 3,
 };
 
 // Queued command entry
@@ -1299,6 +1300,7 @@ public:
   void printTwoWayAttemptCsv() const;
   struct RfCounters {
     uint64_t transmittedPackets=0,timeoutAttempts=0,correlatedReplies=0,completedStatusPolls=0,wrongPeerFrames=0;
+    uint64_t damagedFirstReplies=0;
   };
   const RfCounters &rfCounters() const { return mRfCounters; }
   void observeForeignController(uint32_t node); // explicit known identity conflict, not an RF snapshot
@@ -1616,7 +1618,7 @@ private:
   uint64_t mTwoWayTxId=0,mTwoWaySessionId=0;
   RfCounters mRfCounters;
   char mAttemptTxPayload[129]{};
-  bool mResponseTimeoutRecorded=false,mAttemptTxDoneValid=false;
+  bool mResponseTimeoutRecorded=false,mAttemptTxDoneValid=false,mDamagedFirstReply=false;
   uint32_t mAttemptTxStartUs=0,mAttemptTxDoneUs=0,mAttemptRxReadyUs=0;
   IoHomeFrame mExchangeRequestFrame;
   uint8_t mExchangeRequestWireLength=0;

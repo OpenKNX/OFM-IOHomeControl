@@ -845,6 +845,9 @@ bool RadioSX1262::isSyncDetected() const
 
 uint8_t RadioSX1262::readPacket(uint8_t *oBuffer, uint8_t iMaxLen)
 {
+#if defined(IOHC_SX1262_DAMAGED_REPLY_RETRY)
+    mLastDamagedChallenge = {};
+#endif
     if (!mInitialized || oBuffer == nullptr || iMaxLen == 0)
         return 0;
 
@@ -898,8 +901,12 @@ uint8_t RadioSX1262::readPacket(uint8_t *oBuffer, uint8_t iMaxLen)
 
         size_t lFrameLen = 0;
         const bool lFound = sx1262FindIoHomeFrame(lRawBuf, lReadLen, oBuffer, iMaxLen, lFrameLen);
-        if (!lFound)
+        if (!lFound) {
+#if defined(IOHC_SX1262_DAMAGED_REPLY_RETRY)
+            mLastDamagedChallenge = sx1262FindDamagedChallenge(lRawBuf, lReadLen);
+#endif
             logDiscardedSoftwareCapture(lPayloadLen, lReadLen, lRxStartOffset, mLastRssi);
+        }
         startReceive();
         return lFound ? static_cast<uint8_t>(lFrameLen) : 0;
     }

@@ -34,3 +34,15 @@ uint8_t sx1262PeekIoHomeFrameLength(const uint8_t *iRaw, size_t iRawLen);
 size_t sx1262IoHomeRawBytesForFrame(size_t iFrameLen);
 bool sx1262FindIoHomeFrame(const uint8_t *iRaw, size_t iRawLen,
                            uint8_t *oFrame, size_t iFrameMaxLen, size_t &oFrameLen);
+
+
+// Diagnostic endpoint hint from an otherwise unusable candidate. Only the
+// CRC-valid decoder can return protocol bytes to the controller.
+struct SX1262DamagedChallenge {
+  uint32_t source = 0, destination = 0;
+  bool matches(uint32_t peer, uint32_t controller) const
+  {
+    return source && destination && source == peer && destination == controller;
+  }
+};
+SX1262DamagedChallenge sx1262FindDamagedChallenge(const uint8_t *raw, size_t length);

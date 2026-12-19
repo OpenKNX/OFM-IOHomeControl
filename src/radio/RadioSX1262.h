@@ -1,4 +1,5 @@
 #pragma once
+#include "SX1262IoHomePhy.h"
 #include "RadioTypes.h"
 #include "SX1262RxBandwidth.h"
 #include "../protocol/IoHomeFrame.h"
@@ -95,6 +96,9 @@ public:
   bool isPacketAvailable();
   bool isPreambleDetected() const;
   bool isSyncDetected() const;
+#if defined(IOHC_SX1262_DAMAGED_REPLY_RETRY)
+  SX1262DamagedChallenge lastDamagedChallenge() const { return mLastDamagedChallenge; }
+#endif
   uint8_t readPacket(uint8_t *oBuffer, uint8_t iMaxLen);
   int16_t lastRssi() const;
   bool currentRssi(int16_t &oRssi);
@@ -150,6 +154,9 @@ public:
   RadioError sendEms2Wake();
 
 private:
+#if defined(IOHC_SX1262_DAMAGED_REPLY_RETRY)
+  SX1262DamagedChallenge mLastDamagedChallenge{};
+#endif
   enum class TxBusyTraceOp : uint8_t
   {
     None,

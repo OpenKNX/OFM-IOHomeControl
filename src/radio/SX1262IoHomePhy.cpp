@@ -290,3 +290,28 @@ bool sx1262FindIoHomeFrame(const uint8_t *iRaw, size_t iRawLen,
 
   return false;
 }
+
+
+SX1262DamagedChallenge sx1262FindDamagedChallenge(const uint8_t *raw, size_t length)
+{
+  if (!raw || length > SX1262_IOHOME_RX_READ_LEN) return {};
+  constexpr size_t frameLength = IOHC_FRAME_MIN_SIZE + 6U;
+  SX1262DamagedChallenge candidate{};
+  for (uint8_t offset = 0; offset < SX1262_IOHOME_UART_PROBE_MAX_BIT_OFFSET; ++offset)
+  {
+    uint8_t decoded[frameLength + IOHC_CRC_SIZE]{};
+    if (sx1262DecodeIoHomeUart(raw, length, offset, decoded, sizeof(decoded)) != sizeof(decoded) ||
+        (decoded[0] & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START | IOHC_CTRL0_END)) ||
+        (decoded[0] & IOHC_CTRL0_LEN_MASK) + 1U != frameLength ||
+        decoded[1] != 0 ||
+        decoded[8] != static_cast<uint8_t>(IoHomeCommand::ChallengeRequest))
+      continue;
+    if (hasValidProtocolCrc(decoded, sizeof(decoded), 0, frameLength)) return {};
+    const uint32_t source = uint32_t(decoded[5]) << 16U | uint32_t(decoded[6]) << 8U | decoded[7];
+    const uint32_t destination = uint32_t(decoded[2]) << 16U | uint32_t(decoded[3]) << 8U | decoded[4];
+    if (!source || !destination || source == destination) continue;
+    if (candidate.source && !candidate.matches(source, destination)) return {};
+    candidate = {source, destination};
+  }
+  return candidate;
+}

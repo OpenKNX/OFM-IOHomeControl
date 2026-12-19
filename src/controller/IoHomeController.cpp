@@ -8476,6 +8476,7 @@ RadioError IoHomeController::startControllerTransmit(const uint8_t *iData, uint8
             ++mTwoWayTxId;
             if (!mCurrentCmd.active && (frame.ctrlByte0&IOHC_CTRL0_START)) ++mTwoWaySessionId;
             mResponseTimeoutRecorded=false;
+            mDamagedFirstReply=false;
             mAttemptTxStartUs=micros(); mAttemptTxDoneUs=0; mAttemptRxReadyUs=0;
             mAttemptTxDoneValid=false;
             if (mCurrentCmd.active && !mAuthResponseSent && frame.commandId!=IoHomeCommand::ChallengeResponse) {
@@ -9023,6 +9024,21 @@ void IoHomeController::loop()
     {
         const auto receivedRadioState=mRadio.state();
         uint8_t lLen = mRadio.readPacket(mRxBuffer, sizeof(mRxBuffer));
+#if defined(RADIO_SX1262) && defined(IOHC_SX1262_DAMAGED_REPLY_RETRY) && !defined(TEST_NATIVE)
+        if (!lLen && mState == ControllerState::WaitResponse && mCurrentCmd.active &&
+            !mSawChallenge && !mWaitingFinalResponse && !mAuthResponseSent &&
+            mCurrentCmd.command == IoHomeCommand::Private && mCurrentCmd.param == 3 &&
+            !mPassiveMode && !mGatewayMode && !mKeyExtractArmed && !mNetworkScanActive &&
+            !mOneWayKeyReceiveActive && !mCurrentCmd.hadAuthenticatedAccept && mRetryAtMs == 0 &&
+            mCurrentCmd.retries + 1U < mCurrentCmd.maxAttempts &&
+            mCurrentFreqIdx == mExchangeRequestFrequency &&
+            uint32_t(millis() - mStateTimer) < mResponseTimeoutMs &&
+            mRadio.lastDamagedChallenge().matches(mCurrentCmd.destNodeId, mOwnNodeId)) {
+            mDamagedFirstReply = true;
+            processWaitResponse();
+            return;
+        }
+#endif
         if (lLen && (mRxBuffer[0] & IOHC_CTRL0_MODE_1W) &&
             mState == ControllerState::ProcessResponse && mReplyRole == IoHomeReplyRole::OutboundAnswer) {
             // Retry preparation with the original challenge, its timestamps
@@ -10268,7 +10284,7 @@ void IoHomeController::processWaitResponse()
     // exchange budget. Otherwise a stuck/noisy preamble can hold this state forever.
     const bool budgetExpired=uint32_t(millis()-mExchangeStartMs)>=mCurrentCmd.sessionPolicy.totalBudgetMs;
     if(budgetExpired)mStateTimer=millis()-mResponseTimeoutMs;
-    if (!budgetExpired && holdReceiveActivity(micros(),mRadio.isPreambleDetected(),mRadio.isSyncDetected(),
+    if (!budgetExpired && !mDamagedFirstReply && holdReceiveActivity(micros(),mRadio.isPreambleDetected(),mRadio.isSyncDetected(),
             kIsSX1262Radio ? 30000U : IoHomeRxHold::preambleUs(std::max<uint16_t>(IOHC_PREAMBLE_LONG,mLowPower2WWakePreamble)),
             kIsSX1262Radio ? 12000U : 20000U))
         return; // Never renew the caller's original response deadline on sticky IRQs.
@@ -10281,13 +10297,15 @@ void IoHomeController::processWaitResponse()
         return;
     }
 
-    if (millis() - mStateTimer >= mResponseTimeoutMs)
+    if (mDamagedFirstReply || millis() - mStateTimer >= mResponseTimeoutMs)
     {
         if (!mResponseTimeoutRecorded) {
             mResponseTimeoutRecorded = true;
-            ++mRfCounters.timeoutAttempts;
-            recordTwoWayTrace("response_timeout", mQueuedTxFrame, mQueuedTxWireLength);
-            editTwoWayTracePoint(mTwoWayTraceCount).failureReason="response_timeout";
+            if (mDamagedFirstReply) ++mRfCounters.damagedFirstReplies;
+            else ++mRfCounters.timeoutAttempts;
+            const char *reason = mDamagedFirstReply ? "damaged_first_reply" : "response_timeout";
+            recordTwoWayTrace(reason, mQueuedTxFrame, mQueuedTxWireLength);
+            editTwoWayTracePoint(mTwoWayTraceCount).failureReason=reason;
         }
         const auto failExchange = [this]() {
             const IoHomeQueueEntry lFailedCmd = mCurrentCmd;
@@ -10312,6 +10330,7 @@ void IoHomeController::processWaitResponse()
                          mAuthResponseSent ? 1U : 0U);
             }
             recordExchangeFailure(lFailedCmd, lAfterChallenge);
+            mDamagedFirstReply = false;
             mCurrentCmd.active = false;
             mWaitingFinalResponse = false;
             mSawChallenge = false;
@@ -10395,7 +10414,7 @@ void IoHomeController::processWaitResponse()
 
         if (mRetryAtMs == 0)
         {
-            mCurrentCmd.retryReason = TwoWayRetryReason::NoResponse;
+            mCurrentCmd.retryReason = mDamagedFirstReply ? TwoWayRetryReason::DamagedFirstReply : TwoWayRetryReason::NoResponse;
             mCurrentCmd.previousChallengeSeen = mSawChallenge;
             mCurrentCmd.previousChallengeResponseSent = mAuthResponseSent;
             mCurrentCmd.previousFinalResponseSeen = false;
@@ -10890,6 +10909,11 @@ void IoHomeController::processResponse()
     if (auto *counters=activeAttemptCounters()) {
         if (mRxFrame.commandId==IoHomeCommand::ChallengeRequest) ++counters->challengeSeen;
         else ++counters->finalResponseSeen;
+    }
+    if (mDamagedFirstReply) {
+        mDamagedFirstReply = false;
+        mRetryAtMs = 0;
+        mResponseTimeoutRecorded = false;
     }
     mCurrentCmd.hadPeerResponse = true;
     ++mRfCounters.correlatedReplies;

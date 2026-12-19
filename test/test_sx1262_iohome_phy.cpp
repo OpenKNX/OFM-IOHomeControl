@@ -407,6 +407,23 @@ TEST(fixed_stride_recovers_only_two_isolated_uart_delimiter_errors)
   }
 }
 
+TEST(damaged_challenge_only_surfaces_a_crc_invalid_endpoint_hint)
+{
+  uint8_t raw[SX1262_IOHOME_RX_FIXED_LEN]{};
+  const auto length = sx1262EncodeIoHomeFrame(kChallenge, sizeof(kChallenge), raw, sizeof(raw));
+  ASSERT_TRUE(!sx1262FindDamagedChallenge(raw, length).source);
+  // Flip a CRC data bit, outside the challenge and header.
+  constexpr size_t crcBit = sizeof(kChallenge) * 10U + 1U;
+  raw[crcBit / 8U] ^= 0x80U >> (crcBit % 8U);
+  ASSERT_TRUE(sx1262FindDamagedChallenge(raw, length).matches(0xB1C2D3, 0xC0FFEE));
+  ASSERT_TRUE(!sx1262FindDamagedChallenge(raw, length).matches(0xB1C2D4, 0xC0FFEE));
+  ASSERT_TRUE(!sx1262FindDamagedChallenge(raw, length - 1).source);
+  size_t decodedLength = 0;
+  uint8_t decoded[IOHC_FRAME_BUFFER_SIZE]{};
+  ASSERT_TRUE(!sx1262FindIoHomeFrame(raw, length, decoded, sizeof(decoded), decodedLength));
+  ASSERT_EQ(decodedLength, 0U);
+}
+
 int main()
 {
   printf("SX1262 io-home PHY tests\n");
@@ -418,6 +435,7 @@ int main()
   RUN(bounds_uart_pause_before_each_cell_including_crc);
   RUN(rejects_invalid_uart_framing_with_pauses);
   RUN(fixed_stride_recovers_only_two_isolated_uart_delimiter_errors);
+  RUN(damaged_challenge_only_surfaces_a_crc_invalid_endpoint_hint);
   RUN(resolve_sync_keeps_non_iohome_pattern);
   RUN(encode_and_find_round_trip_frame);
   RUN(find_frame_with_bit_offset);
