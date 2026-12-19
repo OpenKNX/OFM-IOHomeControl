@@ -1,3 +1,4 @@
+#include "../protocol/IoHomeProductBinding.h"
 #include "../protocol/IoHomeAttemptEvidence.h"
 #include "../protocol/IoHomeProfileObjects.h"
 #include "../protocol/IoHomeRemainingTime.h"
@@ -2454,12 +2455,12 @@ bool IoHomeController::startAtlanticRegisterRead(IoHomecontrolChannel *channel,u
     return startAtlanticRegisterJob(channel, family, first, count, model, false);
 }
 bool IoHomeController::startAtlanticRegisterJob(IoHomecontrolChannel *channel, uint8_t family, uint8_t first, uint8_t count,
-                                               IoHomeAtlanticRead::Model model, bool urgentStop)
+                                               IoHomeAtlanticRead::Model model, bool urgentStop, bool scheduledAppliance)
 {
     const uint8_t c=channelIndexFor(channel);const uint32_t now=millis();
     if(!channel||c>=16||!mModule||!mModule->managementRequestsAllowed()||!idleForManagedOperation()||
        !channel->isPaired()||channel->is1W()||!channel->productContextRevision()||!count||count>16||uint16_t(first)+count>256||
-       (!urgentStop&&!debugRfLimitsBypassed()&&mRegisterReadCooldown&&uint32_t(now-mRegisterReadLastStart)<180000)||mNextRegisterReadToken==UINT32_MAX)return false;
+       (!urgentStop&&!debugRfLimitsBypassed()&&mRegisterReadCooldown&&uint32_t(now-mRegisterReadLastStart)<(scheduledAppliance ? 10000U : 180000U))||mNextRegisterReadToken==UINT32_MAX)return false;
     const auto &id=channel->getProtocolIdentity();
     if(!id.valid||id.ioAddress!=channel->getNodeId()||id.manufacturerId!=0x0C||family>1)return false;
     if(family==0 ? (id.profile!=0x33||id.subProfile!=0) : !IoHomeHeating::actuator(id))return false;
@@ -8926,6 +8927,9 @@ void IoHomeController::loop()
     }
     serviceObjectRead();
     serviceAtlanticPolls();
+#ifndef TEST_NATIVE
+    serviceApplianceReadings();
+#endif
     serviceSolarSensors();
     serviceAtlanticRegisterRead();
     serviceMalicioClocks();
@@ -16542,6 +16546,7 @@ uint32_t IoHomeController::pairingDirectedTxFrequency()const
 #include "IoHomeSolarSensors.inc"
 
 #include "IoHomeAtlanticActions.inc"
+#include "IoHomeApplianceReadings.inc"
 
 uint32_t IoHomeController::linkedRemoteMapHash()const {
     uint32_t value=2166136261U;if(!mModule)return value;

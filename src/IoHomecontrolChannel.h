@@ -1,6 +1,7 @@
 #include "protocol/IoHomeOneWayEstimate.h"
 #include "protocol/IoHomeAdelis.h"
 #include "protocol/IoHomeAtlanticRead.h"
+#include "protocol/IoHomeApplianceReadings.h"
 #include "protocol/IoHomeForeignActivity.h"
 #include "protocol/IoHomeProductRuntime.h"
 #include "protocol/IoHomePhysicalBounds.h"
@@ -91,6 +92,9 @@ public:
 #endif
   }
   bool privateHeatingEnabled() const;
+  IoHomeApplianceReadings::Model applianceModel() const;
+  void publishApplianceReading(IoHomeApplianceReadings::Field field, uint32_t value);
+  void publishApplianceValidity(uint32_t valid);
   void processAllureForecastInput(uint8_t index, GroupObject &ko);
   bool agiliaHomeAwayEnabled() const;
   void onHomeAwayCommandStatus();

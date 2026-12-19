@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="http://knx.org/xml/project/20"><Dynamic>
+  <ParameterRefRef RefId="%AID%_UP-%TT%%PRODUCT_CC%001_R-%TT%%PRODUCT_CC%00101" HelpContext="IOHC-Kanal"/>
+  <choose ParamRefId="%AID%_UP-%TT%%PRODUCT_CC%001_R-%TT%%PRODUCT_CC%00101">
+    <when test="1">
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%000_R-%TT%%PRODUCT_CC%00001"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%001_R-%TT%%PRODUCT_CC%00101"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%004_R-%TT%%PRODUCT_CC%00401"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%007_R-%TT%%PRODUCT_CC%00701"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%008_R-%TT%%PRODUCT_CC%00801"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%009_R-%TT%%PRODUCT_CC%00901"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%010_R-%TT%%PRODUCT_CC%01001"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%012_R-%TT%%PRODUCT_CC%01201"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%020_R-%TT%%PRODUCT_CC%02001"/>
+    </when>
+    <when test="2">
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%000_R-%TT%%PRODUCT_CC%00001"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%002_R-%TT%%PRODUCT_CC%00201"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%003_R-%TT%%PRODUCT_CC%00301"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%005_R-%TT%%PRODUCT_CC%00501"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%006_R-%TT%%PRODUCT_CC%00601"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%007_R-%TT%%PRODUCT_CC%00701"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%008_R-%TT%%PRODUCT_CC%00801"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%009_R-%TT%%PRODUCT_CC%00901"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%020_R-%TT%%PRODUCT_CC%02001"/>
+    </when>
+    <when test="3">
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%000_R-%TT%%PRODUCT_CC%00001"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%001_R-%TT%%PRODUCT_CC%00101"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%002_R-%TT%%PRODUCT_CC%00201"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%005_R-%TT%%PRODUCT_CC%00501"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%006_R-%TT%%PRODUCT_CC%00601"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%007_R-%TT%%PRODUCT_CC%00701"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%008_R-%TT%%PRODUCT_CC%00801"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%009_R-%TT%%PRODUCT_CC%00901"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%020_R-%TT%%PRODUCT_CC%02001"/>
+    </when>
+    <when test="4">
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%011_R-%TT%%PRODUCT_CC%01101"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%012_R-%TT%%PRODUCT_CC%01201"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%013_R-%TT%%PRODUCT_CC%01301"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%014_R-%TT%%PRODUCT_CC%01401"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%020_R-%TT%%PRODUCT_CC%02001"/>
+    </when>
+    <when test="5">
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%011_R-%TT%%PRODUCT_CC%01101"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%012_R-%TT%%PRODUCT_CC%01201"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%013_R-%TT%%PRODUCT_CC%01301"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%014_R-%TT%%PRODUCT_CC%01401"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%015_R-%TT%%PRODUCT_CC%01501"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%016_R-%TT%%PRODUCT_CC%01601"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%017_R-%TT%%PRODUCT_CC%01701"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%018_R-%TT%%PRODUCT_CC%01801"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%019_R-%TT%%PRODUCT_CC%01901"/>
+      <ComObjectRefRef RefId="%AID%_O-%TT%%PRODUCT_CC%020_R-%TT%%PRODUCT_CC%02001"/>
+    </when>
+  </choose>
+</Dynamic></KNX>

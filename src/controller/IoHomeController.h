@@ -1,3 +1,4 @@
+#include "../protocol/IoHomeApplianceReadings.h"
 #include "../protocol/IoHomeFavorite.h"
 #include "../protocol/IoHomeDiagnosticArray.h"
 #include "../protocol/IoHomeAutomationLock.h"
@@ -1459,6 +1460,19 @@ private:
   IoHomeMalicioClock::CivilTime malicioLocalTime() const;
   void serviceMalicioClocks();
   void serviceAllureClocks();
+#ifndef TEST_NATIVE
+  void serviceApplianceReadings();
+  struct AppliancePoll {
+    uint32_t revision=0, gateway=0, dueMs=0, valid=0, unavailable=0;
+    uint32_t received[IoHomeApplianceReadings::FieldCount]{};
+    IoHomeApplianceReadings::Model model=IoHomeApplianceReadings::Model::Off;
+    uint8_t next=0;
+  };
+  std::unique_ptr<AppliancePoll[]> mAppliancePolls;
+  uint32_t mApplianceServiceMs=0, mApplianceToken=0;
+  uint8_t mApplianceChannel=0xFF, mNextApplianceChannel=0;
+  IoHomeApplianceReadings::Read mApplianceRead{};
+#endif
   void serviceAtlanticPolls();
   bool requestHeatingNameQualification(IoHomecontrolChannel *);
   void recordHeatingModelName(IoHomecontrolChannel *,const uint8_t *,uint8_t,uint32_t);
@@ -1684,7 +1698,7 @@ private:
   bool atlanticRegisterContextMatches(const IoHomeQueueEntry &) const;
   std::unique_ptr<IoHomeAtlanticRead::State> mRegisterRead;
   bool startAtlanticRegisterJob(IoHomecontrolChannel *channel, uint8_t family, uint8_t first, uint8_t count,
-                                IoHomeAtlanticRead::Model model, bool urgentStop);
+                                IoHomeAtlanticRead::Model model, bool urgentStop, bool scheduledAppliance = false);
   bool registerReadActive() const {return mRegisterRead&&mRegisterRead->active;}
   uint32_t mRegisterReadPeer=0,mRegisterReadRevision=0,mRegisterReadGateway=0,mRegisterReadStarted=0,mRegisterReadNext=0,mRegisterReadLastStart=0,mNextRegisterReadToken=0;
   uint8_t mRegisterReadKey[16]{},mRegisterReadSystemKey[16]{};

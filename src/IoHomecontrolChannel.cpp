@@ -2975,6 +2975,43 @@ uint8_t IoHomecontrolChannel::batteryDiagnosticMode()const {
     if(!knx.configured())return ioHomeStandaloneChannel(_channelIndex)?2:0;
     return ParamBAT_cMode<=2?ParamBAT_cMode:0;
 }
+IoHomeApplianceReadings::Model IoHomecontrolChannel::applianceModel() const
+{
+    using Model = IoHomeApplianceReadings::Model;
+#ifdef APM_KoBlockOffset
+    if (knx.configured() && ParamIOHC_cActive && !ParamIOHC_cSuspend && mPaired && !mIs1W &&
+        ParamAPM_cModel <= uint8_t(Model::Naia))
+        return static_cast<Model>(ParamAPM_cModel);
+#endif
+    return Model::Off;
+}
+
+void IoHomecontrolChannel::publishApplianceReading(IoHomeApplianceReadings::Field field, uint32_t value)
+{
+#ifdef APM_KoBlockOffset
+    using namespace IoHomeApplianceReadings;
+    if (applianceModel() == Model::Off || field >= FieldCount) return;
+    static_assert(APM_KocWater == 0 && APM_KocZoneCount == FieldCount - 1);
+    auto &ko = knx.getGroupObject(APM_KoCalcNumber(uint8_t(field)));
+    if (temperature(field)) ko.value(int32_t(value) / 10.f, Dpt(9, 1));
+    else if (byteValue(field)) ko.value(uint8_t(value), Dpt(5, 10));
+    else ko.value(value, Dpt(12, 1));
+#else
+    (void)field;
+    (void)value;
+#endif
+}
+
+void IoHomecontrolChannel::publishApplianceValidity(uint32_t valid)
+{
+#ifdef APM_KoBlockOffset
+    if (knx.configured())
+        knx.getGroupObject(APM_KoCalcNumber(APM_KocValid)).value(valid, Dpt(12, 1));
+#else
+    (void)valid;
+#endif
+}
+
 void IoHomecontrolChannel::processAllureForecastInput(uint8_t index, GroupObject &ko)
 {
 #ifdef ALR_KoBlockOffset

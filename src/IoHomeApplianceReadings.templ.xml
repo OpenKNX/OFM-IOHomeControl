@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<KNX xmlns="http://knx.org/xml/project/20">
+  <ManufacturerData><Manufacturer RefId="M-00FA"><ApplicationPrograms>
+    <ApplicationProgram Id="%AID%" ProgramType="ApplicationProgram" MaskVersion="MV-07B0" Name="IOHCApplianceReadings" LoadProcedureStyle="MergedProcedure" PeiType="0" DefaultLanguage="de" DynamicTableManagement="false" Linkable="true" MinEtsVersion="4.0" ApplicationNumber="0" ApplicationVersion="0">
+      <Static>
+        <ParameterTypes><ParameterType Id="%AID%_PT-APMModel" Name="APMModel"><TypeRestriction Base="Value" SizeInBit="8">
+          <Enumeration Text="Aus" Value="0" Id="%ENID%"/>
+          <Enumeration Text="Thermor Malicio" Value="1" Id="%ENID%"/>
+          <Enumeration Text="Atlantic Calypso" Value="2" Id="%ENID%"/>
+          <Enumeration Text="Atlantic Calypso Split V2 200 L" Value="3" Id="%ENID%"/>
+          <Enumeration Text="Atlantic Alfea" Value="4" Id="%ENID%"/>
+          <Enumeration Text="Atlantic Naia" Value="5" Id="%ENID%"/>
+        </TypeRestriction></ParameterType></ParameterTypes>
+        <Parameters><Union SizeInBit="8"><Memory CodeSegment="%AID%_RS-04-00000" Offset="0" BitOffset="0"/>
+          <Parameter Id="%AID%_UP-%TT%%CC%001" Name="c%C%Model" Offset="0" BitOffset="0" ParameterType="%AID%_PT-APMModel" Text="Gerät für Messwerte auswählen" Value="0"/>
+        </Union></Parameters>
+        <ParameterRefs><ParameterRef Id="%AID%_UP-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_UP-%TT%%CC%001"/></ParameterRefs>
+        <ComObjectTable>
+          <ComObject Id="%AID%_O-%TT%%CC%000" Name="c%C%Water" Text="Kanal %C% Speichertemperatur" FunctionText="Speichertemperatur" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K0%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%001" Name="c%C%Top" Text="Kanal %C% Zweiter Speicherfühler" FunctionText="Zweiter Speicherfühler" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K1%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%002" Name="c%C%Air" Text="Kanal %C% Ansauglufttemperatur" FunctionText="Ansauglufttemperatur" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K2%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%003" Name="c%C%Evaporator" Text="Kanal %C% Verdampfertemperatur" FunctionText="Verdampfertemperatur" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K3%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%004" Name="c%C%AvailableLitres" Text="Kanal %C% Verfügbares Mischwasser bei 40 °C (Liter)" FunctionText="Verfügbares Mischwasser bei 40 °C (Liter)" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K4%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%005" Name="c%C%CapacityLitres" Text="Kanal %C% Speicherinhalt (Liter)" FunctionText="Speicherinhalt (Liter)" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K5%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%006" Name="c%C%HeatSource" Text="Kanal %C% Wärmequelle (0 Aus, 1 Wärmepumpe, 2 Heizstab, 3 beide)" FunctionText="Wärmequelle (0 Aus, 1 Wärmepumpe, 2 Heizstab, 3 beide)" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K6%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%007" Name="c%C%PumpHours" Text="Kanal %C% Betriebsstunden Wärmepumpe" FunctionText="Betriebsstunden Wärmepumpe" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K7%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%008" Name="c%C%ElementHours" Text="Kanal %C% Betriebsstunden Heizstab" FunctionText="Betriebsstunden Heizstab" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K8%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%009" Name="c%C%CycleSetting" Text="Kanal %C% Legionellenschutz (Malicio Rohwert, Calypso Zyklen/Monat)" FunctionText="Legionellenschutz (Malicio Rohwert, Calypso Zyklen/Monat)" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K9%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%010" Name="c%C%FaultTuple" Text="Kanal %C% Fehlerdaten (4 Bytes)" FunctionText="Fehlerdaten (4 Bytes)" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K10%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%011" Name="c%C%Room" Text="Kanal %C% Raumtemperatur" FunctionText="Raumtemperatur" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K11%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%012" Name="c%C%Target" Text="Kanal %C% Aktuelle Solltemperatur" FunctionText="Aktuelle Solltemperatur" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K12%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%013" Name="c%C%Comfort" Text="Kanal %C% Warmwasser Komfort-Sollwert" FunctionText="Warmwasser Komfort-Sollwert" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K13%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%014" Name="c%C%Eco" Text="Kanal %C% Warmwasser Eco-Sollwert" FunctionText="Warmwasser Eco-Sollwert" ObjectSize="2 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-9-1" Number="%K14%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%015" Name="c%C%OverrideMinutes" Text="Kanal %C% Verbleibende Übersteuerung (Minuten)" FunctionText="Verbleibende Übersteuerung (Minuten)" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K15%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%016" Name="c%C%OverrideMask" Text="Kanal %C% Aktive Übersteuerungen (Zonen-Bitmaske)" FunctionText="Aktive Übersteuerungen (Zonen-Bitmaske)" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K16%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%017" Name="c%C%HeatingMode" Text="Kanal %C% Heizmodus (Gerätewert)" FunctionText="Heizmodus (Gerätewert)" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K17%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%018" Name="c%C%HeatingPeriod" Text="Kanal %C% Heizperiode (Gerätewert)" FunctionText="Heizperiode (Gerätewert)" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K18%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%019" Name="c%C%ZoneCount" Text="Kanal %C% Installierte Zonen" FunctionText="Installierte Zonen" ObjectSize="1 Byte" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-5-10" Number="%K19%"/>
+          <ComObject Id="%AID%_O-%TT%%CC%020" Name="c%C%Valid" Text="Kanal %C% Gültige Messwerte (Bitmaske nach Objektreihenfolge)" FunctionText="Gültige Messwerte (Bitmaske nach Objektreihenfolge)" ObjectSize="4 Bytes" ReadFlag="Disabled" WriteFlag="Disabled" CommunicationFlag="Enabled" TransmitFlag="Enabled" UpdateFlag="Disabled" ReadOnInitFlag="Disabled" DatapointType="DPST-12-1" Number="%K20%"/>
+        </ComObjectTable><ComObjectRefs>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%000_R-%TT%%CC%00001" RefId="%AID%_O-%TT%%CC%000"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%001_R-%TT%%CC%00101" RefId="%AID%_O-%TT%%CC%001"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%002_R-%TT%%CC%00201" RefId="%AID%_O-%TT%%CC%002"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%003_R-%TT%%CC%00301" RefId="%AID%_O-%TT%%CC%003"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%004_R-%TT%%CC%00401" RefId="%AID%_O-%TT%%CC%004"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%005_R-%TT%%CC%00501" RefId="%AID%_O-%TT%%CC%005"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%006_R-%TT%%CC%00601" RefId="%AID%_O-%TT%%CC%006"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%007_R-%TT%%CC%00701" RefId="%AID%_O-%TT%%CC%007"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%008_R-%TT%%CC%00801" RefId="%AID%_O-%TT%%CC%008"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%009_R-%TT%%CC%00901" RefId="%AID%_O-%TT%%CC%009"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%010_R-%TT%%CC%01001" RefId="%AID%_O-%TT%%CC%010"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%011_R-%TT%%CC%01101" RefId="%AID%_O-%TT%%CC%011"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%012_R-%TT%%CC%01201" RefId="%AID%_O-%TT%%CC%012"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%013_R-%TT%%CC%01301" RefId="%AID%_O-%TT%%CC%013"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%014_R-%TT%%CC%01401" RefId="%AID%_O-%TT%%CC%014"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%015_R-%TT%%CC%01501" RefId="%AID%_O-%TT%%CC%015"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%016_R-%TT%%CC%01601" RefId="%AID%_O-%TT%%CC%016"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%017_R-%TT%%CC%01701" RefId="%AID%_O-%TT%%CC%017"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%018_R-%TT%%CC%01801" RefId="%AID%_O-%TT%%CC%018"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%019_R-%TT%%CC%01901" RefId="%AID%_O-%TT%%CC%019"/>
+          <ComObjectRef Id="%AID%_O-%TT%%CC%020_R-%TT%%CC%02001" RefId="%AID%_O-%TT%%CC%020"/>
+        </ComObjectRefs>
+      </Static><Dynamic/>
+    </ApplicationProgram>
+  </ApplicationPrograms></Manufacturer></ManufacturerData>
+</KNX>
