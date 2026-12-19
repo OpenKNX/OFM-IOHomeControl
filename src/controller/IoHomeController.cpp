@@ -2949,8 +2949,31 @@ void IoHomeController::printAtlanticRegisterRead() const
                          sensors.lightRaw, sensors.humidityTenths, sensors.temperatureTenths);
             }
         }
+        const auto model = mRegisterRead->model;
+        const bool calypso = model == IoHomeAtlanticRead::Model::Calypso ||
+            model == IoHomeAtlanticRead::Model::CalypsoSplit;
+        if (calypso && sample.reg == 0x000F && sample.result == IoHomeAtlanticRead::Result::Value) {
+            IoHomeMalicioClock::CivilTime clock{};
+            if (IoHomeMalicioClock::decode(sample.data, sample.length, clock, true)) {
+                logInfoP("Calypso clock %04u-%02u-%02u %02u:%02u:%02u weekday_reported=%u",
+                         clock.year, clock.month, clock.day, clock.hour, clock.minute, clock.second,
+                         sample.data[4] != 0xFF);
+                continue;
+            }
+        }
+        if ((calypso || model == IoHomeAtlanticRead::Model::Malicio) && sample.reg == 0x000B &&
+            sample.result == IoHomeAtlanticRead::Result::Value) {
+            IoHomeDhwCodec::HeatingSlots slots{};
+            if (IoHomeDhwCodec::heatingSlots(sample.data, sample.length, slots)) {
+                logInfoP("Atlantic heating slots %02u:%02u-%02u:%02u (%u min), %02u:%02u-%02u:%02u (%u min)",
+                         slots.first.start / 60U, slots.first.start % 60U,
+                         slots.first.end / 60U, slots.first.end % 60U, slots.first.minutes(),
+                         slots.second.start / 60U, slots.second.start % 60U,
+                         slots.second.end / 60U, slots.second.end % 60U, slots.second.minutes());
+                continue;
+            }
+        }
         if (sample.reg == 0x0021 && sample.result == IoHomeAtlanticRead::Result::Value) {
-            const auto model = mRegisterRead->model;
             IoHomeDhwCodec::Heating source{};
             const bool valid = model == IoHomeAtlanticRead::Model::CalypsoSplit ?
                 IoHomeDhwCodec::splitHeating(sample.data, sample.length, source) :

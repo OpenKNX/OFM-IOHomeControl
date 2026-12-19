@@ -52,11 +52,12 @@ inline bool encode(const CivilTime &time, uint8_t reg, uint8_t (&out)[12])
     return true;
 }
 
-inline bool decode(const uint8_t *data, size_t length, CivilTime &out)
+inline bool decode(const uint8_t *data, size_t length, CivilTime &out, bool allowMissingWeekday = false)
 {
     if (!data || length != 8) return false;
     const CivilTime time{uint16_t(uint16_t(data[7]) << 8U | data[6]), data[5], data[3], data[2], data[1], data[0]};
-    if (!valid(time) || data[4] != (daysSince2000(time) + 5U) % 7U) return false;
+    if (!valid(time) || (data[4] != (daysSince2000(time) + 5U) % 7U &&
+                         !(allowMissingWeekday && data[4] == 0xFF))) return false;
     out = time;
     return true;
 }

@@ -53,6 +53,28 @@ inline bool encodeSplitManualTarget(float celsius, bool manual, uint16_t &raw) {
     raw = celsius >= 53.5f ? 0xC800 : celsius >= 51.0f ? 0xB982 : 0xADEA;
     return true;
 }
+struct Slot {
+    uint16_t start, end;
+    uint16_t minutes() const { return (1440U + end - start) % 1440U; }
+};
+struct HeatingSlots { Slot first, second; };
+inline bool heatingSlots(const uint8_t *data, uint8_t length, HeatingSlots &out)
+{
+    if (!data || length != 8) return false;
+    uint16_t minuteOfDay[4]{};
+    for (unsigned i = 0; i < 4; ++i) {
+        const auto hour = data[2*i], minute = data[2*i+1];
+        if (hour >= 24 || (minute != 0 && minute != 30)) return false;
+        minuteOfDay[i] = 60U * hour + minute;
+    }
+    const HeatingSlots decoded{{minuteOfDay[0], minuteOfDay[1]}, {minuteOfDay[2], minuteOfDay[3]}};
+    const uint16_t first = decoded.first.minutes(), second = decoded.second.minutes();
+    if (first && second &&
+        ((1440U + decoded.first.start - decoded.second.start) % 1440U < second ||
+         (1440U + decoded.second.start - decoded.first.start) % 1440U < first)) return false;
+    out = decoded;
+    return true;
+}
 inline bool energyWh(const uint8_t *p,uint8_t len,uint32_t &out){if(!p||len!=4)return false;out=uint32_t(p[0])<<24|uint32_t(p[1])<<16|uint32_t(p[2])<<8|p[3];return true;}
 inline bool heating(const uint8_t *p,uint8_t len,Heating &out){
     if(!p||(len!=5&&len!=8)||p[0]>1||p[2]>1||p[3]>1||p[4]>1)return false;

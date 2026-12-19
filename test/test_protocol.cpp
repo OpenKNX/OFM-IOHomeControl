@@ -27903,3 +27903,42 @@ TEST(protocol_calypso_heat_sources_and_tank_facts_use_model_specific_captures)
         ASSERT_TRUE(!publishable(value, State{}));
     }
 }
+
+TEST(protocol_calypso_clock_and_operation_range_use_original_replies)
+{
+    using namespace IoHomeAtlanticRead;
+    IoHomeFrame frame;
+    Sample sample;
+    ASSERT_TRUE(originalCaptureDecode("atlantic_calypso_exchange_clock_read", 0, frame));
+    ASSERT_TRUE(reply(0x0F, frame.data, frame.dataLen, sample));
+    IoHomeMalicioClock::CivilTime clock{};
+    ASSERT_TRUE(!IoHomeMalicioClock::decode(sample.data, sample.length, clock));
+    ASSERT_TRUE(IoHomeMalicioClock::decode(sample.data, sample.length, clock, true));
+    ASSERT_EQ(clock.year, 2026);
+    ASSERT_EQ(clock.hour, 22);
+    ASSERT_EQ(clock.minute, 18);
+    ASSERT_EQ(clock.second, 35);
+    sample.data[3] = 31; // November has only 30 days.
+    ASSERT_TRUE(!IoHomeMalicioClock::decode(sample.data, sample.length, clock, true));
+    const char *capture = "atlantic_calypso_exchange_heating_slots_read";
+    ASSERT_TRUE(originalCaptureDecode(capture, 0, frame));
+    ASSERT_TRUE(reply(0x0B, frame.data, frame.dataLen, sample));
+    IoHomeDhwCodec::HeatingSlots slots{};
+    ASSERT_TRUE(IoHomeDhwCodec::heatingSlots(sample.data, sample.length, slots));
+    ASSERT_EQ(slots.first.minutes(), 720U);
+    ASSERT_EQ(slots.second.minutes(), 120U);
+    sample.data[1] = 15; // Unsupported minute increment.
+    ASSERT_TRUE(!IoHomeDhwCodec::heatingSlots(sample.data, sample.length, slots));
+    sample.data[1] = 0;
+    sample.data[4] = 8; // Second interval overlaps overnight first interval.
+    ASSERT_TRUE(!IoHomeDhwCodec::heatingSlots(sample.data, sample.length, slots));
+    sample.data[4] = sample.data[6]; // Equal endpoints disable the slot.
+    ASSERT_TRUE(IoHomeDhwCodec::heatingSlots(sample.data, sample.length, slots));
+    ASSERT_EQ(slots.second.minutes(), 0U);
+    const int64_t ranges[] = {4, 2, 1};
+    for (unsigned index = 0; index < 3; ++index) {
+        ASSERT_TRUE(originalCaptureDecode(capture, index + 1, frame));
+        ASSERT_TRUE(reply(0x0A, frame.data, frame.dataLen, sample));
+        ASSERT_EQ(decode(Model::Calypso, sample).scaled, ranges[index]);
+    }
+}

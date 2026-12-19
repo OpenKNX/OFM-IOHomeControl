@@ -179,7 +179,7 @@ inline bool guelmaReadable(uint16_t reg) {
     }
 }
 inline bool calypsoSplitReadable(uint16_t reg) {
-    return reg == 0x02 || reg == 0x03 || reg == 0x08 || reg == 0x0C ||
+    return reg == 0x02 || reg == 0x03 || reg == 0x08 || reg == 0x0A || reg == 0x0B || reg == 0x0C || reg == 0x0F ||
         reg == 0x17 || reg == 0x18 || reg == 0x1A || reg == 0x21;
 }
 struct RoomSensors {
@@ -211,6 +211,8 @@ inline Value decode(Model model,const Sample &s) {
         const uint16_t raw = uint16_t(s.data[0]) << 8U | s.data[1];
         if (s.reg == 0x0008 && s.length == 2 && raw && raw != 0xFFFF)
             return {true, true, raw, "tank_capacity_L"};
+        if (s.reg == 0x000A && s.length == 1 && (s.data[0] == 1 || s.data[0] == 2 || s.data[0] == 4))
+            return {true, true, s.data[0], "operation_range"};
         if (s.reg == 0x000C && s.length == 1 && s.data[0] != 0xFF)
             return {true, true, s.data[0], "anti_legionella_cycles_per_month"};
         if ((s.reg == 0x001A || (model == Model::Calypso && s.reg == 0x001B)) && s.length == 6) {
