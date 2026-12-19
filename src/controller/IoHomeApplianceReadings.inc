@@ -28,6 +28,7 @@ void IoHomeController::serviceApplianceReadings()
             poll.gateway = mOwnNodeId;
             poll.dueMs = now + uint32_t(index + 1U) * 1000U;
             channel->publishApplianceValidity(0);
+            if (model == Model::Naia) channel->publishNaiaControlStatus(0);
         }
         if (model == Model::Off) continue;
         const auto before = poll.valid;

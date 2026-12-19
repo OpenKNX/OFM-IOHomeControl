@@ -10912,7 +10912,7 @@ void IoHomeController::processResponse()
     }
     if(mCurrentCmd.objectReadToken) {
         if(mCurrentCmd.objectReadToken!=mObjectReadToken||!mObjectRead.active()||!managementIdentityMatches(mCurrentCmd) ||
-            (mNaiaObjectWriting && !naiaControlBound())) {
+            (mNaiaObjectWriting && !naiaControlAllowed())) {
             mObjectRead.fail(true);mCurrentCmd.active=false;mState=ControllerState::Idle;return;
         }
         const bool atlantic = mAtlanticObjectModel != AtlanticObjectModel::None;

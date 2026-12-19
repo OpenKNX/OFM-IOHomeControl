@@ -5,6 +5,9 @@ bool IoHomeController::requestNaiaControl(IoHomecontrolChannel *channel, IoHomeN
     if (!channel || !mModule || !mModule->managementRequestsAllowed() || mNaiaControl.pending() ||
         !idleForManagedOperation() || twoWayIdentityCollision() || channel->is1W() || !channel->isPaired())
         return false;
+#ifndef TEST_NATIVE
+    if (knxRequest && !channel->naiaControlEnabled()) return false;
+#endif
     const auto index = channelIndexFor(channel);
     const auto &id = channel->getProtocolIdentity();
     const auto *key = channel->getEncryptionKey();
@@ -38,14 +41,20 @@ bool IoHomeController::naiaControlBound() const
 {
     const auto &job = mNaiaControl;
     const auto *channel = mModule && job.channel < 16 ? mModule->getChannel(job.channel) : nullptr;
-#ifndef TEST_NATIVE
-    if (job.knxRequest && (!channel || !channel->naiaControlEnabled())) return false;
-#endif
     if (!channel || channel->is1W() || !channel->isPaired() || twoWayIdentityCollision() ||
         job.gateway != mOwnNodeId || std::memcmp(job.systemKey, mSystemKey, sizeof(job.systemKey)) ||
         !sampleIdentityMatches(job.channel, job.peer, job.key, job.revision)) return false;
     const auto &id = channel->getProtocolIdentity();
     return id.valid && id.ioAddress == job.peer && id.manufacturerId == 0x0C && id.profile == 0x16 && id.subProfile == 2;
+}
+
+bool IoHomeController::naiaControlAllowed() const
+{
+    if (!naiaControlBound() || !mModule->managementRequestsAllowed()) return false;
+#ifndef TEST_NATIVE
+    if (mNaiaControl.knxRequest && !mModule->getChannel(mNaiaControl.channel)->naiaControlEnabled()) return false;
+#endif
+    return true;
 }
 
 IoHomeNaiaControl::Status IoHomeController::naiaControlStatus(uint8_t channel) const
@@ -68,7 +77,7 @@ bool IoHomeController::beginNaiaObjectWrite(uint16_t offset, uint8_t length)
     using namespace IoHomeNaiaControl;
     auto &job = mNaiaControl;
     const auto now = millis();
-    if (!job.pending() || !naiaControlBound() || !mModule->managementRequestsAllowed() ||
+    if (!job.pending() || !naiaControlAllowed() ||
         !idleForManagedOperation() || mObjectReadToken == UINT32_MAX) return false;
     if ((job.phase == Phase::MaskWrite &&
          (uint32_t(now - job.zoneRead) >= 5000U || uint32_t(now - job.maskRead) >= 5000U)) ||
@@ -101,7 +110,7 @@ bool IoHomeController::naiaWriteContext(const IoHomeQueueEntry &entry) const
     const auto &job = mNaiaControl;
     if (!mNaiaObjectWriting || !mObjectRead.active() || !job.pending() || entry.objectReadToken != job.token ||
         entry.objectReadToken != mObjectReadToken || entry.destNodeId != job.peer || entry.sourceChannelIndex != job.channel ||
-        !mModule || !mModule->managementRequestsAllowed() || !naiaControlBound()) return false;
+        !naiaControlAllowed()) return false;
     const auto now = millis();
     const auto &foreign = mForeignObjectRead[job.channel];
     if (foreign.node == job.peer && uint32_t(now - foreign.heardMs) < 15000U) return false;
@@ -130,7 +139,7 @@ void IoHomeController::serviceNaiaControl()
     using namespace IoHomeNaiaControl;
     auto &job = mNaiaControl;
     if (!job.pending()) return;
-    if (!naiaControlBound() || !mModule->managementRequestsAllowed() || uint32_t(millis() - job.started) >= 120000U) {
+    if (!naiaControlAllowed() || uint32_t(millis() - job.started) >= 120000U) {
         if (job.token && mObjectReadToken == job.token) cancelObjectRead(job.token);
         finishNaiaControl(Status::Unverified);
         return;

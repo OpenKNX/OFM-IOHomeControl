@@ -1692,6 +1692,7 @@ private:
   bool beginNaiaObjectWrite(uint16_t offset, uint8_t length);
   bool naiaWriteContext(const IoHomeQueueEntry &entry) const;
   bool naiaControlBound() const;
+  bool naiaControlAllowed() const;
   void finishNaiaControl(IoHomeNaiaControl::Status status);
   uint32_t mObjectReadToken=0,mObjectReadPeer=0,mObjectReadRevision=0;
   uint8_t mObjectReadChannel=0xFF,mObjectReadKey[16]{};
