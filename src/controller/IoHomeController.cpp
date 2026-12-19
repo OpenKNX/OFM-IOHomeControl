@@ -1613,7 +1613,7 @@ RadioReceiveEvidence IoHomeController::receiveEvidence(uint8_t length) const
 void IoHomeController::observeReceivedIdentity(const IoHomeFrame &frame,const RadioReceiveEvidence &rx,RadioState state)
 {
     if((frame.ctrlByte0&IOHC_CTRL0_MODE_1W)||frame.getSrcNodeId()!=mOwnNodeId||!mOwnNodeId||twoWayIdentityCollision())return;
-    if(!rx.admissible()||!rx.timestampValid||!rx.controllerProtocolByteContract||!rx.hardwareCrcChecked||!rx.hardwareCrcValid) {
+    if(!rx.admissible()||!rx.timestampValid||!rx.controllerProtocolByteContract||!rx.transportCrcValid()) {
         logInfoP("IOHC_COLLISION_REJECTED src=%06X reason=unqualified_RX checked=%u valid=%u fifo=%u truncated=%u",frame.getSrcNodeId(),rx.hardwareCrcChecked,rx.hardwareCrcValid,rx.fifoOverrun,rx.truncated);
         return;
     }
@@ -3602,7 +3602,7 @@ void IoHomeController::observeForeignObjectTransfer(const IoHomeFrame &frame, co
         source == mOwnNodeId || destination == mOwnNodeId ||
         getAddressClass(source) != IoHomeAddressClass::Unicast ||
         getAddressClass(destination) != IoHomeAddressClass::Unicast ||
-        !evidence.admissible() || !evidence.hardwareCrcChecked || !evidence.hardwareCrcValid)
+        !evidence.admissible() || !evidence.transportCrcValid())
         return;
 
     const uint32_t now = millis();
@@ -9167,7 +9167,7 @@ void IoHomeController::loop()
             if (auto *counters=activeAttemptCounters()) {
 #if defined(RADIO_SX1276) && !defined(TEST_NATIVE)
                 const auto evidence=mRadio.lastReceiveEvidence();
-                if (evidence.hardwareCrcChecked && evidence.hardwareCrcValid) ++counters->rxCrcValid;
+                if (evidence.transportCrcValid()) ++counters->rxCrcValid;
 #elif defined(RADIO_SX1262) && !defined(TEST_NATIVE)
                 // readPacket returns only the PHY-validated cache or a packet
                 // accepted by the enabled hardware CRC engine.
@@ -10896,7 +10896,7 @@ void IoHomeController::processResponse()
             if (mLastResponseFreqIdx != mCurrentCmd.twoWayTxFreqIdx ||
                 (mRxFrame.ctrlByte0 & (IOHC_CTRL0_MODE_1W | IOHC_CTRL0_START)) ||
                 !(mRxFrame.ctrlByte0 & IOHC_CTRL0_END) ||
-                !evidence.admissible() || !evidence.hardwareCrcChecked || !evidence.hardwareCrcValid) {
+                !evidence.admissible() || !evidence.transportCrcValid()) {
                 mState = ControllerState::WaitResponse;
                 return;
             }

@@ -3,14 +3,16 @@
 
 // Qualified waveform timing is still required. These are conservative host
 // admission/accounting models for the configured io-homecontrol PHYs only.
-enum class IoHomeTxPhy : uint8_t { Sx1276IoHome, Sx1262SoftwareUart };
-#if defined(RADIO_SX1262) || defined(TEST_NATIVE)
+enum class IoHomeTxPhy : uint8_t { Sx1276IoHome, Sx1262SoftwareUart, Sx1276SoftwareUart };
+#if defined(RADIO_SX1276) && defined(IOHC_SX1276_SOFTWARE_PHY)
+constexpr IoHomeTxPhy kIoHomeTxPhy = IoHomeTxPhy::Sx1276SoftwareUart;
+#elif defined(RADIO_SX1262) || defined(TEST_NATIVE)
 constexpr IoHomeTxPhy kIoHomeTxPhy = IoHomeTxPhy::Sx1262SoftwareUart;
 #else
 constexpr IoHomeTxPhy kIoHomeTxPhy = IoHomeTxPhy::Sx1276IoHome;
 #endif
 constexpr uint32_t ioHomePreambleBitsPerByte(IoHomeTxPhy phy) {
-    return phy == IoHomeTxPhy::Sx1276IoHome ? 10U : 8U;
+    return phy == IoHomeTxPhy::Sx1262SoftwareUart ? 8U : 10U;
 }
 
 // Nominal 38.4 kbps conversion; RF budget accounting keeps its conservative rate.
@@ -21,10 +23,17 @@ inline uint64_t ioHomePreambleBytesForMs(uint32_t milliseconds, IoHomeTxPhy phy 
 
 // Actual configured bitrate register ratios; round up so duration is never shortened.
 inline uint64_t ioHomePreambleForDurationMs(uint32_t milliseconds, IoHomeTxPhy phy=kIoHomeTxPhy) {
-    const uint64_t numerator=phy==IoHomeTxPhy::Sx1276IoHome?32000000ULL:1024000000ULL;
-    const uint64_t denominator=(phy==IoHomeTxPhy::Sx1276IoHome?833ULL:26667ULL)*
+    const uint64_t numerator=phy==IoHomeTxPhy::Sx1262SoftwareUart?1024000000ULL:32000000ULL;
+    const uint64_t denominator=(phy==IoHomeTxPhy::Sx1262SoftwareUart?26667ULL:833ULL)*
         1000ULL*ioHomePreambleBitsPerByte(phy);
     return (uint64_t(milliseconds)*numerator+denominator-1)/denominator;
+}
+
+// Keep the controller's existing SX1276 preamble units. Convert once at the
+// register boundary, and use the actual rounded raw bit count for RF admission.
+constexpr uint32_t ioHomeSx1276RawPreamble(uint16_t legacyBytes)
+{
+    return (uint32_t(legacyBytes) * 10U + 7U) / 8U;
 }
 
 struct IoHomeAirtime {
@@ -38,7 +47,8 @@ inline IoHomeAirtime ioHomeAirtime(uint8_t frameBytes, uint16_t preambleBytes,
     // The length byte is ALREADY in frameBytes; never add it a second time.
     // SX1262 SetPacketParams takes preamble bits, sync=24; UART(frame+CRC)
     // is packed into complete octets by sx1262EncodeIoHomeFrame (pad bits radiate).
-    const uint32_t pre = uint32_t(preambleBytes) * ioHomePreambleBitsPerByte(phy);
+    const uint32_t pre = phy == IoHomeTxPhy::Sx1276SoftwareUart ?
+        ioHomeSx1276RawPreamble(preambleBytes) * 8U : uint32_t(preambleBytes) * ioHomePreambleBitsPerByte(phy);
     const uint32_t sync = sx1276 ? 30U : 24U;
     const uint32_t cells = (uint32_t(frameBytes) + 2U) * 10U;
     const uint32_t body = sx1276 ? cells : ((cells + 7U) / 8U) * 8U;

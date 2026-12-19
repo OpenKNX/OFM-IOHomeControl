@@ -45,6 +45,11 @@ public:
   uint32_t timingDrops() const;
   uint32_t timingIgnoredScans() const;
   uint8_t timingCaptureState() const;
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+  static constexpr bool softwarePhyEnabled() { return true; }
+#else
+  static constexpr bool softwarePhyEnabled() { return false; }
+#endif
   bool timingRecording() const;
   bool timingPreambleAvailable() const {return mCaptureEdges && preambleEvidenceAvailable();}
   bool timingSyncAvailable() const {return mCaptureEdges && syncEvidenceAvailable();}
@@ -76,7 +81,7 @@ public:
   RadioError setOutputPower(uint8_t iPower);
   // RegPreambleMsb/Lsb count FSK bytes, not bits or UART-framed software bytes.
   RadioError setPreambleLength(uint16_t iPreambleBytes);
-  uint16_t maxPreambleLength() const { return 65535; }
+  uint16_t maxPreambleLength() const { return softwarePhyEnabled() ? 52428 : 65535; }
   uint16_t defaultStartPreamble() const { return 32; }
   uint16_t defaultResponsePreamble() const { return 12; }
   RadioError startTransmit(const uint8_t *iData, uint8_t iLen);
@@ -166,6 +171,16 @@ private:
   RadioReceiveEvidence mLastReceiveEvidence;
   uint32_t mCurrentFreq;
   uint32_t mPreviousStandardFrequency;
+  void configurePacketFraming(bool software);
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+  void clearSoftwareReceive();
+  bool pollSoftwareReceive(uint16_t irq);
+  uint32_t softwareReceiveClock() const;
+  uint8_t mSoftwareRaw[64]{}, mSoftwareFrame[64]{};
+  uint8_t mSoftwareRawLength=0, mSoftwareFrameLength=0;
+  bool mSoftwareSync=false;
+  uint32_t mSoftwareSyncUs=0, mSoftwareNextReadUs=0;
+#endif
   bool mEms2Mode;
   uint32_t mTxStartCount;
   uint32_t mTxDoneCount;

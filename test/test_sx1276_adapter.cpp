@@ -10,6 +10,63 @@ struct Bus {
  static uint8_t read(void *p,uint8_t a){auto &b=*static_cast<Bus*>(p);if(a==REG_FIFO){assert(!b.rx.empty());auto v=b.rx.front();b.rx.pop_front();return v;}if(a==REG_IRQFLAGS2)return (b.registers[a]&~RF_IRQFLAGS2_FIFOEMPTY)|(b.rx.empty()?RF_IRQFLAGS2_FIFOEMPTY:0);return b.registers[a];}
  static void write(void *p,uint8_t a,uint8_t v){auto &b=*static_cast<Bus*>(p);if(a==REG_FIFO)b.tx.push_back(v);else if(a==REG_IRQFLAGS2&&(v&RF_IRQFLAGS2_FIFOOVERRUN)){b.rx.clear();b.tx.clear();b.registers[a]&=~RF_IRQFLAGS2_FIFOOVERRUN;}else b.registers[a]=v;}
 };
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+#include "radio/SX1262IoHomePhy.h"
+#include "radio/IoHomeAirtime.h"
+#include <cstring>
+
+static uint32_t clockUs = 0;
+int main()
+{
+    Bus bus;
+    bus.registers[REG_VERSION] = 0x12;
+    RadioSX1276 radio;
+    radio.setNativeTransport(&bus, Bus::read, Bus::write);
+    radio.setNativeTimingClock([] { return clockUs; });
+    radio.init(1, 2, 3, 4);
+    assert(radio.isInitialized() && radio.softwarePhyEnabled());
+    assert(bus.registers[REG_PACKETCONFIG1] == 0 && bus.registers[REG_PACKETCONFIG2] == 0x40);
+    assert(bus.registers[REG_SYNCVALUE1] == 0x57 && bus.registers[REG_SYNCVALUE3] == 0x99);
+    assert(radio.setPreambleLength(13) == RadioError::None);
+    assert(bus.registers[REG_PREAMBLELSB] == 17);
+    assert(ioHomeAirtime(15, 13, IoHomeTxPhy::Sx1276SoftwareUart).preambleBits == 136);
+    const uint8_t frame[] = {0x0E,0,0xC0,0xFF,0xEE,0xB1,0xC2,0xD3,0x3C,0xAA,0xEC,0x2F,0x34,0x51,0x77};
+    uint8_t raw[64]{}, decoded[64]{};
+    const auto length = sx1262EncodeIoHomeFrame(frame, sizeof(frame), raw, sizeof(raw));
+    assert(radio.startTransmit(frame, sizeof(frame)) == RadioError::None);
+    assert(bus.tx == std::vector<uint8_t>(raw, raw + length));
+    assert(bus.registers[REG_PAYLOADLENGTH] == length);
+    bus.registers[REG_IRQFLAGS2] = RF_IRQFLAGS2_PACKETSENT;
+    assert(radio.isTxDone());
+    assert(radio.startReceive() == RadioError::None);
+    assert(bus.registers[REG_PAYLOADLENGTH] == SX1262_IOHOME_RX_FIXED_LEN);
+    bus.registers[REG_IRQFLAGS2] = 0;
+    bus.registers[REG_IRQFLAGS1] = RF_IRQFLAGS1_SYNCADDRESSMATCH;
+    bus.rx.assign(raw, raw + 11);
+    clockUs = UINT32_MAX - 900U;
+    assert(!radio.isPacketAvailable() && bus.rx.size() == 11);
+    clockUs += 3100;
+    assert(!radio.isPacketAvailable() && bus.rx.empty());
+    bus.rx.assign(raw + 11, raw + length);
+    clockUs += 3000;
+    assert(radio.isPacketAvailable());
+    assert(radio.readPacket(decoded, sizeof(decoded)) == sizeof(frame));
+    assert(std::memcmp(decoded, frame, sizeof(frame)) == 0);
+    assert(radio.lastReceiveEvidence().transportCrcValid() &&
+           !radio.lastReceiveEvidence().hardwareCrcEnabled);
+    bus.rx.assign(raw, raw + 10);
+    bus.registers[REG_IRQFLAGS2] = RF_IRQFLAGS2_PAYLOADREADY;
+    assert(!radio.isPacketAvailable());
+    assert(bus.rx.empty());
+    bus.rx.assign(raw, raw + length);
+    bus.rx[18] ^= 0x01; // First CRC cell data bit.
+    assert(!radio.isPacketAvailable());
+    bus.rx.assign(raw, raw + length);
+    assert(radio.isPacketAvailable() && radio.readPacket(decoded, 8) == 0);
+    assert(radio.lastReceiveEvidence().truncated);
+    std::puts("SX1276 fixed framing, paced RX, CRC, wrap and truncation passed");
+}
+#else
 int main(){
  Bus b;b.registers[REG_VERSION]=0x12;RadioSX1276 radio;radio.setNativeTransport(&b,Bus::read,Bus::write);radio.init(1,2,3,4);assert(radio.isInitialized());
  assert(b.registers[REG_DIOMAPPING1]==0x39&&b.registers[REG_DIOMAPPING2]==0xF1);
@@ -102,3 +159,5 @@ int main(){
  }
  puts("SX1276 actual adapter register/FIFO scenarios passed (SPI electrical timing unqualified)");
 }
+
+#endif

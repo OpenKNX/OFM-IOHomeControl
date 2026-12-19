@@ -1,5 +1,9 @@
 #include "RadioSX1276Bandwidth.h"
 #include "RadioSX1276.h"
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+#include "SX1262IoHomePhy.h"
+#include "IoHomeAirtime.h"
+#endif
 #include "sx1276Regs-Fsk.h"
 #include "../protocol/IoHomeCommands.h"
 #include "../protocol/IoHomeFrame.h"
@@ -360,26 +364,8 @@ RadioError RadioSX1276::configure()
     writeRegister(REG_PREAMBLEMSB, 0x00);
     writeRegister(REG_PREAMBLELSB, 0x08);
 
-    // Initialize every SyncConfig field deterministically: sync detection on,
-    // AA fill polarity, PLL auto-restart off, and a two-byte 0x55/0xFF match.
-    // The third 0x33 value remains the on-air power-frame byte.
-    writeRegister(REG_SYNCCONFIG, RF_SYNCCONFIG_IOHOME_2_BYTES);
-    writeRegister(REG_SYNCVALUE1, IOHC_SYNC_WORD[0]);
-    writeRegister(REG_SYNCVALUE2, IOHC_SYNC_WORD[1]);
-    writeRegister(REG_SYNCVALUE3, IOHC_SYNC_WORD[2]);
-
-    // Packet config 1: variable length, CRC on, auto-clear on bad CRC, CCITT type
-    writeRegister(REG_PACKETCONFIG1, 0x90);
-
-    // Packet config 2: io-homecontrol mode ON + PowerFrame
-    // IoHomeOn changes CRC to include length byte and adjusts sync word size interpretation
-    // PowerFrame prevents false preamble re-detection during TX ramp-down
-    writeRegister(REG_PACKETCONFIG2, RF_PACKETCONFIG2_DATAMODE_PACKET |
-                                         RF_PACKETCONFIG2_IOHOME_ON |
-                                         RF_PACKETCONFIG2_IOHOME_POWERFRAME);
-
-    // Max payload length: 255 (avoid blocking PayloadReady, per nicolas5000)
-    writeRegister(REG_PAYLOADLENGTH, 0xFF);
+    configurePacketFraming(softwarePhyEnabled());
+    setPreambleLength(8);
 
     // FIFO threshold: TX start as soon as FIFO is not empty (per nicolas5000)
     writeRegister(REG_FIFOTHRESH, RF_FIFOTHRESH_TXSTARTCONDITION_FIFONOTEMPTY);
@@ -404,6 +390,47 @@ RadioError RadioSX1276::configure()
     logConfigDump();
 
     return RadioError::None;
+}
+
+void RadioSX1276::configurePacketFraming(bool software)
+{
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+    if (software) {
+        const auto sync = sx1262ResolveIoHomeSyncWord(IOHC_SYNC_WORD, 3);
+        writeRegister(REG_SYNCCONFIG, 0x72); // Fixed raw FSK, three-byte sync, 0x55 fill.
+        writeRegister(REG_SYNCVALUE1, sync.syncWord[0]);
+        writeRegister(REG_SYNCVALUE2, sync.syncWord[1]);
+        writeRegister(REG_SYNCVALUE3, sync.syncWord[2]);
+        writeRegister(REG_PACKETCONFIG1, 0x00);
+        writeRegister(REG_PACKETCONFIG2, RF_PACKETCONFIG2_DATAMODE_PACKET);
+        writeRegister(REG_PAYLOADLENGTH, SX1262_IOHOME_RX_FIXED_LEN);
+        clearSoftwareReceive();
+        return;
+    }
+#else
+    (void)software;
+#endif
+    // Hardware io-homecontrol framing. Sync detection on,
+    // AA fill polarity, PLL auto-restart off, and a two-byte 0x55/0xFF match.
+    // The third 0x33 value remains the on-air power-frame byte.
+    writeRegister(REG_SYNCCONFIG, RF_SYNCCONFIG_IOHOME_2_BYTES);
+    writeRegister(REG_SYNCVALUE1, IOHC_SYNC_WORD[0]);
+    writeRegister(REG_SYNCVALUE2, IOHC_SYNC_WORD[1]);
+    writeRegister(REG_SYNCVALUE3, IOHC_SYNC_WORD[2]);
+
+    // Packet config 1: variable length, CRC on, auto-clear on bad CRC, CCITT type
+    writeRegister(REG_PACKETCONFIG1, 0x90);
+
+    // Packet config 2: io-homecontrol mode ON + PowerFrame
+    // IoHomeOn changes CRC to include length byte and adjusts sync word size interpretation
+    // PowerFrame prevents false preamble re-detection during TX ramp-down
+    writeRegister(REG_PACKETCONFIG2, RF_PACKETCONFIG2_DATAMODE_PACKET |
+                                         RF_PACKETCONFIG2_IOHOME_ON |
+                                         RF_PACKETCONFIG2_IOHOME_POWERFRAME);
+
+    // Max payload length: 255 (avoid blocking PayloadReady, per nicolas5000)
+    writeRegister(REG_PAYLOADLENGTH, 0xFF);
+
 }
 
 void RadioSX1276::logConfigDump()
@@ -469,8 +496,12 @@ RadioError RadioSX1276::setFrequency(uint32_t iFreqHz)
     if (mState==RadioState::Transmitting) return RadioError::Busy;
     const bool changed = iFreqHz != mCurrentFreq;
     const bool restart = changed && (readRegister(REG_OPMODE) & 0x07) == RF_OPMODE_RX;
-    if (changed)
+    if (changed) {
         mSyncRssiValid = false;
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+        clearSoftwareReceive();
+#endif
+    }
     // Frf = Fstep * FrfReg, Fstep = FXOSC / 2^19 = 32000000 / 524288 ≈ 61.035 Hz
     uint32_t lFrf = (uint32_t)((double)iFreqHz / 61.03515625);
     writeRegister(REG_FRFMSB, (lFrf >> 16) & 0xFF);
@@ -516,6 +547,13 @@ RadioError RadioSX1276::setPreambleLength(uint16_t iPreambleBytes)
     if (!mInitialized)
         return RadioError::NotInitialized;
 
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+    if (!mEms2Mode) {
+        const uint32_t rawBytes = ioHomeSx1276RawPreamble(iPreambleBytes);
+        if (rawBytes > UINT16_MAX) return RadioError::InvalidParam;
+        iPreambleBytes = rawBytes;
+    }
+#endif
     writeRegister(REG_PREAMBLEMSB, (iPreambleBytes >> 8) & 0xFF);
     writeRegister(REG_PREAMBLELSB, iPreambleBytes & 0xFF);
     return RadioError::None;
@@ -543,14 +581,20 @@ RadioError RadioSX1276::startTransmit(const uint8_t *iData, uint8_t iLen)
     // pointers on the SX127x.
     writeRegister(REG_IRQFLAGS2, RF_IRQFLAGS2_FIFOOVERRUN);
 
-    // Keep packet mode configured for the maximum variable-length frame size.
-    // In io-homecontrol mode (IoHomeOn=1) the SX1276 handles the length byte
-    // internally. Leaving PayloadLength at 0xFF avoids blocking larger 1W frames
-    // such as SendKey1W (35 bytes).
-    writeRegister(REG_PAYLOADLENGTH, 0xFF);
-
-    // Write data to FIFO (with IoHomeOn=1, radio handles length byte internally)
-    writeFifo(iData, iLen);
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+    clearSoftwareReceive();
+    if (!mEms2Mode) {
+        uint8_t raw[SX1262_IOHOME_MAX_ENCODED_FRAME_LEN]{};
+        const auto length = sx1262EncodeIoHomeFrame(iData, iLen, raw, sizeof(raw));
+        if (!length) return RadioError::InvalidParam;
+        writeRegister(REG_PAYLOADLENGTH, length);
+        writeFifo(raw, length);
+    } else
+#endif
+    {
+        writeRegister(REG_PAYLOADLENGTH, 0xFF);
+        writeFifo(iData, iLen);
+    }
 
     // Start TX
     mDio0Fired = false; // clear stale interrupt before TX
@@ -586,8 +630,12 @@ RadioError RadioSX1276::startReceive()
     // A same-channel idle hold renewal needs fresh preamble evidence too.
     if(mState==RadioState::Receiving)
         writeRegister(REG_RXCONFIG,readRegister(REG_RXCONFIG)|0x20);
-    // Restore the variable-length RX ceiling after TX-specific payload lengths.
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+    clearSoftwareReceive();
+    writeRegister(REG_PAYLOADLENGTH, mEms2Mode ? 0xFF : SX1262_IOHOME_RX_FIXED_LEN);
+#else
     writeRegister(REG_PAYLOADLENGTH, 0xFF);
+#endif
 
     mPreambleEdgeValid=false;mSyncEdgeValid=false;
     mDio0Fired = false; // clear stale interrupt before RX
@@ -642,6 +690,9 @@ bool RadioSX1276::isPacketAvailable()
         return false;
 
     const uint16_t lIrqStatus = readIrqStatus();
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+    if (!mEms2Mode) return pollSoftwareReceive(lIrqStatus);
+#endif
     const bool lDio0Fired = mDio0Fired;
     const bool lPayloadReady = (lIrqStatus & RF_IRQFLAGS2_PAYLOADREADY) != 0;
 
@@ -683,6 +734,67 @@ bool RadioSX1276::isPacketAvailable()
 
     return false;
 }
+
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+void RadioSX1276::clearSoftwareReceive()
+{
+    mSoftwareRawLength = mSoftwareFrameLength = 0;
+    mSoftwareSync = false;
+    writeRegister(REG_IRQFLAGS2, RF_IRQFLAGS2_FIFOOVERRUN);
+}
+
+uint32_t RadioSX1276::softwareReceiveClock() const
+{
+#ifdef TEST_NATIVE
+    return mNativeTimingClock ? mNativeTimingClock() : 0;
+#elif defined(ESP32)
+    return micros();
+#else
+    return 0;
+#endif
+}
+
+bool RadioSX1276::pollSoftwareReceive(uint16_t irq)
+{
+    if (mSoftwareFrameLength) return true;
+    const bool complete = irq & RF_IRQFLAGS2_PAYLOADREADY;
+    const bool sync = irq & (uint16_t(RF_IRQFLAGS1_SYNCADDRESSMATCH) << 8U);
+    if ((irq & RF_IRQFLAGS2_FIFOOVERRUN) || (!complete && !sync)) {
+        if (irq & RF_IRQFLAGS2_FIFOOVERRUN) ++mRxFifoOverrunCount;
+        if (mSoftwareSync || (irq & RF_IRQFLAGS2_FIFOOVERRUN)) clearSoftwareReceive();
+        mSyncRssiValid = false;
+        return false;
+    }
+    const auto now = softwareReceiveClock();
+    if (!mSoftwareSync) {
+        mSoftwareSync = true;
+        mSoftwareSyncUs = now;
+        mSoftwareNextReadUs = now + 3100U;
+        mSyncRssiRaw = readRegister(REG_RSSIVALUE);
+        mSyncRssiValid = true;
+    }
+    if (!complete && int32_t(now - mSoftwareNextReadUs) < 0) return false;
+
+    const size_t remaining = SX1262_IOHOME_RX_FIXED_LEN - mSoftwareRawLength;
+    mSoftwareRawLength += readFifo(mSoftwareRaw + mSoftwareRawLength, remaining);
+    size_t frameLength = 0;
+    if (sx1262FindIoHomeFrame(mSoftwareRaw, mSoftwareRawLength, mSoftwareFrame, sizeof(mSoftwareFrame), frameLength)) {
+        mSoftwareFrameLength = frameLength;
+        mLastIrqStatus = irq;
+        return true;
+    }
+    if (complete || mSoftwareRawLength >= SX1262_IOHOME_RX_FIXED_LEN || uint32_t(now - mSoftwareSyncUs) >= 16000U) {
+        ++mRxCrcFailCount;
+        startReceive();
+    } else {
+        const auto announced = sx1262PeekIoHomeFrameLength(mSoftwareRaw, mSoftwareRawLength);
+        const uint32_t nominalEnd = sx1262IoHomeRawBytesForFrame(announced) * 210U;
+        const uint32_t elapsed = now - mSoftwareSyncUs;
+        mSoftwareNextReadUs = now + (nominalEnd > elapsed + 750U ? nominalEnd - elapsed : 750U);
+    }
+    return false;
+}
+#endif
 
 bool RadioSX1276::isPreambleDetected() const
 {
@@ -733,8 +845,21 @@ uint8_t RadioSX1276::readPacket(uint8_t *oBuffer, uint8_t iMaxLen)
     const uint8_t rssiRaw = mSyncRssiValid ? mSyncRssiRaw : readRegister(REG_RSSIVALUE);
     mLastRssi = -(rssiRaw / 2);
 
-    if ((lIrqStatus & RF_IRQFLAGS2_PAYLOADREADY) != 0 &&
-        (lIrqStatus & RF_IRQFLAGS2_CRCOK) == 0)
+#if defined(IOHC_SX1276_SOFTWARE_PHY)
+    if (!mEms2Mode) {
+        const auto length = mSoftwareFrameLength;
+        e.softwareCrcChecked = length != 0;
+        e.softwareCrcValid = length != 0;
+        e.hardwareCrcChecked = e.hardwareCrcValid = e.hardwareCrcEnabled = false;
+        e.truncated = length > iMaxLen || !oBuffer;
+        e.rssiDbm = mLastRssi;
+        e.length = mLastRxLen = length;
+        if (length && !e.truncated) std::memcpy(oBuffer, mSoftwareFrame, length);
+        startReceive();
+        return e.admissible() ? length : 0;
+    }
+#endif
+    if (e.hardwareCrcChecked && !e.hardwareCrcValid)
     {
         mRxCrcFailCount++;
         timingEvent(IoHomeTimingEvent::CrcError);
@@ -941,6 +1066,8 @@ void RadioSX1276::configureEms2Mode()
     else if (mPreviousStandardFrequency == 0)
         mPreviousStandardFrequency = IOHC_FREQ_2;
 
+    configurePacketFraming(false);
+    mEms2Mode = true;
     // EMS2 uses 2-byte sync word {0x2D, 0xD4}
     writeRegister(REG_SYNCCONFIG, 0x51); // AutoRestart=WaitPLL_Off, Sync on, 2 bytes
     writeRegister(REG_SYNCVALUE1, IOHC_EMS2_SYNC_WORD[0]);
@@ -956,13 +1083,8 @@ void RadioSX1276::configureStandardMode()
 {
     setMode(RF_OPMODE_STANDBY);
 
-    // Restore io-homecontrol sync semantics:
-    // SyncSize=2 matches 2 sync bytes: 0x55 0xFF.
-    // 0x33 is kept as the 3rd on-air/power-frame byte as in the working SX1276 reference.
-    writeRegister(REG_SYNCCONFIG, RF_SYNCCONFIG_IOHOME_2_BYTES);
-    writeRegister(REG_SYNCVALUE1, IOHC_SYNC_WORD[0]);
-    writeRegister(REG_SYNCVALUE2, IOHC_SYNC_WORD[1]);
-    writeRegister(REG_SYNCVALUE3, IOHC_SYNC_WORD[2]);
+    mEms2Mode = false;
+    configurePacketFraming(softwarePhyEnabled());
 
     // Restore reference-compatible DIO mapping after any diagnostic/EMS2 mode.
     writeRegister(REG_DIOMAPPING1,mCaptureEdges&&mDio2Pin!=PIN_NOT_CONNECTED?0x3D:kDioMapping1IohcReference);
